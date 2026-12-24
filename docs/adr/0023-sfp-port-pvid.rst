@@ -147,7 +147,9 @@ Decision
   OLT names no VLAN and passes every frame has the PVID 1, with the rules that
   keep the management address answering untagged. With several the PVID is the
   management VLAN's, as on a new stick, and a person chooses: which one is the
-  router's cannot be told from what the OLT sets up. Tested with stand-ins
+  router's cannot be told from what the OLT sets up. A PVID a person picks on
+  the panel (``onu-pvid choose``) holds at once, without a trial, as the panel
+  answers untagged with a service's PVID and with the management VLAN's. Tested with stand-ins
   alone, not on an operator's line yet.
 * **The data path stays as the OLT provisions it** but for these rules.
 * **A change runs on trial**, ten minutes, kept from the panel or taken back

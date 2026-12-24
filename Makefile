@@ -247,7 +247,7 @@ legal-info:
 # CycloneDX 1.6.2 Software Bill of Materials (SBOM) generated directly from
 # Buildroot's package dependency graph (make show-info | utils/generate-cyclonedx).
 SBOM_OUT     ?= $(IMAGE_OUT)/images/sbom.cdx.json
-SBOM_NAME    ?= ReefOS
+SBOM_NAME    ?= WaveOS
 SBOM_VERSION ?= $(shell sed -n 's/^VERSION_ID=//p' "$(IMAGE_OUT)/target/etc/os-release" 2>/dev/null || git describe --tags --always 2>/dev/null || echo dev)
 sbom:
 	$(BR2_ENV) $(TOOLCHAIN_ENV) \
