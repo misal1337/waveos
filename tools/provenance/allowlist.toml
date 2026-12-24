@@ -410,7 +410,7 @@ an icon only in this binary format.
 gate = "unit-ids"
 rules = ["ipv4-address", "password", "gpon-serial"]
 paths = ["tools/wave-fiber-flasher/Source/*"]
-match = '1\.0\.0\.0|6\.0\.0\.0|192\.168\.0\.1|UBNT0{7}1|password[:] Check|"password["] : g_keep"'
+match = '1\.0\.0\.0|6\.0\.0\.0|192\.168\.0\.1|UBNT0{7}1|password[:] Check|password["] : g_keep"?'
 reason = """
 Version numbers of the app's manifest, the address the app proposes, which
 is the default of the ONU, a made-up serial number of its tests, and words
@@ -420,7 +420,7 @@ secret.
 
 [[allow]]
 gate = "unit-ids"
-rules = ["ipv4-address"]
+rules = ["ipv4-address", "password"]
 paths = [
   "FORK.md",
   "br2-external/board/ubnt_wave_fiber_onu/overlay/etc/init.d/rcS",
@@ -428,9 +428,9 @@ paths = [
   "pond/web/src/i18n/*.ts",
   "tools/fork/update-from-upstream",
 ]
-match = '192\.168\.[01]\.1(?:/24)?'
+match = '192\.168\.[01]\.1(?:/24)?|password[:] admin'
 reason = """
 The default management address of every ONU with this fork's firmware, and
-the one of the original it replaces, which most routers use themselves. They
-identify no unit.
+the one of the original it replaces, which most routers use themselves; and
+the default password, which README.md prints. They identify no unit.
 """
