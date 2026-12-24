@@ -1,3 +1,3 @@
-NAME="ReefOS"
+NAME="WaveOS"
 ID=ubnt-wave-fiber-onu
-PRETTY_NAME="ReefOS (Open-Wave-Fiber for Ubiquiti Wave Fiber ONU)"
+PRETTY_NAME="WaveOS (for the Ubiquiti Wave Fiber ONU)"

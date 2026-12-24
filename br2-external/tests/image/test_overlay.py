@@ -534,7 +534,7 @@ class Inittab(unittest.TestCase):
 class Layout(unittest.TestCase):
     def test_os_release_names_the_image(self):
         text = read(os.path.join(OVERLAY, "etc", "os-release"))
-        self.assertIn('PRETTY_NAME="ReefOS (ODI / Luleey DFP-34X-2C2/2C3 SFP)"', text)
+        self.assertIn('PRETTY_NAME="WaveOS (ODI / Luleey DFP-34X-2C2/2C3 SFP)"', text)
         self.assertNotIn("Buildroot", text)
 
     def test_var_exists_as_the_place_a_temporary_file_system_goes_on(self):
