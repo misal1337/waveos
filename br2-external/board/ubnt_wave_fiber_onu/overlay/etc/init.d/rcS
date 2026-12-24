@@ -302,6 +302,10 @@ fi
 # deadlines for the settings, the SFP lane and the management pair.
 onu-svc start trials -- /usr/lib/onu/onu-change watch ||
 	warn "a change on trial that no one keeps does not go back by itself"
+# The VLAN of the router's untagged frames follows what the operator set up,
+# until a person chooses one (onu-pvid, ADR 0023).
+onu-svc start pvid -- /usr/lib/onu/onu-pvid follow ||
+	warn "the operator's VLAN is not found by itself"
 # What the status daemon may ask of the stick, onu-act does as root on its
 # behalf, and nothing else (ADR 0011): the status daemon does not run a
 # program of the stick itself. It runs as the account pond, which no one

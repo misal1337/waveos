@@ -106,6 +106,7 @@ class BootScript(unittest.TestCase):
                  'onu-net wait mgmt "$MGMT_ADDRESS" 10',
                  "onu-svc start ssh -- /usr/lib/onu/onu-run ssh",
                  "onu-svc start trials -- /usr/lib/onu/onu-change watch",
+                 "onu-svc start pvid -- /usr/lib/onu/onu-pvid follow",
                  "onu-svc start act -- /usr/lib/onu/onu-act",
                  "onu-svc start pond -- /usr/lib/onu/onu-run pond",
                  "onu-svc start time -l -- /usr/lib/onu/onu-run time",
