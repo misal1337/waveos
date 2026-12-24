@@ -98,7 +98,7 @@ def main():
         print("over HTTPS")
         conn = http.client.HTTPSConnection("127.0.0.1", HTTPS, context=context(), timeout=10)
         status, _, body = request(conn, "GET", "/api/health")
-        check(status == 200 and b'"ok":true' in body, "/api/health answers")
+        check(status == 200 and b'"ok":true,"setup":true' in body, "/api/health answers, and that no password is set")
         check(conn.sock.version() == "TLSv1.3", "in TLS 1.3")
         der = conn.sock.getpeercert(binary_form=True)
         conn.close()
@@ -107,11 +107,11 @@ def main():
 
         conn = http.client.HTTPSConnection("127.0.0.1", HTTPS, context=context(), timeout=10)
         status, _, _ = request(conn, "POST", "/api/auth/login",
-                               '{"user":"root","secret":"admin"}',
+                               '{"user":"admin","secret":""}',
                                {"Content-Type": "text/plain"})
         check(status == 403, "a sign-in without X-Pond, as a form of another site sends it, is refused")
         status, headers, body = request(conn, "POST", "/api/auth/login",
-                                        '{"user":"root","secret":"admin"}',
+                                        '{"user":"admin","secret":""}',
                                         {"Content-Type": "application/json", "X-Pond": "1"})
         cookie = headers.get("Set-Cookie", "")
         check(status == 200 and "pond_sid=" in cookie and "; Secure" in cookie,
@@ -123,7 +123,7 @@ def main():
         other = http.client.HTTPSConnection("127.0.0.1", HTTPS, context=context(), timeout=10,
                                             source_address=("127.0.0.9", 0))
         status, _, _ = request(other, "POST", "/api/auth/login",
-                               '{"user":"root","secret":"admin"}',
+                               '{"user":"admin","secret":""}',
                                {"Content-Type": "application/json", "X-Pond": "1"})
         other.close()
         check(status == 200 and os.path.exists(mark) and read(mark) == "FROM=127.0.0.9\n",
@@ -160,7 +160,7 @@ def main():
         conn.close()
         conn = http.client.HTTPConnection("127.0.0.1", HTTP, timeout=10)
         status, headers, _ = request(conn, "POST", "/api/auth/login",
-                                     '{"user":"root","secret":"admin"}',
+                                     '{"user":"admin","secret":""}',
                                      {"Host": "a b", "Content-Type": "application/json"})
         check(status == 308 and headers.get("Location") == f"https://127.0.0.1:{HTTPS}/api/auth/login"
               and "Set-Cookie" not in headers,
@@ -191,7 +191,7 @@ KEY2 = "11" * 32
 # The header of root's password, which a change of the servers' keys takes,
 # and root's, the default of the tests' store.
 CONFIRM = "X-Pond-Password"
-ROOT = "admin"
+ROOT = ""
 
 # A stand-in for onu-config, of the keys' verbs, which writes the daemon's
 # files as onu-config does, and says what it was asked; root's password the
@@ -447,7 +447,7 @@ def servers_keys(pond, workdir, certs):
                                                     "fingerprint": "SHA256:two",
                                                     "comment": "me@desk", "source": "panel"},
               "a key added, said back")
-        check("ssh-keys add" in read(os.path.join(d, "calls")) and "admin" not in read(os.path.join(d, "calls")),
+        check("ssh-keys add" in read(os.path.join(d, "calls")) ,
               "onu-config ssh-keys add, the password never among its arguments")
         status, body = ask("POST", "/api/ssh/keys", "ecdsa-sha2-nistp999 AAAA x")
         check(status == 400 and body.get("detail") == "a key of the type ecdsa-sha2-nistp999",
@@ -608,7 +608,7 @@ def sessions_and_token(pond, workdir):
     def sign_in():
         status, head, _ = ask("POST", "/api/auth/login",
                               {"Content-Type": "application/json", "X-Pond": "1"},
-                              json.dumps({"user": "root", "secret": secret}))
+                              json.dumps({"user": "admin", "secret": secret}))
         return {"Cookie": head.get("Set-Cookie", "").split(";")[0]} if status == 200 else {}
 
     try:

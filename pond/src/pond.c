@@ -1179,7 +1179,10 @@ static void handler(struct mg_connection *c, int ev, void *ev_data)
 	}
 
 	if (mg_match(hm->uri, mg_str("/api/health"), NULL)) {
-		reply_json(c, 200, "{\"ok\":true}");
+		/* setup: no password is set yet, which the panel then asks for. */
+		reply_json(c, 200, auth_default_password() ?
+				   "{\"ok\":true,\"setup\":true}" :
+				   "{\"ok\":true,\"setup\":false}");
 		return;
 	}
 
@@ -1513,7 +1516,7 @@ int main(int argc, char **argv)
 	mgmt_resume(&mgr, handler);
 	fprintf(stderr, "pond: %s; %s\n",
 		strlen(g_token) ? "token for scripts" : "no token for scripts",
-		auth_default_password() ? "the default password is in force" :
+		auth_default_password() ? "no password is set yet" :
 					  "a password is set");
 
 	while (!g_stop) {

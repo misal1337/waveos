@@ -51,7 +51,7 @@ describe("the mock stick's product name", () => {
     (await ask("/api/firmware/download"))?.headers.get("Content-Disposition") ?? "";
 
   it("is BuchOS, takes another, and names the files after it, as pond does", async () => {
-    await send("/api/auth/login", JSON.stringify({ user: "root", secret: "admin" }));
+    await send("/api/auth/login", JSON.stringify({ user: "admin", secret: "" }));
     try {
       expect(await shown()).toBe("ReefOS");
       expect(await file()).toContain('filename="reefos-gpon-');
@@ -74,7 +74,7 @@ describe("the mock stick's servers' keys", () => {
   const ED25519 =
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJUZp+xf8C/t3NT+0VYL5nV7MNOQXr21ORnzDVmED9xE me@laptop";
   const FP = "SHA256:lxckqci4MwTwEjJFI7q4oX1lApk+VkklJ0/B5U0TTc0";
-  const send = (path: string, body: string, secret = "admin") =>
+  const send = (path: string, body: string, secret = "") =>
     getResponse(
       handlers,
       new Request(`http://stick.invalid${path}`, {
@@ -94,7 +94,7 @@ describe("the mock stick's servers' keys", () => {
   };
 
   it("takes a key and keys alone with root's password, and refuses as the stick", async () => {
-    await send("/api/auth/login", JSON.stringify({ user: "root", secret: "admin" }));
+    await send("/api/auth/login", JSON.stringify({ user: "admin", secret: "" }));
     try {
       expect((await send("/api/ssh/keys", ED25519, "wrong"))?.status).toBe(403);
       expect((await send("/api/ssh/keys-only", "on"))?.status).toBe(400);
@@ -127,7 +127,7 @@ describe("the mock stick's servers' keys", () => {
   }, 15_000);
 
   it("makes a new key for the panel, takes an own certificate, and goes back", async () => {
-    await send("/api/auth/login", JSON.stringify({ user: "root", secret: "admin" }));
+    await send("/api/auth/login", JSON.stringify({ user: "admin", secret: "" }));
     try {
       const first = (await value<Tls>("tls")).certificates[0]?.sha256;
       expect((await send("/api/tls/key", ""))?.status).toBe(200);
@@ -149,7 +149,7 @@ describe("the mock stick's servers' keys", () => {
 
 describe("the mock stick's sessions and token", () => {
   const CONFIRM = "X-Pond-Password";
-  const send = (path: string, body: string, secret = "admin") =>
+  const send = (path: string, body: string, secret = "") =>
     getResponse(
       handlers,
       new Request(`http://stick.invalid${path}`, {
@@ -163,7 +163,7 @@ describe("the mock stick's sessions and token", () => {
 
   it("lists this browser's session, and ends the others with root's password", async () => {
     expect((await ask("/api/auth/sessions"))?.status).toBe(401);
-    await send("/api/auth/login", JSON.stringify({ user: "root", secret: "admin" }));
+    await send("/api/auth/login", JSON.stringify({ user: "admin", secret: "" }));
     try {
       const list = await json<Sessions>(await ask("/api/auth/sessions"));
       expect(list.max).toBe(3);
@@ -180,7 +180,7 @@ describe("the mock stick's sessions and token", () => {
   });
 
   it("makes a token, shows it once, and takes it away, with root's password", async () => {
-    await send("/api/auth/login", JSON.stringify({ user: "root", secret: "admin" }));
+    await send("/api/auth/login", JSON.stringify({ user: "admin", secret: "" }));
     try {
       expect(await json(await ask("/api/token"))).toEqual({ set: false });
       expect((await send("/api/token/new", "", "wrong"))?.status).toBe(403);
@@ -196,7 +196,7 @@ describe("the mock stick's sessions and token", () => {
   });
 
   it("stops every change that needs root's password after five wrong ones, the right one too", async () => {
-    await send("/api/auth/login", JSON.stringify({ user: "root", secret: "admin" }));
+    await send("/api/auth/login", JSON.stringify({ user: "admin", secret: "" }));
     try {
       for (let i = 0; i < 5; i++)
         expect((await send("/api/token/off", "", "wrong"))?.status).toBe(403);

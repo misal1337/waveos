@@ -39,7 +39,7 @@ import { BANKS, BRIDGE, clockNow, FIRMWARE, LIVE, NETWORK, SSH, TC_RULES, TLS } 
 import { delay, type Handler, HttpResponse, http } from "./http";
 import { OMCI, withServices, withVeip } from "./omci";
 
-let rootSecret = "admin";
+let rootSecret = "";
 const firmware = structuredClone(FIRMWARE);
 let signedIn: Session | null = null;
 let offline = false;
@@ -104,7 +104,7 @@ function elsewhere() {
 
 if (SCENARIO === "stick") {
   rootSecret = "scenario-only";
-  signedIn = { user: "root", must_change: false, idle_timeout_s: 900 };
+  signedIn = { user: "admin", must_change: false, idle_timeout_s: 900 };
   elsewhere();
   Object.assign(firmware.banks[1] ?? {}, {
     state: "shipped",
@@ -458,8 +458,8 @@ if (SCENARIO === "sessions" || SCENARIO === "demo" || SCENARIO === "production")
     },
   ];
   settings.fw = { out: "allow", between: "block" };
-  rootSecret = SCENARIO === "demo" ? "admin" : "scenario-only";
-  signedIn = { user: "root", must_change: false, idle_timeout_s: 900 };
+  rootSecret = SCENARIO === "demo" ? "" : "scenario-only";
+  signedIn = { user: "admin", must_change: false, idle_timeout_s: 900 };
   /* An OLT that set up a service on the VEIP too, which the stick moved to its own VLAN. */
   omci = withVeip();
   elsewhere();
@@ -1125,6 +1125,10 @@ const stick = [
     return HttpResponse.json({ services: 3 + n });
   }),
 
+  http.get("*/api/health", () =>
+    away() ?? HttpResponse.json({ ok: true, setup: rootSecret === "" }),
+  ),
+
   http.get("*/api/auth/session", async () => {
     await delay(80);
     return away() ?? (signedIn ? HttpResponse.json(signedIn) : unauthorized());
@@ -1133,9 +1137,9 @@ const stick = [
   http.post("*/api/auth/login", async ({ request }) => {
     await delay(300);
     const { user, secret } = (await request.json()) as { user: string; secret: string };
-    if (user !== "root" || secret !== rootSecret)
+    if (user !== "admin" || secret !== rootSecret)
       return HttpResponse.json({ error: "wrong user or password" }, { status: 401 });
-    signedIn = { user, must_change: rootSecret === "admin", idle_timeout_s: 900 };
+    signedIn = { user, must_change: rootSecret === "", idle_timeout_s: 900 };
     mine = Math.floor(Date.now() / 1000);
     return HttpResponse.json(signedIn);
   }),

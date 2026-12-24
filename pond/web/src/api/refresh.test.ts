@@ -196,7 +196,7 @@ describe("the reads a change makes stale", () => {
 });
 
 describe("signing in and out", () => {
-  const session = { user: "root", must_change: false, idle_timeout_s: 900 };
+  const session = { user: "admin", must_change: false, idle_timeout_s: 900 };
 
   it("forgets every read of the session before when one signs in", async () => {
     vi.stubGlobal(
@@ -204,7 +204,7 @@ describe("signing in and out", () => {
       vi.fn(async () => Response.json(session)),
     );
     const qc = warm();
-    await run(qc, signInOptions(qc), { user: "root", secret: "s" });
+    await run(qc, signInOptions(qc), { user: "admin", secret: "s" });
     expect(qc.getQueryData(["session"])).toEqual(session);
     expect(READS.filter((k) => qc.getQueryState([...k])).map(name)).toEqual(["session"]);
   });

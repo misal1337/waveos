@@ -64,7 +64,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Ok"
+                  "$ref": "#/components/schemas/Health"
                 }
               }
             }
@@ -94,7 +94,7 @@
                 "properties": {
                   "user": {
                     "type": "string",
-                    "description": "root"
+                    "description": "admin"
                   },
                   "secret": {
                     "type": "string"
@@ -6107,6 +6107,22 @@
       }
     },
     "schemas": {
+      "Health": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "setup": {
+            "type": "boolean",
+            "description": "No password is set yet: a sign-in as admin with an empty one opens a session that may only set it."
+          }
+        },
+        "required": [
+          "ok",
+          "setup"
+        ]
+      },
       "Ok": {
         "type": "object",
         "properties": {

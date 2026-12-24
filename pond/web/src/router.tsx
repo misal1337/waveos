@@ -102,7 +102,7 @@ const signIn = createRoute({
 });
 
 /*
- * The default password must be changed before anything else; a change of
+ * A password must be set before anything else; a change of
  * it later is under System, Panel, where this address leads once it is.
  */
 const forcedPassword = createRoute({

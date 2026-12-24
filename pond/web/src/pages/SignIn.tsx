@@ -14,13 +14,14 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useChangePassword, useSignIn } from "../api/auth";
 import { ApiError, OfflineError } from "../api/client";
+import { health } from "../api/gen/pond";
 import { useI18n } from "../i18n";
 import { useProductName } from "../lib/product";
 import { required, z } from "../lib/schemas";
 
 /*
  * The product name is the one the browser read last: before a sign-in, and
- * while the default password must change, the stick tells nothing.
+ * while a password must be set, the stick tells nothing.
  */
 function Frame({ children }: { children: React.ReactNode }) {
   const { t } = useI18n();
@@ -46,14 +47,32 @@ export function SignIn() {
   const signIn = useSignIn();
   const schema = z.object({
     user: required(t("form.required")),
-    secret: z.string().check(z.minLength(1, t("form.required"))),
+    secret: z.string(),
   });
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
-    defaultValues: { user: "root", secret: "" },
+    defaultValues: { user: "admin", secret: "" },
   });
 
   useEffect(() => form.setFocus("secret"), [form]);
+
+  /*
+   * While no password is set, there is nothing to type here: the empty one
+   * opens the session that sets it.
+   */
+  const { mutateAsync, reset } = signIn;
+  useEffect(() => {
+    let gone = false;
+    (async () => {
+      const { setup } = await health();
+      if (gone || !setup) return;
+      const s = await mutateAsync({ user: "admin", secret: "" });
+      if (!gone) await navigate({ to: s.must_change ? "/password" : "/" });
+    })().catch(() => !gone && reset());
+    return () => {
+      gone = true;
+    };
+  }, [mutateAsync, reset, navigate]);
 
   const submit = form.handleSubmit((v) =>
     signIn.mutate(v, {
@@ -105,18 +124,17 @@ export function SignIn() {
 
 /* What the browser's password manager is told each field holds. */
 const AUTOCOMPLETE = {
-  current: "current-password",
   next: "new-password",
   repeat: "new-password",
 } as const;
 
 type T = ReturnType<typeof useI18n>["t"];
 
-/** The rules of a new password: the current one, a new one of 8 or more, typed twice, another. */
-export function passwordSchema(t: T) {
+/** The rules of a new password: the current one, unless it is the @first, a new one of 8 or more, typed twice, another. */
+export function passwordSchema(t: T, first = false) {
   return z
     .object({
-      current: z.string().check(z.minLength(1, t("form.required"))),
+      current: z.string().check(z.minLength(first ? 0 : 1, t("form.required"))),
       next: z.string().check(z.minLength(8, t("auth.tooShort"))),
       repeat: z.string(),
     })
@@ -138,12 +156,12 @@ export function passwordFailure(t: T, e: unknown): string | null {
   return e instanceof Error ? e.message : String(e);
 }
 
-/** The change of the default password, before anything else. */
+/** The first password, before anything else: none is set yet, so none is asked for. */
 export function ChangePassword() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const change = useChangePassword();
-  const schema = passwordSchema(t);
+  const schema = passwordSchema(t, true);
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: { current: "", next: "", repeat: "" },
@@ -166,17 +184,13 @@ export function ChangePassword() {
         </div>
       </div>
       <form onSubmit={submit} className="grid gap-3" noValidate>
-        {(["current", "next", "repeat"] as const).map((name) => (
+        {/* The password manager keeps the new password under this name. */}
+        <input type="text" autoComplete="username" value="admin" readOnly hidden />
+        {(["next", "repeat"] as const).map((name) => (
           <div key={name}>
             <label className="floating-label">
               <span>
-                {t(
-                  name === "current"
-                    ? "auth.current"
-                    : name === "next"
-                      ? "auth.next"
-                      : "auth.repeat",
-                )}
+                {t(name === "next" ? "auth.next" : "auth.repeat")}
               </span>
               <input
                 className={`input w-full ${errors[name] ? "input-error" : ""}`}

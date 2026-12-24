@@ -71,7 +71,7 @@ environment to read. Every other value it reads, any user may.
 Signing in
 ==========
 
-One user, ``root``, the stick's one account: the console's login and the ssh
+One user, ``admin``, the stick's one account: the console's login and the ssh
 server take the same password (``docs/adr/0009-one-account-root.rst``). Its
 hash, of the form of ``crypt()`` (SHA-256, ``$5$``, made by ``onu-config
 password``), is kept in the configuration store, which ``onu-config`` puts in
@@ -79,8 +79,9 @@ password``), is kept in the configuration store, which ``onu-config`` puts in
 ``onu-config password-check`` on a password, which takes ``crypt()`` about
 0.5 s on the stick, during which pond answers nothing else, and ``onu-config
 password`` hash and keep a new one, and never reads the hash. Until a
-password is set, it is ``admin``, and a session may do nothing but set its
-own; pond asks which at the start (``onu-config password-state``) and knows
+password is set, the empty one signs in, which the sign-in page does by
+itself (``/api/health`` says ``setup``), and a session may do nothing but set
+one; pond asks which at the start (``onu-config password-state``) and knows
 it after each sign-in and change, so that one set at the console counts from
 the next sign-in. A hash of the form pond made before, PBKDF2-HMAC-SHA256
 (``pbkdf2-sha256$...``), is still taken, and the first sign-in with it has

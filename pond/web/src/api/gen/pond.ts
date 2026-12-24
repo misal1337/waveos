@@ -68,6 +68,7 @@ import type {
   GetUptime200,
   Getm200,
   GetmParams,
+  Health,
   IptvTest,
   Ok,
   OltLogin,
@@ -152,8 +153,8 @@ export const getHealthUrl = () => {
 /**
  * @summary Whether the daemon answers
  */
-export const health = async (options?: Parameters<typeof pondFetch>[1]): Promise<Ok> => {
-  return pondFetch<Ok>(getHealthUrl(), {
+export const health = async (options?: Parameters<typeof pondFetch>[1]): Promise<Health> => {
+  return pondFetch<Health>(getHealthUrl(), {
     ...options,
     method: "GET",
   });

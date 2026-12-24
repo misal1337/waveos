@@ -47,7 +47,7 @@ async function opened(path: string, session: Session | null, tab?: string): Prom
   return `no end after ${path}`;
 }
 
-const root: Session = { user: "root", must_change: false, idle_timeout_s: 900 };
+const root: Session = { user: "admin", must_change: false, idle_timeout_s: 900 };
 
 describe("the pages of System", () => {
   it("are seven, each at an address of its own", async () => {

@@ -81,6 +81,7 @@ export * from "./getMemory200.ts";
 export * from "./getMgmt200.ts";
 export * from "./getModel200.ts";
 export * from "./getmParams.ts";
+export * from "./health.ts";
 export * from "./getNetwork200.ts";
 export * from "./getOmci200.ts";
 export * from "./getOmciFrames200.ts";

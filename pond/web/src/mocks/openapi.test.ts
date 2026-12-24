@@ -91,7 +91,7 @@ const answer = (path: string) =>
   spec.paths[path]?.get?.responses["200"]?.content?.["application/json"]?.schema as Schema;
 
 beforeAll(async () => {
-  await ask("/api/auth/login", "POST", JSON.stringify({ user: "root", secret: "admin" }));
+  await ask("/api/auth/login", "POST", JSON.stringify({ user: "admin", secret: "" }));
 });
 afterAll(async () => {
   await ask("/api/auth/logout", "POST");

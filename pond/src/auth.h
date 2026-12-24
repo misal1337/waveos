@@ -2,7 +2,7 @@
 /* SPDX-FileCopyrightText: 2026 Paweł Phan <szop.hektar_1w@icloud.com> */
 
 /*
- * Signing in to the panel: one user, root, the stick's one account, whose
+ * Signing in to the panel: one user, admin, the stick's one account, whose
  * password the console's login and the ssh server take too. onu-config keeps
  * its hash, of crypt()'s form, in the configuration store and in
  * /run/onu-auth, which root alone reads: onu-config checks a password and
@@ -11,8 +11,8 @@
  * in memory alone with the address its sign-in came from: the panel lists
  * them, without their ids, and may end all but its own.
  *
- * Until a password is set, the password is "admin" and every session must
- * change it before it may do anything else. Five wrong passwords in a row
+ * Until a password is set, the empty one signs in, and every session must
+ * set one before it may do anything else. Five wrong passwords in a row
  * stop sign-ins for half a minute. A hash of the form the panel made before,
  * PBKDF2-HMAC-SHA256, is still taken, and the first sign-in with it has
  * onu-config keep the password in crypt()'s form.
@@ -26,7 +26,7 @@
 #include <stdint.h>
 #include <time.h>
 
-#define AUTH_USER "root"
+#define AUTH_USER "admin"
 #define AUTH_SESSIONS 3
 #define AUTH_IDLE_S 900
 #define AUTH_MAX_AGE_S (12 * 3600)
@@ -37,11 +37,11 @@
 /* An address a sign-in comes from, as text: an IPv6 one fits. */
 #define AUTH_FROM_LEN 48
 
-/* No session, no failure, and whether the default password is in force, asked. */
+/* No session, no failure, and whether no password is set yet, asked. */
 void auth_init(void);
 
 /**
- * Whether the default password is the one in force: as the start found it,
+ * Whether no password is set yet, only the empty one: as the start found it,
  * and each sign-in and change since. A password set at the console counts
  * from the next sign-in.
  */
