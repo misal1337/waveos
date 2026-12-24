@@ -12,7 +12,7 @@
  */
 
 import { Link, useNavigate } from "@tanstack/react-router";
-import type { KeyboardEvent } from "react";
+import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import type { Rates } from "../api/live";
 import type { Banks, Firmware, Live } from "../api/types";
 import { useI18n } from "../i18n";
@@ -27,8 +27,8 @@ import {
   linkSpeed,
   memory,
   session as sessionView,
-  thermal,
   type Tone,
+  thermal,
 } from "../lib/state";
 import { useGemText } from "./Gem";
 
@@ -50,13 +50,15 @@ const USE_ACCENT: Record<GemView["use"] | "multicast", string> = {
 const DL_COLOR = "#0891b2"; // cyan-600 (high contrast in both light & OLED dark)
 const UL_COLOR = "#059669"; // emerald-600 (high contrast in both light & OLED dark)
 
-function pulseDur(bps: number): string {
-  if (bps > 200e6) return "0.6s";
-  if (bps > 25e6) return "0.9s";
-  if (bps > 1e6) return "1.3s";
-  if (bps > 10_000) return "1.8s";
-  return "2.6s";
-}
+/*
+ * The dots of a line: one speed on every line and at any traffic, since a new
+ * duration would put each dot elsewhere in the middle of its way. Traffic
+ * shows in their size and light, which change without a jump. They start on
+ * their way, and are the page's only sign of life, so that a system which
+ * asks for less motion has them too: they are few, small and steady.
+ */
+const DOT_SPEED = 26; /* units of the drawing a second */
+const DOT_GAP = 26;
 
 function onActivate(go: () => void) {
   return (e: KeyboardEvent<SVGGElement>) => {
@@ -86,9 +88,10 @@ function FlowTrace({
 }) {
   const from = reverse ? x2 : x1;
   const to = reverse ? x1 : x2;
-  const dur = pulseDur(bps);
-  const durNum = Number.parseFloat(dur);
-  const count = bps > 10e6 ? 3 : bps > 100_000 ? 2 : 1;
+  const way = Math.abs(x2 - x1);
+  const count = Math.max(2, Math.round(way / DOT_GAP));
+  const secs = way / DOT_SPEED;
+  const level = bps > 25e6 ? 1 : bps > 100_000 ? 0.85 : 0.6;
 
   return (
     <g>
@@ -104,40 +107,81 @@ function FlowTrace({
         strokeLinecap="round"
       />
       {active && (
-        <g className="motion-reduce:hidden" filter="url(#hw-glow)">
-          {Array.from({ length: count }, (_, idx) => {
-            const begin = `${((idx / count) * durNum).toFixed(2)}s`;
-            return (
-              <circle
-                key={`${x1}-${x2}-${y}-${idx}`}
-                cx={from}
-                cy={y}
-                r={bps > 1e6 ? 3.4 : 2.6}
-                fill={color}
-                opacity={0.95}
-              >
-                <animate
-                  attributeName="cx"
-                  from={String(from)}
-                  to={String(to)}
-                  dur={dur}
-                  begin={begin}
-                  repeatCount="indefinite"
-                />
-                <animate
-                  attributeName="opacity"
-                  values="0.15;1;1;0.15"
-                  keyTimes="0;0.15;0.85;1"
-                  dur={dur}
-                  begin={begin}
-                  repeatCount="indefinite"
-                />
-              </circle>
-            );
-          })}
+        <g fill={color} className="flow-dots" style={{ opacity: level }}>
+          {Array.from({ length: count }, (_, idx) => (
+            <circle
+              key={`${x1}-${x2}-${y}-${idx}`}
+              className="flow-dot"
+              cx={from}
+              cy={y}
+              r={3}
+              style={
+                {
+                  "--way": `${to - from}px`,
+                  animationDuration: `${secs}s`,
+                  animationDelay: `${(-idx / count) * secs}s`,
+                } as CSSProperties
+              }
+            />
+          ))}
         </g>
       )}
     </g>
+  );
+}
+
+/** Both ways between two parts of the upright drawing. */
+function UprightTrace({
+  down,
+  up,
+  downBps,
+  upBps,
+}: {
+  down: boolean;
+  up: boolean;
+  downBps: number;
+  upBps: number;
+}) {
+  return (
+    <svg viewBox="0 0 60 36" className="mx-auto block h-9 w-15" aria-hidden="true">
+      <g transform="translate(18 0) rotate(90)">
+        <FlowTrace x1={0} x2={36} y={0} color={DL_COLOR} bps={downBps} active={down} />
+      </g>
+      <g transform="translate(42 0) rotate(90)">
+        <FlowTrace x1={0} x2={36} y={0} color={UL_COLOR} bps={upBps} active={up} reverse />
+      </g>
+    </svg>
+  );
+}
+
+/** One part of the upright drawing: what it is, and its figures at the right. */
+function UprightPart({
+  to,
+  name,
+  sub,
+  tone,
+  children,
+}: {
+  to: string;
+  name: ReactNode;
+  sub: ReactNode;
+  tone: Tone;
+  children: ReactNode;
+}) {
+  return (
+    <Link
+      to={to}
+      className="flex items-center justify-between gap-3 rounded-xl border-2 bg-base-200 px-4 py-3 transition-colors hover:bg-base-300/60"
+      style={{ borderColor: TONE_STROKE[tone] }}
+    >
+      <span className="min-w-0">
+        <span className="block text-sm font-semibold">{name}</span>
+        <span className="block text-xs text-base-content/70">{sub}</span>
+      </span>
+      <span className="tabular shrink-0 text-right text-xs text-base-content/70 [&>b]:block [&>b]:text-sm [&>b]:font-semibold [&>b]:text-base-content">
+        {children}
+      </span>
+    </Link>
   );
 }
 
@@ -204,15 +248,75 @@ export function HardwareCutaway({
   const opticalActive = f.rxDbm != null;
   const uplinkActive = f.connected;
   const lanActive = link.up;
+  const socName = "RTL9601D · GPON SoC";
 
   return (
-    <div className="space-y-4">
-      <div className="overflow-x-auto">
+    <div className="@container space-y-4">
+      {/* Where the drawing would be too small to read, its parts from top to bottom. */}
+      <div className="mx-auto max-w-md @min-[760px]:hidden">
+        <UprightPart
+          to="/switch/fibre"
+          name={t("hardware.fibre")}
+          sub="SC/APC · OLT"
+          tone={LIGHT_TONE[f.quality]}
+        >
+          <b>{dbmText(f.rxDbm, lang)}</b>
+          {f.state.toUpperCase()} · {f.connected ? t("hardware.online") : t(`state.${f.stateKey}`)}
+        </UprightPart>
+        <UprightTrace down={opticalActive} up={uplinkActive} downBps={downBps} upBps={upBps} />
+        <UprightPart
+          to="/switch/fibre"
+          name={isSfp ? "BOSA" : "RTL8290C · BOSA"}
+          sub={t("hardware.bosaSub")}
+          tone={bosaTempTone}
+        >
+          <b>↓ {dbmText(f.rxDbm, lang)}</b>
+          <b>↑ {dbmText(f.txDbm, lang)}</b>
+          {bosaTemp != null ? `${decimal(bosaTemp, 1, lang)} °C` : "–"}
+        </UprightPart>
+        <UprightTrace down={opticalActive} up={uplinkActive} downBps={downBps} upBps={upBps} />
+        <UprightPart to="/switch/vlans" name={socName} sub={t("hardware.switch")} tone="info">
+          <b>
+            ↓ {bitrate(rate?.wanDown, lang)} · ↑ {bitrate(rate?.wanUp, lang)}
+          </b>
+          {dieTemp != null ? `${decimal(dieTemp, 0, lang)} °C` : "–"}
+        </UprightPart>
+        <UprightTrace
+          down={lanActive}
+          up={lanActive && uplinkActive}
+          downBps={downBps}
+          upBps={upBps}
+        />
+        <UprightPart
+          to="/switch/sfp"
+          name={isSfp ? "SFP SerDes" : "RTL8221B"}
+          sub={isSfp ? t("hardware.sfpHostLane") : "2.5GbE PHY"}
+          tone={lanActive ? "good" : "bad"}
+        >
+          <b>{linkSpeed(link.speedMbit, lang) ?? "–"}</b>
+          {lane ?? "2500Base-X"}
+        </UprightPart>
+        <UprightTrace
+          down={lanActive}
+          up={lanActive && uplinkActive}
+          downBps={downBps}
+          upBps={upBps}
+        />
+        <UprightPart
+          to="/switch/sfp"
+          name={t("hardware.router")}
+          sub={isSfp ? "SFP Host" : "RJ45 LAN"}
+          tone={lanActive ? "good" : "neutral"}
+        >
+          <b>{lanActive ? t("sfp.up") : t("sfp.down")}</b>
+        </UprightPart>
+      </div>
+      <div className="hidden @min-[760px]:block">
         <svg
           viewBox="0 0 1120 336"
           role="img"
           aria-label={t("hardware.aria")}
-          className="mx-auto block h-auto w-full min-w-[760px] max-w-[76rem] select-none"
+          className="mx-auto block h-auto w-full max-w-[76rem] select-none"
         >
           <defs>
             <filter id="hw-glow" x="-60%" y="-60%" width="220%" height="220%">
@@ -245,7 +349,10 @@ export function HardwareCutaway({
 
           {/* Physical Wave Fiber ONU LEDs (LAN · PON · PWR); SFP sticks have no chassis LEDs */}
           {!isSfp && (
-            <g transform="translate(680, 30)" className="fill-current text-[10px] font-semibold tracking-wider opacity-85">
+            <g
+              transform="translate(680, 30)"
+              className="fill-current text-[10px] font-semibold tracking-wider opacity-85"
+            >
               <circle
                 cx={0}
                 cy={-3.5}
@@ -254,7 +361,9 @@ export function HardwareCutaway({
                 filter={lanActive ? "url(#hw-glow)" : undefined}
                 className={lanActive && downBps + upBps > 50_000 ? "hw-led-pulse" : undefined}
               />
-              <text x={8} y={0}>LAN</text>
+              <text x={8} y={0}>
+                LAN
+              </text>
               <circle
                 cx={52}
                 cy={-3.5}
@@ -263,9 +372,19 @@ export function HardwareCutaway({
                 filter="url(#hw-glow)"
                 className={!f.connected ? "hw-led-pulse" : undefined}
               />
-              <text x={60} y={0}>PON</text>
-              <circle cx={106} cy={-3.5} r={3.5} fill="var(--color-success)" filter="url(#hw-glow)" />
-              <text x={114} y={0}>PWR</text>
+              <text x={60} y={0}>
+                PON
+              </text>
+              <circle
+                cx={106}
+                cy={-3.5}
+                r={3.5}
+                fill="var(--color-success)"
+                filter="url(#hw-glow)"
+              />
+              <text x={114} y={0}>
+                PWR
+              </text>
             </g>
           )}
 
@@ -291,7 +410,8 @@ export function HardwareCutaway({
               className={!f.connected ? "hw-led-pulse" : undefined}
             />
             <text x={22} y={13.5} className="fill-current text-[10.5px] font-semibold">
-              {f.state.toUpperCase()} · {f.connected ? t("hardware.online") : t(`state.${f.stateKey}`)}
+              {f.state.toUpperCase()} ·{" "}
+              {f.connected ? t("hardware.online") : t(`state.${f.stateKey}`)}
             </text>
           </g>
 
@@ -318,7 +438,14 @@ export function HardwareCutaway({
           />
 
           {/* Optical traces: SC/APC Fibre <-> RTL8290C BOSA */}
-          <FlowTrace x1={108} x2={154} y={170} color={DL_COLOR} bps={downBps} active={opticalActive} />
+          <FlowTrace
+            x1={108}
+            x2={154}
+            y={170}
+            color={DL_COLOR}
+            bps={downBps}
+            active={opticalActive}
+          />
           <FlowTrace
             x1={108}
             x2={154}
@@ -330,7 +457,14 @@ export function HardwareCutaway({
           />
 
           {/* Internal traces: BOSA <-> RTL9601D SoC */}
-          <FlowTrace x1={334} x2={366} y={170} color={DL_COLOR} bps={downBps} active={opticalActive} />
+          <FlowTrace
+            x1={334}
+            x2={366}
+            y={170}
+            color={DL_COLOR}
+            bps={downBps}
+            active={opticalActive}
+          />
           <FlowTrace
             x1={334}
             x2={366}
@@ -426,7 +560,11 @@ export function HardwareCutaway({
             <text x={380} y={66} className="fill-current text-[12px] font-semibold">
               RAM · {memTotalMib} MB DDR
             </text>
-            <text x={380} y={82} className="tabular fill-current text-[11px] font-medium opacity-85">
+            <text
+              x={380}
+              y={82}
+              className="tabular fill-current text-[11px] font-medium opacity-85"
+            >
               {memAvailMib != null ? `${memAvailMib} MiB ${t("hardware.available")}` : "–"}
             </text>
             <rect x={380} y={91} width={172} height={5} rx={2.5} fill="var(--color-base-300)" />
@@ -605,7 +743,11 @@ export function HardwareCutaway({
               <text x={389} y={232} className="tabular fill-current text-[10.5px] opacity-75">
                 {gemCount > 0 ? `${gemCount} GEMs` : t("hardware.noGems")}
               </text>
-              <text x={389} y={248} className="tabular fill-current text-[10px] font-medium opacity-80">
+              <text
+                x={389}
+                y={248}
+                className="tabular fill-current text-[10px] font-medium opacity-80"
+              >
                 {eqd != null ? `EqD ${integer(eqd, lang)}` : ""}
               </text>
             </g>
@@ -643,7 +785,11 @@ export function HardwareCutaway({
               <text x={529} y={235} fill={UL_COLOR} className="tabular text-[11.5px] font-semibold">
                 ↑ {bitrate(upBps, lang)}
               </text>
-              <text x={529} y={254} className="tabular fill-current text-[10px] font-medium opacity-80">
+              <text
+                x={529}
+                y={254}
+                className="tabular fill-current text-[10px] font-medium opacity-80"
+              >
                 {rate ? `${integer(rate.cpuFrames, lang)} fps CPU` : ""}
               </text>
             </g>
@@ -691,7 +837,11 @@ export function HardwareCutaway({
                 rx={2.5}
                 fill={TONE_STROKE[cpuTone]}
               />
-              <text x={673} y={254} className="tabular fill-current text-[10px] font-medium opacity-80">
+              <text
+                x={673}
+                y={254}
+                className="tabular fill-current text-[10px] font-medium opacity-80"
+              >
                 {t("hardware.cpuLoad")}
               </text>
             </g>
@@ -822,7 +972,12 @@ export function HardwareCutaway({
             <text x={220} y={0} className="fill-current text-[11px] font-medium opacity-85">
               1310 nm · {t("hardware.legendUp")}
             </text>
-            <text x={1088} y={0} textAnchor="end" className="fill-current text-[11px] font-medium opacity-80">
+            <text
+              x={1088}
+              y={0}
+              textAnchor="end"
+              className="fill-current text-[11px] font-medium opacity-80"
+            >
               {t("hardware.clickHint")}
             </text>
           </g>
@@ -843,11 +998,7 @@ export function HardwareCutaway({
               const r = rate?.gems[v.gem.name];
               const accent = USE_ACCENT[v.gem.multicast ? "multicast" : v.use];
               const dir =
-                v.gem.direction === "downstream"
-                  ? "↓"
-                  : v.gem.direction === "upstream"
-                    ? "↑"
-                    : "↕";
+                v.gem.direction === "downstream" ? "↓" : v.gem.direction === "upstream" ? "↑" : "↕";
               return (
                 <Link
                   key={v.gem.name}

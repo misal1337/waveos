@@ -321,3 +321,27 @@ input:is(:autofill, :autofill:hover, :autofill:focus) {
     animation-delay: -2s;
   }
 }
+
+/* The dots on the lines of the ONU's drawing (HardwareCutaway). */
+@keyframes flow-dot {
+  0% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(var(--way));
+  }
+}
+
+.flow-dot {
+  animation: flow-dot 2s linear infinite;
+}
+
+.flow-dots {
+  transition: opacity 1s linear;
+}

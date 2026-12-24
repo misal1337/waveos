@@ -15,11 +15,11 @@ import { useNavigate } from "@tanstack/react-router";
 import {
   Cpu,
   Globe,
+  type LucideIcon,
   Network,
   Radio,
   Router as RouterIcon,
   ServerCog,
-  type LucideIcon,
 } from "lucide-react";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import type { Rates } from "../api/live";
@@ -168,14 +168,7 @@ function Node({
         strokeWidth={tone === "neutral" ? 1 : 2}
       />
       {portAccent === "pon" && (
-        <rect
-          x={box.x}
-          y={box.y + box.h / 2 - 18}
-          width={4}
-          height={36}
-          rx={2}
-          fill="#10b981"
-        />
+        <rect x={box.x} y={box.y + box.h / 2 - 18} width={4} height={36} rx={2} fill="#10b981" />
       )}
       {portAccent === "lan" && (
         <rect
@@ -202,11 +195,7 @@ function Node({
         {title}
       </text>
       {compact ? (
-        <text
-          x={box.x + 34}
-          y={box.y + 35}
-          className="tabular fill-current text-[11px] opacity-75"
-        >
+        <text x={box.x + 34} y={box.y + 35} className="tabular fill-current text-[11px] opacity-75">
           {lines.join(" · ")}
         </text>
       ) : (
@@ -225,13 +214,11 @@ function Node({
   );
 }
 
-function flowDur(bps: number): string {
-  if (bps > 200e6) return "0.55s";
-  if (bps > 25e6) return "0.8s";
-  if (bps > 1e6) return "1.15s";
-  if (bps > 10_000) return "1.6s";
-  return "2.4s";
-}
+/*
+ * One speed at any traffic: a new duration would put each dot elsewhere in
+ * the middle of its way.
+ */
+const FLOW_DUR = "1.8s";
 
 function Edge({
   from,
@@ -263,16 +250,14 @@ function Edge({
   /* Unit perpendicular vector so DL and UL packet beads glide in parallel lanes. */
   const nx = (-dy / len) * 2.5;
   const ny = (dx / len) * 2.5;
-  const dlActive = downBps != null ? downBps > 500 || (animated && (upBps ?? 0) <= 500) : isMoving && !reverse;
+  const dlActive =
+    downBps != null ? downBps > 500 || (animated && (upBps ?? 0) <= 500) : isMoving && !reverse;
   const ulActive = upBps != null ? upBps > 500 : isMoving && reverse;
   const dlCx = `${from.x + nx};${to.x + nx}`;
   const dlCy = `${from.y + ny};${to.y + ny}`;
   const ulCx = `${to.x - nx};${from.x - nx}`;
   const ulCy = `${to.y - ny};${from.y - ny}`;
-  const dlDur = flowDur(downBps ?? bps);
-  const ulDur = flowDur(upBps ?? bps);
-  const dlHalf = `-${parseFloat(dlDur) / 2}s`;
-  const ulHalf = `-${parseFloat(ulDur) / 2}s`;
+  const half = "-0.9s";
 
   return (
     <g>
@@ -298,41 +283,64 @@ function Edge({
           strokeWidth={Math.max(2, width(bps))}
           strokeLinecap="round"
           strokeDasharray="6 14"
-          className="motion-reduce:hidden"
         >
           <animate
             attributeName="stroke-dashoffset"
             from={reverse ? "0" : "40"}
             to={reverse ? "40" : "0"}
-            dur={flowDur(bps)}
+            dur={FLOW_DUR}
             repeatCount="indefinite"
           />
         </line>
       )}
       {dlActive && (
-        <g className="motion-reduce:hidden pointer-events-none">
+        <g className="pointer-events-none">
           <circle r={3.2} fill="var(--color-info)" fillOpacity={0.95}>
-            <animate attributeName="cx" values={dlCx} dur={dlDur} repeatCount="indefinite" />
-            <animate attributeName="cy" values={dlCy} dur={dlDur} repeatCount="indefinite" />
+            <animate attributeName="cx" values={dlCx} dur={FLOW_DUR} repeatCount="indefinite" />
+            <animate attributeName="cy" values={dlCy} dur={FLOW_DUR} repeatCount="indefinite" />
           </circle>
           {(downBps ?? bps) > 5e6 && (
             <circle r={2.4} fill="var(--color-info)" fillOpacity={0.65}>
-              <animate attributeName="cx" values={dlCx} dur={dlDur} begin={dlHalf} repeatCount="indefinite" />
-              <animate attributeName="cy" values={dlCy} dur={dlDur} begin={dlHalf} repeatCount="indefinite" />
+              <animate
+                attributeName="cx"
+                values={dlCx}
+                dur={FLOW_DUR}
+                begin={half}
+                repeatCount="indefinite"
+              />
+              <animate
+                attributeName="cy"
+                values={dlCy}
+                dur={FLOW_DUR}
+                begin={half}
+                repeatCount="indefinite"
+              />
             </circle>
           )}
         </g>
       )}
       {ulActive && (
-        <g className="motion-reduce:hidden pointer-events-none">
+        <g className="pointer-events-none">
           <circle r={3.0} fill="var(--color-success)" fillOpacity={0.95}>
-            <animate attributeName="cx" values={ulCx} dur={ulDur} repeatCount="indefinite" />
-            <animate attributeName="cy" values={ulCy} dur={ulDur} repeatCount="indefinite" />
+            <animate attributeName="cx" values={ulCx} dur={FLOW_DUR} repeatCount="indefinite" />
+            <animate attributeName="cy" values={ulCy} dur={FLOW_DUR} repeatCount="indefinite" />
           </circle>
           {(upBps ?? 0) > 5e6 && (
             <circle r={2.2} fill="var(--color-success)" fillOpacity={0.65}>
-              <animate attributeName="cx" values={ulCx} dur={ulDur} begin={ulHalf} repeatCount="indefinite" />
-              <animate attributeName="cy" values={ulCy} dur={ulDur} begin={ulHalf} repeatCount="indefinite" />
+              <animate
+                attributeName="cx"
+                values={ulCx}
+                dur={FLOW_DUR}
+                begin={half}
+                repeatCount="indefinite"
+              />
+              <animate
+                attributeName="cy"
+                values={ulCy}
+                dur={FLOW_DUR}
+                begin={half}
+                repeatCount="indefinite"
+              />
             </circle>
           )}
         </g>
@@ -588,47 +596,64 @@ export function Diagram({ live, rate }: { live: Live | undefined; rate: Rates | 
             </text>
             {/* Physical 3-LED status indicators matching the Wave Fiber ONU */}
             {!isSfp && (
-            <g className="select-none">
-              <circle
-                cx={614}
-                cy={22}
-                r={3.5}
-                fill={link.up ? "var(--color-success)" : "var(--color-base-content)"}
-                opacity={link.up ? 1 : 0.25}
-              />
-              {link.up && (
+              <g className="select-none">
                 <circle
                   cx={614}
                   cy={22}
-                  r={5.5}
-                  fill="none"
-                  stroke="var(--color-success)"
-                  strokeWidth={1}
-                  opacity={0.6}
+                  r={3.5}
+                  fill={link.up ? "var(--color-success)" : "var(--color-base-content)"}
+                  opacity={link.up ? 1 : 0.25}
+                />
+                {link.up && (
+                  <circle
+                    cx={614}
+                    cy={22}
+                    r={5.5}
+                    fill="none"
+                    stroke="var(--color-success)"
+                    strokeWidth={1}
+                    opacity={0.6}
+                  >
+                    <animate
+                      attributeName="r"
+                      values="3.5;7;3.5"
+                      dur="1.6s"
+                      repeatCount="indefinite"
+                    />
+                    <animate
+                      attributeName="opacity"
+                      values="0.8;0;0.8"
+                      dur="1.6s"
+                      repeatCount="indefinite"
+                    />
+                  </circle>
+                )}
+                <text
+                  x={624}
+                  y={25}
+                  className="fill-current text-[10px] font-mono tracking-wider opacity-70"
                 >
-                  <animate attributeName="r" values="3.5;7;3.5" dur="1.6s" repeatCount="indefinite" />
-                  <animate attributeName="opacity" values="0.8;0;0.8" dur="1.6s" repeatCount="indefinite" />
-                </circle>
-              )}
-              <text x={624} y={25} className="fill-current text-[10px] font-mono tracking-wider opacity-70">
-                &lt;••&gt; LAN
-              </text>
+                  &lt;••&gt; LAN
+                </text>
 
-              <circle
-                cx={688}
-                cy={22}
-                r={3.5}
-                fill={TONE_COLOR[LIGHT_TONE[f.quality]]}
-              />
-              <text x={698} y={25} className="fill-current text-[10px] font-mono tracking-wider opacity-70">
-                ≡ PON
-              </text>
+                <circle cx={688} cy={22} r={3.5} fill={TONE_COLOR[LIGHT_TONE[f.quality]]} />
+                <text
+                  x={698}
+                  y={25}
+                  className="fill-current text-[10px] font-mono tracking-wider opacity-70"
+                >
+                  ≡ PON
+                </text>
 
-              <circle cx={756} cy={22} r={3.5} fill="var(--color-success)" />
-              <text x={766} y={25} className="fill-current text-[10px] font-mono tracking-wider opacity-70">
-                ⏻ PWR
-              </text>
-            </g>
+                <circle cx={756} cy={22} r={3.5} fill="var(--color-success)" />
+                <text
+                  x={766}
+                  y={25}
+                  className="fill-current text-[10px] font-mono tracking-wider opacity-70"
+                >
+                  ⏻ PWR
+                </text>
+              </g>
             )}
           </g>
         )}
@@ -651,7 +676,7 @@ export function Diagram({ live, rate }: { live: Live | undefined; rate: Rates | 
           bps={(rate?.wanDown ?? 0) + (rate?.wanUp ?? 0)}
           downBps={rate?.wanDown ?? 0}
           upBps={rate?.wanUp ?? 0}
-          animated={((rate?.wanDown ?? 0) + (rate?.wanUp ?? 0)) > 0}
+          animated={(rate?.wanDown ?? 0) + (rate?.wanUp ?? 0) > 0}
           reverse={(rate?.wanUp ?? 0) > (rate?.wanDown ?? 0)}
         />
         <Edge
