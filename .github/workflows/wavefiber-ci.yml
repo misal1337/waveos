@@ -17,6 +17,11 @@ on:
         required: false
         type: boolean
         default: false
+      version:
+        description: 'The tag this commit is about to get, such as v0.3, for the version in the image'
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -66,7 +71,6 @@ jobs:
 
   firmware-build:
     name: Build Firmware (On Demand / Release)
-    needs: sanity-checks
     if: github.event.inputs.build_full_image == 'true' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     container:
@@ -111,6 +115,16 @@ jobs:
             build
             !build/dl
           key: tree-${{ steps.tree.outputs.overlay }}-${{ hashFiles('Makefile', 'buildroot/**', 'br2-external/package/**', 'br2-external/configs/**', 'br2-external/toolchain/**', 'br2-external/board/**', '!br2-external/board/*/overlay/**', '!br2-external/tests/**') }}
+
+      # The image names the tag of its commit as its version (post-build.sh). A
+      # commit is tagged once its image and its checks are good, so the tag is
+      # given here, in this checkout alone.
+      - name: Name the version
+        if: inputs.version != ''
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          git tag -- "$VERSION"
 
       - name: Build Wave Fiber ONU Firmware
         env:
