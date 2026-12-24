@@ -33,6 +33,7 @@ setup() {
 		"$LOG" "$T" >"$T/bin/onu-nl"
 	printf '#!/bin/sh\n[ "$1" = system ] && cat >>"%s/stored"\n' "$T" >"$T/bin/onu-config"
 	printf '#!/bin/sh\nexit 0\n' >"$T/bin/logger"
+	printf '#!/bin/sh\necho "$*" >>"%s/arping"\n' "$T" >"$T/bin/arping"
 	chmod +x "$T/bin"/*
 	PATH=$T/bin:$PATH
 }
@@ -203,6 +204,21 @@ says() {
 history() {
 	tr '\n' ' ' <"$T/history"
 }
+
+echo "the host is told the management address's MAC address at each look"
+pause=$(command -v sleep)
+follow_setup
+run set 744
+follow 4
+"$pause" 1
+check '[ "$(grep -c -x -- "-U -c 1 -w 1 -I mgmt 198.51.100.2" "$T/arping")" -ge 3 ]'
+# An untagged network of the stick's own has the untagged frames: not then.
+: >"$ONU_ROOT/run/onu-pvid-hgu"
+: >"$T/arping"
+follow_from 0 4
+"$pause" 1
+check '[ ! -s "$T/arping" ]'
+teardown
 
 echo "rules that went missing are set again, once two looks agree"
 follow_setup

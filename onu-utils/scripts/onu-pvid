@@ -70,6 +70,13 @@
 # in a row: without them the stick passes the service on, and nobody reaches
 # it.
 #
+# And at each look it tells the host the management address's MAC address, as
+# a gratuitous ARP request in the management VLAN, which leaves by sfp alone.
+# The host's untagged ARP requests are the service's frames too, and go out on
+# the PON; where the operator does not keep its customers apart, one of theirs
+# with the same private address answers as well, and the host may take that
+# answer (seen on an operator's line, 2026-12-24). An announcement replaces it.
+#
 # ONU_ROOT, when set, is put in front of /run and
 # /proc, for the tests, and TRIAL_LIMIT names another length of the trial.
 
@@ -619,9 +626,20 @@ mend() {
 	return 0
 }
 
+# The management address and its MAC address told to the host. In the
+# background, as arping stays a second after it sent.
+announce() {
+	[ ! -e "$RUN/onu-pvid-hgu" ] || return 0
+	dev=$(field IFACE "$MGMT")
+	address=$(field ADDRESS "$MGMT")
+	[ -n "$dev" ] && [ -n "$address" ] || return 0
+	arping -U -c 1 -w 1 -I "$dev" "${address%/*}" >/dev/null 2>&1 &
+}
+
 # One look: the VLANs of the OLT, once enough looks in a row agree on them.
 look() {
 	mend
+	announce
 	waits && return 0
 	list=$(services)
 	if ! may; then
