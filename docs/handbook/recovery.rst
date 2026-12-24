@@ -52,7 +52,7 @@ The boot loader counts ``bootdelay`` ticks (5 as shipped) after every reset and
 then starts the committed bank. Any byte it receives stops the count, and is
 consumed: a command typed at once loses its first character
 (``boot-contract.rst``, "How a bank is chosen"). To reach the countdown from a
-running system restart it (``ssh root@STICK reboot``, or ``reboot`` on the
+running system restart it (``ssh admin@STICK reboot``, or ``reboot`` on the
 console; the watchdog then resets the chip and the loader is up about three
 seconds later, ``board.rst``, "Power and restarts"), or power-cycle the stick.
 Keep one typist on the console: the bench breaks into the countdown for you, and
@@ -113,8 +113,8 @@ suits what you hold:
 * an update file, streamed into the bank you name (after a start from RAM no
   bank runs, so ``write`` needs one)::
 
-      ssh root@STICK 'onu-update write - 0' < update.bin
-      ssh root@STICK 'onu-update try 0 && reboot'
+      ssh admin@STICK 'onu-update write - 0' < update.bin
+      ssh admin@STICK 'onu-update try 0 && reboot'
 
   (``updating.rst``, "Updating");
 * an image of a bank, with the bench, which writes bank 0 and checks bank 1

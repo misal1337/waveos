@@ -340,7 +340,7 @@ Not done yet
   other IC has been tried.
 * If the store of the settings cannot be read, root's password is not known:
   the panel refuses every sign-in, ssh takes keys only, and only the serial
-  console, inside the stick, takes ``admin``.
+  console, inside the stick, opens without one.
 * **The guard of the stick's own servers is not tried on a stick yet.** ssh,
   the panel and the stick's other programs answer on the management VLAN
   alone, in every mode, a router's too: a table of netfilter of the stick's
@@ -504,7 +504,7 @@ Installed from the shipped firmware's page, the stick starts with the PVID
 4094: the router's frames without a tag go to the panel and nowhere else, so
 give the router's SFP port an address of the same network, open
 ``https://192.168.1.1/`` (or the address you had given the shipped firmware)
-and sign in as ``root``. The panel's page "SFP port" shows the stick's ports
+and sign in as ``admin``. The panel's page "SFP port" shows the stick's ports
 and VLANs as a switch's page does, and sets the PVID: 1 gives the router's
 untagged frames to the operator as they are, a service's VLAN to that
 service; the change runs on trial for ten minutes.

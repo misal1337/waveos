@@ -253,16 +253,14 @@ later ("Keys of ssh and of the panel", below).
 Step 5: Sign in
 ===============
 
-The page "Sign in" has the user ``root`` filled in. Type the password of the
-shipped firmware's administrator into "Password" and press "Sign in".
+The user is ``admin``.
 
-* If that password was taken, the panel opens. ssh takes it as well:
-  ``ssh root@192.168.1.1``.
-* If it was the default, ``admin``, sign in with ``admin``. The panel shows
-  "Set a new password" and allows nothing else until one is saved: fill in
-  "Current password" (``admin``), "New password" and "Repeat the new
-  password", 8 to 128 characters, and press "Save password". Until then ssh
-  takes keys only.
+* If the page shows "Set a new password", none is set yet: type one of 8 to
+  128 characters twice and press "Save password". The panel opens, and ssh
+  takes the same password: ``ssh admin@192.168.1.1``. Until then ssh takes
+  keys only.
+* If it shows "Sign in", the password of the shipped firmware's administrator
+  was taken: type it into "Password" and press "Sign in". ssh takes it too.
 
 Then check the install under System, Software. The card "Systems" lists
 system A (bank 0) and system B (bank 1):
@@ -293,14 +291,14 @@ no way to copy the flash before the install.
 The way that was tried on a stick is ssh, from the router, as root with the
 password of step 5 (``backup.rst``, "Taking the copy")::
 
-    ssh root@192.168.1.1 'n=0; for c in 64 2 2 60 464 496 464 496; do
+    ssh admin@192.168.1.1 'n=0; for c in 64 2 2 60 464 496 464 496; do
         dd if=/dev/mtd${n}ro bs=4096 count=$c 2>/dev/null; n=$((n + 1))
     done' >flash.bin
 
 The copy is one file of 8388608 bytes. Check it against the stick: the same
 loop on the stick, into ``sha256sum``, has to give the digest of the file::
 
-    ssh root@192.168.1.1 'n=0; for c in 64 2 2 60 464 496 464 496; do
+    ssh admin@192.168.1.1 'n=0; for c in 64 2 2 60 464 496 464 496; do
         dd if=/dev/mtd${n}ro bs=4096 count=$c 2>/dev/null; n=$((n + 1))
     done | sha256sum'
     sha256sum flash.bin
@@ -345,7 +343,7 @@ bits, its SHA-256 fingerprint, as ``ssh-keygen -l -f key.pub`` prints it, its
 comment and its source, "panel". The keys of an image built with a bench's
 keys stand in the table too, of the source "image": ssh takes them, the panel
 cannot remove them, and they do not count towards the eight.
-``ssh root@192.168.1.1`` then takes the key. Once a key works, "Take keys
+``ssh admin@192.168.1.1`` then takes the key. Once a key works, "Take keys
 only, no password" makes the ssh server refuse root's password, as a key's
 owner may want; the panel and the console still take the password. The
 switch waits for a key of the panel's, and the last one cannot be removed
@@ -490,8 +488,8 @@ bank").
 From a shell, the same is one stream and one start (``updating.rst``,
 "Updating")::
 
-    ssh root@192.168.1.1 'onu-update write -' < update.bin
-    ssh root@192.168.1.1 'onu-update try && reboot'
+    ssh admin@192.168.1.1 'onu-update write -' < update.bin
+    ssh admin@192.168.1.1 'onu-update try && reboot'
 
 Going back
 ==========
@@ -511,7 +509,7 @@ before. To go back to the one of before:
    system stays in the other bank, and "Start system B" brings it back the
    same way.
 
-From a shell: ``ssh root@192.168.1.1 'onu-update try && reboot'``.
+From a shell: ``ssh admin@192.168.1.1 'onu-update try && reboot'``.
 
 The button shows while the other bank holds a whole system of this project.
 Both systems read the same settings, in the partition ``config``. An update
@@ -548,7 +546,7 @@ In the test of the first release the stick restarted into the shipped
 firmware with its own settings, and its page answered at ``192.168.1.1``
 without a VLAN tag.
 
-From a shell: ``ssh root@192.168.1.1 'onu-update return && reboot'``. The way
+From a shell: ``ssh admin@192.168.1.1 'onu-update return && reboot'``. The way
 back checks the shipped firmware's kernel image first, and refuses a bank
 whose image does not check out ("the kernel image of bank 0 does not check
 out"); the stick then stays as it is.
@@ -629,9 +627,9 @@ When something fails
        default. If still nothing answers, go to the serial console:
        ``recovery.rst``, "Where the stick is".
    * - "Wrong user or password."
-     - The user is ``root``. After the first start the password is the shipped
+     - The user is ``admin``. After the first start the password is the shipped
        firmware's administrator's, if it was not ``admin`` and had at most 128
-       characters and no control character; otherwise it is ``admin``. A
+       characters and no control character; otherwise the page asks for one. A
        stick that ran this system before keeps the password it had then. A
        lost password is replaced over the console (``recovery.rst``, "The
        password is lost").

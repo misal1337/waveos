@@ -86,7 +86,7 @@ Taking the copy
 Over ssh, the way that was tried on a stick: from a host that reaches the
 stick by ssh as root, while no change of the settings is being saved::
 
-    ssh root@STICK 'n=0; for c in 64 2 2 60 464 496 464 496; do
+    ssh admin@STICK 'n=0; for c in 64 2 2 60 464 496 464 496; do
         dd if=/dev/mtd${n}ro bs=4096 count=$c 2>/dev/null; n=$((n + 1))
     done' >flash.bin
 
@@ -100,7 +100,7 @@ stick (M: 2026-10-11).
 Check the copy against the stick: run the same loop on the stick into
 ``sha256sum`` and compare with ``sha256sum flash.bin`` on the host::
 
-    ssh root@STICK 'n=0; for c in 64 2 2 60 464 496 464 496; do
+    ssh admin@STICK 'n=0; for c in 64 2 2 60 464 496 464 496; do
         dd if=/dev/mtd${n}ro bs=4096 count=$c 2>/dev/null; n=$((n + 1))
     done | sha256sum'
     sha256sum flash.bin
@@ -155,7 +155,7 @@ root. ``STICK`` is its management address:
 
 1. Let go of the store, which the boot mounted read-only::
 
-       ssh root@STICK 'umount /config'
+       ssh admin@STICK 'umount /config'
 
 2. Write the partitions back one at a time, the banks first, then ``config``,
    the loader's environment last, so that an interruption leaves the
@@ -165,7 +165,7 @@ root. ``STICK`` is its management address:
 
        put() {
            dd if=flash.bin bs=4096 skip=$2 count=$3 2>/dev/null |
-               ssh root@STICK "flash_erase /dev/mtd$1 0 0 >/dev/null &&
+               ssh admin@STICK "flash_erase /dev/mtd$1 0 0 >/dev/null &&
                    dd of=/dev/mtd$1 bs=4096 2>/dev/null"
        }
        put 4 128 464     # k0
@@ -180,11 +180,11 @@ root. ``STICK`` is its management address:
 
 3. Check the stick against the copy with the loop of "Taking the copy"::
 
-       ssh root@STICK 'n=0; for c in 64 2 2 60 464 496 464 496; do
+       ssh admin@STICK 'n=0; for c in 64 2 2 60 464 496 464 496; do
            dd if=/dev/mtd${n}ro bs=4096 count=$c 2>/dev/null; n=$((n + 1))
        done' | cmp - flash.bin && echo 'the flash is the copy'
 
-4. Restart the stick: ``ssh root@STICK reboot``. The loader starts the bank
+4. Restart the stick: ``ssh admin@STICK reboot``. The loader starts the bank
    that the restored ``env`` and ``env2`` name.
 
 Do not stop a ``put`` once it has begun, and do not restart or power-cycle the

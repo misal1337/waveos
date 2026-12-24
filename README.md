@@ -177,7 +177,7 @@ ReefOS ships with a responsive single-page web interface (`pond`) featuring **bu
    # On the ONU:
    sh /tmp/install-wavefiber.sh /tmp/k0.uImage /tmp/r0.squashfs
    ```
-5. Within **5 minutes**, open `https://192.168.1.1/` (or `ssh root@192.168.1.1`) and sign in with `root` / `admin`. Once verified, `onu-trial` automatically commits the new bank! *(Pass `--commit` if you want to skip trial boot and commit immediately.)*
+5. Within **5 minutes**, open `https://192.168.1.1/` and set a password for `admin` (`ssh admin@192.168.1.1` then takes it too). Once verified, `onu-trial` automatically commits the new bank! *(Pass `--commit` if you want to skip trial boot and commit immediately.)*
 
 ### Method 2: U-Boot Serial TFTP Install (Recovery / Bench)
 
@@ -242,7 +242,7 @@ gh attestation verify reefos-vX.Y.Z-dfp34x-web-install.tar \
 
 ### 4. First Boot, 2.5G Auto-Negotiation & Rollback
 - **Host Link:** ReefOS automatically probes `2500BaseX`, `HiSGMII` (2.5G), `1000BaseX`, and `SGMII` (1G) to match both 2.5GbE media converters and SFP+ cages.
-- **Sign-In:** Open `https://<your-stick-ip>/` (e.g., `https://192.168.18.1/` on Luleey) and sign in with `root` + your **existing stock admin password** (imported automatically from `config` XML on first boot). Signing in commits the trial boot.
+- **Sign-In:** Open `https://<your-stick-ip>/` (e.g., `https://192.168.18.1/` on Luleey) and sign in with `admin` + your **existing stock admin password** (imported automatically from `config` XML on first boot). Signing in commits the trial boot.
 - **Rolling Back to Stock:** If the stick does not come up within 5 minutes, U-Boot automatically reverts to your stock bank. Even after committing, you can return to stock at any time via **System → Software → Go back to the shipped firmware**.
 - **Future Upgrades:** Once on ReefOS, upgrade normally via **System → Software** using **`reefos-vX.Y.Z-dfp34x-update-signed.bin`**.
 
@@ -286,7 +286,7 @@ gh attestation verify reefos-vX.Y.Z-dfp34x-web-install.tar \
 
 ### Command-Line / SSH Reference (Advanced / Headless)
 
-For serial console recovery, scripting, or quick live inspection over SSH (`ssh root@<onu-ip>`), ReefOS provides native CLI utilities that read and write the exact same persistent `/config` store as the Web UI:
+For serial console recovery, scripting, or quick live inspection over SSH (`ssh admin@<onu-ip>`), ReefOS provides native CLI utilities that read and write the exact same persistent `/config` store as the Web UI:
 
 ```bash
 # Check live GPON activation state (O1–O5), EqD, alarms, and counters

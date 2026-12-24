@@ -145,8 +145,8 @@ gives the steps with what the panel shows at each.
 From a shell on the stick, with the file streamed in over ssh, or from
 ``/tmp``::
 
-    ssh root@<stick> 'onu-update write -' < update.bin
-    ssh root@<stick> 'onu-update try && reboot'
+    ssh admin@<stick> 'onu-update write -' < update.bin
+    ssh admin@<stick> 'onu-update try && reboot'
 
 ``onu-update write`` never touches the running bank. Before it writes anything
 it checks the file's header: the board, and that the images fit the bank. A

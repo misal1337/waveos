@@ -472,7 +472,7 @@ The boot script
         umount /config
         reboot -f
 
-    The next boot has the default password, ``admin``, again; nothing else in
+    After the next boot the panel asks for a new password; nothing else in
     the store changes.
 
 The root filesystem is read-only, and what the system writes in ``/run``,
@@ -493,15 +493,15 @@ Known limitations
   seeded, which a read of ``/dev/random`` waits for (about 3 s after the
   kernel's start). Without a store that can be written they are made again at
   every start, and an ssh client that keeps host keys will say so.
-* No ssh key is in the image. At the first start root's password becomes the
-  shipped firmware's administrator password (ADR 0009). While it is the
-  default, ``admin``, the panel allows nothing but setting another, ssh takes
-  keys only, and the console takes ``admin``; the shells of root say so at
-  every login. Once another password is set, ssh takes it as well as keys.
+* No ssh key is in the image. At the first start admin's password becomes the
+  shipped firmware's administrator password (ADR 0009). Where that is the
+  default, ``admin``, none is set: the panel allows nothing but setting one,
+  and ssh takes keys only; the shell says so at every login. Once a password
+  is set, ssh takes it as well as keys.
 * The status daemon has no token for scripts until root makes one, under
   System, Panel, "Token for scripts", or on the stick (``onu-config token
-  new``, over ssh or on the console), so a script signs in as root with
-  root's password, as a person does. The token is kept in the
+  new``, over ssh or on the console), so a script signs in as admin with
+  admin's password, as a person does. The token is kept in the
   configuration store, like the keys above, and stays across restarts and
   updates; ``onu-config token`` prints it again and ``onu-config token off``
   takes it away. It is for ``https://`` addresses only (``pond/README.rst``,
@@ -513,8 +513,8 @@ Known limitations
   shows it under System, HTTPS, for a person to compare with the browser's.
 * If the configuration store cannot be read, or the partition ``config`` is
   not mounted, root's password is not known: the panel refuses every sign-in
-  and says why, the ssh server takes keys only, and the console takes
-  ``admin``, so that the store can be mended there. A new password cannot be
+  and says why, the ssh server takes keys only, and the console, where
+  the image opens it without a password, is the place to mend the store. A new password cannot be
   kept until the store is back.
 * The update file built here has a checksum and no signature: the panel
   calls it a build of the source, not a release, and writes it after a
