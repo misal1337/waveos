@@ -546,7 +546,7 @@ class Layout(unittest.TestCase):
         # Its board.conf opens the serial console and holds nothing else: no
         # address, no key and no password.
         self.assertEqual(read(os.path.join(OVERLAY, "etc", "board.conf")).split(),
-                         ["CONSOLE_AUTOLOGIN=root"])
+                         ["CONSOLE_AUTOLOGIN=admin"])
         self.assertFalse(os.path.exists(os.path.join(OVERLAY, "root")))
 
 

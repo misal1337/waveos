@@ -34,6 +34,24 @@ else
 	ln -s ../run/shadow "$etc/shadow"
 fi
 
+# The one account a person signs in with is admin, the superuser under that
+# name: user ID 0, as root, whose own entry stays for the names of files and
+# takes no password and gives no shell, so no key opens it either. The hash of
+# the password comes from the store at each start (onu-config).
+{ grep -v -e '^admin:' -e '^root:' "$etc/passwd" || true; } >"$etc/passwd.new"
+{
+	echo 'root:x:0:0:root:/root:/bin/false'
+	echo 'admin:x:0:0:admin:/root:/bin/sh'
+	cat "$etc/passwd.new"
+} >"$etc/passwd"
+{ grep -v -e '^admin:' -e '^root:' "$etc/shadow.image" || true; } >"$etc/passwd.new"
+{
+	echo 'root:*:::::::'
+	echo 'admin:*:::::::'
+	cat "$etc/passwd.new"
+} >"$etc/shadow.image"
+rm -f "$etc/passwd.new"
+
 # Ensure ACL permissions for ubusd
 if [ -d "$1/usr/share/acl.d" ]; then
 	chmod 755 "$1/usr/share/acl.d"

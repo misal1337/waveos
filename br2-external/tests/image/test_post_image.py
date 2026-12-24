@@ -24,6 +24,8 @@ BOARD = os.path.join(os.path.dirname(os.path.dirname(HERE)), "board", "dfp-34x-2
 SCRIPT = os.path.join(BOARD, "post-image.sh")
 FINISH = os.path.join(BOARD, "finish-root.sh")
 SHADOW = "root::::::::\ndaemon:*:::::::\n"
+# The accounts beside the link: no one signs in as root, admin's hash comes at each start.
+FINISHED = "root:*:::::::\nadmin:*:::::::\ndaemon:*:::::::\n"
 REAL_MKSQUASHFS = shutil.which("mksquashfs")
 EPOCH = "1747000000"
 # The time in the kernel image's header, which the update file's header takes,
@@ -545,8 +547,12 @@ class FinishRoot(unittest.TestCase):
         etc = os.path.join(self.root, "etc")
         self.assertEqual(os.readlink(os.path.join(etc, "shadow")), "../run/shadow")
         with open(os.path.join(etc, "shadow.image")) as handle:
-            self.assertEqual(handle.read(), SHADOW)
+            self.assertEqual(handle.read(), FINISHED)
         self.assertEqual(stat.S_IMODE(os.stat(os.path.join(etc, "shadow.image")).st_mode), 0o600)
+        with open(os.path.join(etc, "passwd")) as handle:
+            accounts = handle.read().splitlines()
+        self.assertEqual(accounts[0], "root:x:0:0:root:/root:/bin/false")
+        self.assertIn("admin:x:0:0:admin:/root:/bin/sh", accounts)
 
     def test_a_copy_finished_before_keeps_its_accounts(self):
         self.run_finish()
@@ -554,7 +560,7 @@ class FinishRoot(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(os.readlink(os.path.join(self.root, "etc", "shadow")), "../run/shadow")
         with open(os.path.join(self.root, "etc", "shadow.image")) as handle:
-            self.assertEqual(handle.read(), SHADOW)
+            self.assertEqual(handle.read(), FINISHED)
 
     def test_a_tree_without_shadow_is_refused(self):
         os.remove(os.path.join(self.root, "etc", "shadow"))

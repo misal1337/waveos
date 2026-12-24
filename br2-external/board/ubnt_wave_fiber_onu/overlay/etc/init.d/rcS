@@ -285,9 +285,9 @@ fi
 # They start now that the addresses are there (onu-run): the ssh server, which
 # takes the public keys of /run/dropbear/authorized_keys, those an image built
 # with a bench's keys carries and those the store keeps (onu-config load),
-# and root's password once it is not the default, unless its owner had it
+# and admin's password once one is set, unless its owner had it
 # take keys alone, and the status daemon with its panel, where people
-# sign in as root, with root's password, and scripts may present the token
+# sign in as admin, with admin's password, and scripts may present the token
 # that a person made with onu-config token new, which the store keeps. One that
 # procd starts again listens on the pair in use then (onu-mgmt).
 data=${DATA_ADDRESS%/*}

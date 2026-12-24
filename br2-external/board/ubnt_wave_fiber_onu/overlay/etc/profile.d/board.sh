@@ -6,7 +6,6 @@
 HISTFILE=/tmp/.ash_history
 PS1='\w # '
 
-# Until root has a password of its own, the default one ("admin") opens the
-# console, ssh and the panel to anyone who knows it.
+# Until admin has a password, anyone who opens the panel may set it.
 [ -s /run/onu-auth ] ||
-	echo "The default password is in force: set one of your own with passwd."
+	echo "No password is set yet: set one with passwd, or on the web page."
