@@ -92,6 +92,11 @@ Shared by two components
      - ``onu-config``
      - ``onu-config``
      - ``store`` or ``factory``: where the identity in force came from.
+   * - ``/run/onu-identity-waits``
+     - ``onu-config``; ``onu-apply reidentify`` removes it
+     - ``onu-config``
+     - There while the identity stored last is not the one the OLT knows the
+       stick by: it is taken at the next start.
    * - ``/run/onu-held-vlans``
      - ``onu-apply``
      - ``omcid``
