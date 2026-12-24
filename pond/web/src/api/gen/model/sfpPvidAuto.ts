@@ -5,6 +5,7 @@
  * The HTTP API of pond (pond/README.rst), which the panel uses. Every route but /api/health and /api/auth/login needs a session (the cookie pond_sid) or the token of scripts (Authorization: Bearer). A change made in a session carries the header X-Pond. A change that gives root, or that a person checks a connection by, carries root's password in X-Pond-Password as well; five wrong passwords hold every such change, and sign-ins from that address, back for half a minute. Values are read with /api/get/ID and changed with POST /api/set/ID, whose body is KEY=VALUE lines. Over HTTP, every route but /api/health is sent on to HTTPS.
  * OpenAPI spec version: 1
  */
+import type { SfpPvidAutoState } from "./sfpPvidAutoState.ts";
 
 /**
  * The stick's own search for the PVID; null while a person chose it.
@@ -15,7 +16,7 @@ export type SfpPvidAuto = {
    * none, the OLT set up no VLAN; set, its only VLAN is the PVID; untagged, it named none and passes every frame, so the PVID is 1; several, a person has to choose; tagged, the router puts the tag on itself; paused, a change is on trial or the stick routes; null before the first look.
    * @nullable
    */
-  state: "none" | "set" | "untagged" | "several" | "tagged" | "paused" | null;
+  state: SfpPvidAutoState;
   /** The VLANs that may be the router's: the voice service's is none. */
   vlans: number[];
 } | null;

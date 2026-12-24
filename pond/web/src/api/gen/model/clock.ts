@@ -15,6 +15,11 @@ import type { ClockState } from "./clockState.ts";
  * The stick's clock (pond's value "clock"): the time it reads, and what its time daemon says of it. source and state are null without the daemon's state; a source it does not ask is null.
  */
 export interface Clock {
+  /**
+   * the NTP server a person set, null without one
+   * @nullable
+   */
+  ntp_server_configured?: string | null;
   now_s: number;
   /** @nullable */
   source: ClockSource;
@@ -40,6 +45,4 @@ export interface Clock {
   ptp: ClockPtp;
   /** @nullable */
   olt: ClockOlt;
-  /** @nullable */
-  ntp_server_configured?: string | null;
 }

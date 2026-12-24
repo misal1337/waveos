@@ -7,7 +7,7 @@
  */
 
 export type AuthLoginBody = {
-  /** root */
+  /** admin */
   user: string;
   secret: string;
 };

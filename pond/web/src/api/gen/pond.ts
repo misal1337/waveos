@@ -33,17 +33,20 @@ import type {
   GetClock200,
   GetCpu200,
   GetCrash200,
+  GetFakeOk200,
   GetFirmware200,
   GetGemCounters200,
   GetGemPorts200,
-  GetFakeOk200,
   GetHostname200,
+  GetHwopt200,
   GetIdentity200,
+  GetIdentityPresets200,
   GetImage200,
   GetIptv200,
   GetKernel200,
   GetLeases200,
   GetLog200,
+  GetLogs200,
   GetMemory200,
   GetMgmt200,
   GetModel200,
@@ -53,7 +56,9 @@ import type {
   GetOmciFramesParams,
   GetOnu200,
   GetOptics200,
+  GetOpticsHistory200,
   GetPhone200,
+  GetPonDrop200,
   GetPortCounters200,
   GetPorts200,
   GetProduct200,
@@ -71,6 +76,7 @@ import type {
   GetmParams,
   Health,
   IptvTest,
+  MonitorNew200,
   Ok,
   OltLogin,
   PhoneSecrets,
@@ -78,22 +84,26 @@ import type {
   Session,
   Sessions,
   SetChangesBody,
+  SetClock200,
+  SetClockBody,
   SetCrash200,
   SetCrashBody,
   SetDmz200,
   SetDmzBody,
   SetDos200,
   SetDosBody,
+  SetFakeOk200,
+  SetFakeOkBody,
   SetFixed200,
   SetFixedBody,
   SetForward200,
   SetForwardBody,
   SetFw200,
   SetFwBody,
-  SetFakeOk200,
   SetHostname200,
-  SetFakeOkBody,
   SetHostnameBody,
+  SetHwopt200,
+  SetHwoptBody,
   SetIdentity200,
   SetIdentityBody,
   SetIpoe200,
@@ -148,6 +158,1267 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getMonitorUrl = () => {
+  return `/api/monitor`;
+};
+
+/**
+ * @summary Whether a read-only monitoring key is in force, never the key
+ */
+export const monitor = async (options?: Parameters<typeof pondFetch>[1]): Promise<TokenState> => {
+  return pondFetch<TokenState>(getMonitorUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getMonitorQueryKey = () => {
+  return [`/api/monitor`] as const;
+};
+
+export const getMonitorQueryOptions = <
+  TData = Awaited<ReturnType<typeof monitor>>,
+  TError = UnauthorisedResponse,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof monitor>>, TError, TData>>;
+  request?: SecondParameter<typeof pondFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getMonitorQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof monitor>>> = ({ signal }) =>
+    monitor({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof monitor>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type MonitorQueryResult = NonNullable<Awaited<ReturnType<typeof monitor>>>;
+export type MonitorQueryError = UnauthorisedResponse;
+
+export function useMonitor<
+  TData = Awaited<ReturnType<typeof monitor>>,
+  TError = UnauthorisedResponse,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof monitor>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof monitor>>,
+          TError,
+          Awaited<ReturnType<typeof monitor>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useMonitor<
+  TData = Awaited<ReturnType<typeof monitor>>,
+  TError = UnauthorisedResponse,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof monitor>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof monitor>>,
+          TError,
+          Awaited<ReturnType<typeof monitor>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useMonitor<
+  TData = Awaited<ReturnType<typeof monitor>>,
+  TError = UnauthorisedResponse,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof monitor>>, TError, TData>>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Whether a read-only monitoring key is in force, never the key
+ */
+
+export function useMonitor<
+  TData = Awaited<ReturnType<typeof monitor>>,
+  TError = UnauthorisedResponse,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof monitor>>, TError, TData>>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getMonitorQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getMonitorNewUrl = () => {
+  return `/api/monitor/new`;
+};
+
+/**
+ * @summary A new monitoring key, in place of the one in force, in this answer once
+ */
+export const monitorNew = async (
+  options?: Parameters<typeof pondFetch>[1],
+): Promise<MonitorNew200> => {
+  return pondFetch<MonitorNew200>(getMonitorNewUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getMonitorNewMutationKey = () => ["monitorNew"] as const;
+
+export const getMonitorNewMutationOptions = <
+  TError = Error | UnauthorisedResponse | WrongPasswordResponse | TooManyResponse,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<Awaited<ReturnType<typeof monitorNew>>, TError, void, TContext>;
+  request?: SecondParameter<typeof pondFetch>;
+}): UseMutationOptions<Awaited<ReturnType<typeof monitorNew>>, TError, void, TContext> => {
+  const mutationKey = getMonitorNewMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof monitorNew>>, void> = () => {
+    return monitorNew(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type MonitorNewMutationResult = NonNullable<Awaited<ReturnType<typeof monitorNew>>>;
+
+export type MonitorNewMutationError =
+  | Error
+  | UnauthorisedResponse
+  | WrongPasswordResponse
+  | TooManyResponse;
+
+/**
+ * @summary A new monitoring key, in place of the one in force, in this answer once
+ */
+export const useMonitorNew = <
+  TError = Error | UnauthorisedResponse | WrongPasswordResponse | TooManyResponse,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<Awaited<ReturnType<typeof monitorNew>>, TError, void, TContext>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof monitorNew>>, TError, void, TContext> => {
+  return useMutation(getMonitorNewMutationOptions(options), queryClient);
+};
+
+export const getMonitorOffUrl = () => {
+  return `/api/monitor/off`;
+};
+
+/**
+ * @summary No monitoring key
+ */
+export const monitorOff = async (options?: Parameters<typeof pondFetch>[1]): Promise<Ok> => {
+  return pondFetch<Ok>(getMonitorOffUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getMonitorOffMutationKey = () => ["monitorOff"] as const;
+
+export const getMonitorOffMutationOptions = <
+  TError = Error | UnauthorisedResponse | WrongPasswordResponse | TooManyResponse,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<Awaited<ReturnType<typeof monitorOff>>, TError, void, TContext>;
+  request?: SecondParameter<typeof pondFetch>;
+}): UseMutationOptions<Awaited<ReturnType<typeof monitorOff>>, TError, void, TContext> => {
+  const mutationKey = getMonitorOffMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof monitorOff>>, void> = () => {
+    return monitorOff(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type MonitorOffMutationResult = NonNullable<Awaited<ReturnType<typeof monitorOff>>>;
+
+export type MonitorOffMutationError =
+  | Error
+  | UnauthorisedResponse
+  | WrongPasswordResponse
+  | TooManyResponse;
+
+/**
+ * @summary No monitoring key
+ */
+export const useMonitorOff = <
+  TError = Error | UnauthorisedResponse | WrongPasswordResponse | TooManyResponse,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<Awaited<ReturnType<typeof monitorOff>>, TError, void, TContext>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof monitorOff>>, TError, void, TContext> => {
+  return useMutation(getMonitorOffMutationOptions(options), queryClient);
+};
+
+export const getMetricsUrl = () => {
+  return `/api/metrics`;
+};
+
+/**
+ * @summary The stick's state as text for Prometheus, also with the monitoring key
+ */
+export const metrics = async (options?: Parameters<typeof pondFetch>[1]): Promise<string> => {
+  return pondFetch<string>(getMetricsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getMetricsQueryKey = () => {
+  return [`/api/metrics`] as const;
+};
+
+export const getMetricsQueryOptions = <
+  TData = Awaited<ReturnType<typeof metrics>>,
+  TError = UnauthorisedResponse,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof metrics>>, TError, TData>>;
+  request?: SecondParameter<typeof pondFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getMetricsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof metrics>>> = ({ signal }) =>
+    metrics({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof metrics>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type MetricsQueryResult = NonNullable<Awaited<ReturnType<typeof metrics>>>;
+export type MetricsQueryError = UnauthorisedResponse;
+
+export function useMetrics<
+  TData = Awaited<ReturnType<typeof metrics>>,
+  TError = UnauthorisedResponse,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof metrics>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof metrics>>,
+          TError,
+          Awaited<ReturnType<typeof metrics>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useMetrics<
+  TData = Awaited<ReturnType<typeof metrics>>,
+  TError = UnauthorisedResponse,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof metrics>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof metrics>>,
+          TError,
+          Awaited<ReturnType<typeof metrics>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useMetrics<
+  TData = Awaited<ReturnType<typeof metrics>>,
+  TError = UnauthorisedResponse,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof metrics>>, TError, TData>>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary The stick's state as text for Prometheus, also with the monitoring key
+ */
+
+export function useMetrics<
+  TData = Awaited<ReturnType<typeof metrics>>,
+  TError = UnauthorisedResponse,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof metrics>>, TError, TData>>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getMetricsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getConfigBackupUrl = () => {
+  return `/api/config/backup`;
+};
+
+/**
+ * @summary The stick's settings, which hold its credentials
+ */
+export const configBackup = async (options?: Parameters<typeof pondFetch>[1]): Promise<Blob> => {
+  return pondFetch<Blob>(getConfigBackupUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getConfigBackupQueryKey = () => {
+  return [`/api/config/backup`] as const;
+};
+
+export const getConfigBackupQueryOptions = <
+  TData = Awaited<ReturnType<typeof configBackup>>,
+  TError = UnauthorisedResponse | WrongPasswordResponse | Error | TooManyResponse,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof configBackup>>, TError, TData>>;
+  request?: SecondParameter<typeof pondFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getConfigBackupQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof configBackup>>> = ({ signal }) =>
+    configBackup({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof configBackup>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ConfigBackupQueryResult = NonNullable<Awaited<ReturnType<typeof configBackup>>>;
+export type ConfigBackupQueryError =
+  | UnauthorisedResponse
+  | WrongPasswordResponse
+  | Error
+  | TooManyResponse;
+
+export function useConfigBackup<
+  TData = Awaited<ReturnType<typeof configBackup>>,
+  TError = UnauthorisedResponse | WrongPasswordResponse | Error | TooManyResponse,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof configBackup>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof configBackup>>,
+          TError,
+          Awaited<ReturnType<typeof configBackup>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useConfigBackup<
+  TData = Awaited<ReturnType<typeof configBackup>>,
+  TError = UnauthorisedResponse | WrongPasswordResponse | Error | TooManyResponse,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof configBackup>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof configBackup>>,
+          TError,
+          Awaited<ReturnType<typeof configBackup>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useConfigBackup<
+  TData = Awaited<ReturnType<typeof configBackup>>,
+  TError = UnauthorisedResponse | WrongPasswordResponse | Error | TooManyResponse,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof configBackup>>, TError, TData>>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary The stick's settings, which hold its credentials
+ */
+
+export function useConfigBackup<
+  TData = Awaited<ReturnType<typeof configBackup>>,
+  TError = UnauthorisedResponse | WrongPasswordResponse | Error | TooManyResponse,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof configBackup>>, TError, TData>>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getConfigBackupQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getConfigRestoreUrl = () => {
+  return `/api/config/restore`;
+};
+
+/**
+ * @summary Put the settings of such an archive in place
+ */
+export const configRestore = async (
+  configRestoreBody: Blob,
+  options?: Parameters<typeof pondFetch>[1],
+): Promise<Ok> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return pondFetch<Ok>(getConfigRestoreUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/octet-stream", ...getHeaders(options?.headers) },
+    body: configRestoreBody,
+  });
+};
+
+export const getConfigRestoreMutationKey = () => ["configRestore"] as const;
+
+export const getConfigRestoreMutationOptions = <
+  TError = Error | UnauthorisedResponse | WrongPasswordResponse | TooManyResponse,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof configRestore>>,
+    TError,
+    ConfigRestoreMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof pondFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof configRestore>>,
+  TError,
+  ConfigRestoreMutationVariables,
+  TContext
+> => {
+  const mutationKey = getConfigRestoreMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof configRestore>>,
+    ConfigRestoreMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return configRestore(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ConfigRestoreMutationResult = NonNullable<Awaited<ReturnType<typeof configRestore>>>;
+export type ConfigRestoreMutationBody = Blob;
+export type ConfigRestoreMutationError =
+  | Error
+  | UnauthorisedResponse
+  | WrongPasswordResponse
+  | TooManyResponse;
+export type ConfigRestoreMutationVariables = { data: Blob };
+
+/**
+ * @summary Put the settings of such an archive in place
+ */
+export const useConfigRestore = <
+  TError = Error | UnauthorisedResponse | WrongPasswordResponse | TooManyResponse,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof configRestore>>,
+      TError,
+      ConfigRestoreMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof configRestore>>,
+  TError,
+  ConfigRestoreMutationVariables,
+  TContext
+> => {
+  return useMutation(getConfigRestoreMutationOptions(options), queryClient);
+};
+
+export const getSystemBridgeModeUrl = () => {
+  return `/api/system/bridge-mode`;
+};
+
+/**
+ * @summary Bridge the lines again, and restart the stick a second after the answer
+ */
+export const systemBridgeMode = async (options?: Parameters<typeof pondFetch>[1]): Promise<Ok> => {
+  return pondFetch<Ok>(getSystemBridgeModeUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getSystemBridgeModeMutationKey = () => ["systemBridgeMode"] as const;
+
+export const getSystemBridgeModeMutationOptions = <
+  TError = UnauthorisedResponse | Error,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof systemBridgeMode>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof pondFetch>;
+}): UseMutationOptions<Awaited<ReturnType<typeof systemBridgeMode>>, TError, void, TContext> => {
+  const mutationKey = getSystemBridgeModeMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof systemBridgeMode>>, void> = () => {
+    return systemBridgeMode(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SystemBridgeModeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof systemBridgeMode>>
+>;
+
+export type SystemBridgeModeMutationError = UnauthorisedResponse | Error;
+
+/**
+ * @summary Bridge the lines again, and restart the stick a second after the answer
+ */
+export const useSystemBridgeMode = <TError = UnauthorisedResponse | Error, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof systemBridgeMode>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof systemBridgeMode>>, TError, void, TContext> => {
+  return useMutation(getSystemBridgeModeMutationOptions(options), queryClient);
+};
+
+export const getSystemFactoryResetUrl = () => {
+  return `/api/system/factory-reset`;
+};
+
+/**
+ * @summary Forget every setting, and restart the stick
+ */
+export const systemFactoryReset = async (
+  options?: Parameters<typeof pondFetch>[1],
+): Promise<Ok> => {
+  return pondFetch<Ok>(getSystemFactoryResetUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getSystemFactoryResetMutationKey = () => ["systemFactoryReset"] as const;
+
+export const getSystemFactoryResetMutationOptions = <
+  TError = UnauthorisedResponse | WrongPasswordResponse | TooManyResponse | Error,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof systemFactoryReset>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof pondFetch>;
+}): UseMutationOptions<Awaited<ReturnType<typeof systemFactoryReset>>, TError, void, TContext> => {
+  const mutationKey = getSystemFactoryResetMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof systemFactoryReset>>, void> = () => {
+    return systemFactoryReset(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SystemFactoryResetMutationResult = NonNullable<
+  Awaited<ReturnType<typeof systemFactoryReset>>
+>;
+
+export type SystemFactoryResetMutationError =
+  | UnauthorisedResponse
+  | WrongPasswordResponse
+  | TooManyResponse
+  | Error;
+
+/**
+ * @summary Forget every setting, and restart the stick
+ */
+export const useSystemFactoryReset = <
+  TError = UnauthorisedResponse | WrongPasswordResponse | TooManyResponse | Error,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof systemFactoryReset>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof systemFactoryReset>>, TError, void, TContext> => {
+  return useMutation(getSystemFactoryResetMutationOptions(options), queryClient);
+};
+
+export const getGetHwoptUrl = () => {
+  return `/api/get/hwopt`;
+};
+
+/**
+ * The hardware options: gpon_mcast_drop (GPON MAC multicast drop) and sfp_pause (802.3x flow control on the host port), and whether ssh runs
+ * @summary The value hwopt
+ */
+export const getHwopt = async (options?: Parameters<typeof pondFetch>[1]): Promise<GetHwopt200> => {
+  return pondFetch<GetHwopt200>(getGetHwoptUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetHwoptQueryKey = () => {
+  return [`/api/get/hwopt`] as const;
+};
+
+export const getGetHwoptQueryOptions = <
+  TData = Awaited<ReturnType<typeof getHwopt>>,
+  TError = UnauthorisedResponse | Error,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getHwopt>>, TError, TData>>;
+  request?: SecondParameter<typeof pondFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetHwoptQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getHwopt>>> = ({ signal }) =>
+    getHwopt({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getHwopt>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetHwoptQueryResult = NonNullable<Awaited<ReturnType<typeof getHwopt>>>;
+export type GetHwoptQueryError = UnauthorisedResponse | Error;
+
+export function useGetHwopt<
+  TData = Awaited<ReturnType<typeof getHwopt>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getHwopt>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHwopt>>,
+          TError,
+          Awaited<ReturnType<typeof getHwopt>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetHwopt<
+  TData = Awaited<ReturnType<typeof getHwopt>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getHwopt>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHwopt>>,
+          TError,
+          Awaited<ReturnType<typeof getHwopt>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetHwopt<
+  TData = Awaited<ReturnType<typeof getHwopt>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getHwopt>>, TError, TData>>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary The value hwopt
+ */
+
+export function useGetHwopt<
+  TData = Awaited<ReturnType<typeof getHwopt>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getHwopt>>, TError, TData>>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetHwoptQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getSetHwoptUrl = () => {
+  return `/api/set/hwopt`;
+};
+
+/**
+ * A change of one hardware option, or of whether ssh runs
+ * @summary Change hwopt
+ */
+export const setHwopt = async (
+  setHwoptBody: SetHwoptBody,
+  options?: Parameters<typeof pondFetch>[1],
+): Promise<SetHwopt200> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return pondFetch<SetHwopt200>(getSetHwoptUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "text/plain", ...getHeaders(options?.headers) },
+    body: setHwoptBody,
+  });
+};
+
+export const getSetHwoptMutationKey = () => ["setHwopt"] as const;
+
+export const getSetHwoptMutationOptions = <
+  TError = Error | UnauthorisedResponse,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setHwopt>>,
+    TError,
+    SetHwoptMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof pondFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setHwopt>>,
+  TError,
+  SetHwoptMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetHwoptMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setHwopt>>,
+    SetHwoptMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return setHwopt(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetHwoptMutationResult = NonNullable<Awaited<ReturnType<typeof setHwopt>>>;
+export type SetHwoptMutationBody = SetHwoptBody;
+export type SetHwoptMutationError = Error | UnauthorisedResponse;
+export type SetHwoptMutationVariables = { data: SetHwoptBody };
+
+/**
+ * @summary Change hwopt
+ */
+export const useSetHwopt = <TError = Error | UnauthorisedResponse, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setHwopt>>,
+      TError,
+      SetHwoptMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setHwopt>>,
+  TError,
+  SetHwoptMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetHwoptMutationOptions(options), queryClient);
+};
+
+export const getSetClockUrl = () => {
+  return `/api/set/clock`;
+};
+
+/**
+ * The NTP server; an empty one takes it away
+ * @summary Change clock
+ */
+export const setClock = async (
+  setClockBody: SetClockBody,
+  options?: Parameters<typeof pondFetch>[1],
+): Promise<SetClock200> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return pondFetch<SetClock200>(getSetClockUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "text/plain", ...getHeaders(options?.headers) },
+    body: setClockBody,
+  });
+};
+
+export const getSetClockMutationKey = () => ["setClock"] as const;
+
+export const getSetClockMutationOptions = <
+  TError = Error | UnauthorisedResponse,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setClock>>,
+    TError,
+    SetClockMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof pondFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setClock>>,
+  TError,
+  SetClockMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetClockMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setClock>>,
+    SetClockMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return setClock(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetClockMutationResult = NonNullable<Awaited<ReturnType<typeof setClock>>>;
+export type SetClockMutationBody = SetClockBody;
+export type SetClockMutationError = Error | UnauthorisedResponse;
+export type SetClockMutationVariables = { data: SetClockBody };
+
+/**
+ * @summary Change clock
+ */
+export const useSetClock = <TError = Error | UnauthorisedResponse, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setClock>>,
+      TError,
+      SetClockMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setClock>>,
+  TError,
+  SetClockMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetClockMutationOptions(options), queryClient);
+};
+
+export const getGetOpticsHistoryUrl = () => {
+  return `/api/get/optics_history`;
+};
+
+/**
+ * 24 hours of optical power and temperatures, a sample each 5 minutes, kept in RAM
+ * @summary The value optics_history
+ */
+export const getOpticsHistory = async (
+  options?: Parameters<typeof pondFetch>[1],
+): Promise<GetOpticsHistory200> => {
+  return pondFetch<GetOpticsHistory200>(getGetOpticsHistoryUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetOpticsHistoryQueryKey = () => {
+  return [`/api/get/optics_history`] as const;
+};
+
+export const getGetOpticsHistoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof getOpticsHistory>>,
+  TError = UnauthorisedResponse | Error,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getOpticsHistory>>, TError, TData>>;
+  request?: SecondParameter<typeof pondFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetOpticsHistoryQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getOpticsHistory>>> = ({ signal }) =>
+    getOpticsHistory({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getOpticsHistory>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetOpticsHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof getOpticsHistory>>>;
+export type GetOpticsHistoryQueryError = UnauthorisedResponse | Error;
+
+export function useGetOpticsHistory<
+  TData = Awaited<ReturnType<typeof getOpticsHistory>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getOpticsHistory>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOpticsHistory>>,
+          TError,
+          Awaited<ReturnType<typeof getOpticsHistory>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetOpticsHistory<
+  TData = Awaited<ReturnType<typeof getOpticsHistory>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getOpticsHistory>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOpticsHistory>>,
+          TError,
+          Awaited<ReturnType<typeof getOpticsHistory>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetOpticsHistory<
+  TData = Awaited<ReturnType<typeof getOpticsHistory>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getOpticsHistory>>, TError, TData>>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary The value optics_history
+ */
+
+export function useGetOpticsHistory<
+  TData = Awaited<ReturnType<typeof getOpticsHistory>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getOpticsHistory>>, TError, TData>>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetOpticsHistoryQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetLogsUrl = () => {
+  return `/api/get/logs`;
+};
+
+/**
+ * The latest lines of the kernel's, the services' and omcid's logs
+ * @summary The value logs
+ */
+export const getLogs = async (options?: Parameters<typeof pondFetch>[1]): Promise<GetLogs200> => {
+  return pondFetch<GetLogs200>(getGetLogsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetLogsQueryKey = () => {
+  return [`/api/get/logs`] as const;
+};
+
+export const getGetLogsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getLogs>>,
+  TError = UnauthorisedResponse | Error,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getLogs>>, TError, TData>>;
+  request?: SecondParameter<typeof pondFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetLogsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getLogs>>> = ({ signal }) =>
+    getLogs({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getLogs>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetLogsQueryResult = NonNullable<Awaited<ReturnType<typeof getLogs>>>;
+export type GetLogsQueryError = UnauthorisedResponse | Error;
+
+export function useGetLogs<
+  TData = Awaited<ReturnType<typeof getLogs>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getLogs>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getLogs>>,
+          TError,
+          Awaited<ReturnType<typeof getLogs>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetLogs<
+  TData = Awaited<ReturnType<typeof getLogs>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getLogs>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getLogs>>,
+          TError,
+          Awaited<ReturnType<typeof getLogs>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetLogs<
+  TData = Awaited<ReturnType<typeof getLogs>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getLogs>>, TError, TData>>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary The value logs
+ */
+
+export function useGetLogs<
+  TData = Awaited<ReturnType<typeof getLogs>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getLogs>>, TError, TData>>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetLogsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getHealthUrl = () => {
   return `/api/health`;
@@ -2326,120 +3597,6 @@ export function useGetCpu<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getGetFakeOkUrl = () => {
-  return `/api/get/fake_ok`;
-};
-
-/**
- * Whether a command of the OLT's that omcid refuses is answered as done
- * @summary The value fake_ok
- */
-export const getFakeOk = async (
-  options?: Parameters<typeof pondFetch>[1],
-): Promise<GetFakeOk200> => {
-  return pondFetch<GetFakeOk200>(getGetFakeOkUrl(), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getGetFakeOkQueryKey = () => {
-  return [`/api/get/fake_ok`] as const;
-};
-
-export const getGetFakeOkQueryOptions = <
-  TData = Awaited<ReturnType<typeof getFakeOk>>,
-  TError = UnauthorisedResponse | Error,
->(options?: {
-  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getFakeOk>>, TError, TData>>;
-  request?: SecondParameter<typeof pondFetch>;
-}) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey = queryOptions?.queryKey ?? getGetFakeOkQueryKey();
-
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof getFakeOk>>> = ({ signal }) =>
-    getFakeOk({ signal, ...requestOptions });
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof getFakeOk>>,
-    TError,
-    TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-};
-
-export type GetFakeOkQueryResult = NonNullable<Awaited<ReturnType<typeof getFakeOk>>>;
-export type GetFakeOkQueryError = UnauthorisedResponse | Error;
-
-export function useGetFakeOk<
-  TData = Awaited<ReturnType<typeof getFakeOk>>,
-  TError = UnauthorisedResponse | Error,
->(
-  options: {
-    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getFakeOk>>, TError, TData>> &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getFakeOk>>,
-          TError,
-          Awaited<ReturnType<typeof getFakeOk>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof pondFetch>;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetFakeOk<
-  TData = Awaited<ReturnType<typeof getFakeOk>>,
-  TError = UnauthorisedResponse | Error,
->(
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getFakeOk>>, TError, TData>> &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getFakeOk>>,
-          TError,
-          Awaited<ReturnType<typeof getFakeOk>>
-        >,
-        "initialData"
-      >;
-    request?: SecondParameter<typeof pondFetch>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetFakeOk<
-  TData = Awaited<ReturnType<typeof getFakeOk>>,
-  TError = UnauthorisedResponse | Error,
->(
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getFakeOk>>, TError, TData>>;
-    request?: SecondParameter<typeof pondFetch>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/**
- * @summary The value fake_ok
- */
-
-export function useGetFakeOk<
-  TData = Awaited<ReturnType<typeof getFakeOk>>,
-  TError = UnauthorisedResponse | Error,
->(
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getFakeOk>>, TError, TData>>;
-    request?: SecondParameter<typeof pondFetch>;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetFakeOkQueryOptions(options);
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
-  };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
 export const getGetHostnameUrl = () => {
   return `/api/get/hostname`;
 };
@@ -2546,6 +3703,120 @@ export function useGetHostname<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getGetHostnameQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetFakeOkUrl = () => {
+  return `/api/get/fake_ok`;
+};
+
+/**
+ * Whether a command of the OLT's that omcid refuses is answered as done
+ * @summary The value fake_ok
+ */
+export const getFakeOk = async (
+  options?: Parameters<typeof pondFetch>[1],
+): Promise<GetFakeOk200> => {
+  return pondFetch<GetFakeOk200>(getGetFakeOkUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetFakeOkQueryKey = () => {
+  return [`/api/get/fake_ok`] as const;
+};
+
+export const getGetFakeOkQueryOptions = <
+  TData = Awaited<ReturnType<typeof getFakeOk>>,
+  TError = UnauthorisedResponse | Error,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getFakeOk>>, TError, TData>>;
+  request?: SecondParameter<typeof pondFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetFakeOkQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getFakeOk>>> = ({ signal }) =>
+    getFakeOk({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getFakeOk>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetFakeOkQueryResult = NonNullable<Awaited<ReturnType<typeof getFakeOk>>>;
+export type GetFakeOkQueryError = UnauthorisedResponse | Error;
+
+export function useGetFakeOk<
+  TData = Awaited<ReturnType<typeof getFakeOk>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getFakeOk>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFakeOk>>,
+          TError,
+          Awaited<ReturnType<typeof getFakeOk>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetFakeOk<
+  TData = Awaited<ReturnType<typeof getFakeOk>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getFakeOk>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFakeOk>>,
+          TError,
+          Awaited<ReturnType<typeof getFakeOk>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetFakeOk<
+  TData = Awaited<ReturnType<typeof getFakeOk>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getFakeOk>>, TError, TData>>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary The value fake_ok
+ */
+
+export function useGetFakeOk<
+  TData = Awaited<ReturnType<typeof getFakeOk>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getFakeOk>>, TError, TData>>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetFakeOkQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
@@ -4012,6 +5283,124 @@ export function useGetIdentity<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getGetIdentityQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetIdentityPresetsUrl = () => {
+  return `/api/get/identity_presets`;
+};
+
+/**
+ * Built-in OLT identity presets for /api/set/identity (excludes serial/PLOAM/LOID)
+ * @summary The value identity_presets
+ */
+export const getIdentityPresets = async (
+  options?: Parameters<typeof pondFetch>[1],
+): Promise<GetIdentityPresets200> => {
+  return pondFetch<GetIdentityPresets200>(getGetIdentityPresetsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetIdentityPresetsQueryKey = () => {
+  return [`/api/get/identity_presets`] as const;
+};
+
+export const getGetIdentityPresetsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getIdentityPresets>>,
+  TError = UnauthorisedResponse | Error,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getIdentityPresets>>, TError, TData>>;
+  request?: SecondParameter<typeof pondFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetIdentityPresetsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getIdentityPresets>>> = ({ signal }) =>
+    getIdentityPresets({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getIdentityPresets>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetIdentityPresetsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getIdentityPresets>>
+>;
+export type GetIdentityPresetsQueryError = UnauthorisedResponse | Error;
+
+export function useGetIdentityPresets<
+  TData = Awaited<ReturnType<typeof getIdentityPresets>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getIdentityPresets>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getIdentityPresets>>,
+          TError,
+          Awaited<ReturnType<typeof getIdentityPresets>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetIdentityPresets<
+  TData = Awaited<ReturnType<typeof getIdentityPresets>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getIdentityPresets>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getIdentityPresets>>,
+          TError,
+          Awaited<ReturnType<typeof getIdentityPresets>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetIdentityPresets<
+  TData = Awaited<ReturnType<typeof getIdentityPresets>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getIdentityPresets>>, TError, TData>>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary The value identity_presets
+ */
+
+export function useGetIdentityPresets<
+  TData = Awaited<ReturnType<typeof getIdentityPresets>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getIdentityPresets>>, TError, TData>>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetIdentityPresetsQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
@@ -5610,6 +6999,120 @@ export function useGetThermal<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getGetPonDropUrl = () => {
+  return `/api/get/pon_drop`;
+};
+
+/**
+ * Last O5 drop black-box snapshot since boot, or null when no drop occurred
+ * @summary The value pon_drop
+ */
+export const getPonDrop = async (
+  options?: Parameters<typeof pondFetch>[1],
+): Promise<GetPonDrop200> => {
+  return pondFetch<GetPonDrop200>(getGetPonDropUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetPonDropQueryKey = () => {
+  return [`/api/get/pon_drop`] as const;
+};
+
+export const getGetPonDropQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPonDrop>>,
+  TError = UnauthorisedResponse | Error,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPonDrop>>, TError, TData>>;
+  request?: SecondParameter<typeof pondFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetPonDropQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getPonDrop>>> = ({ signal }) =>
+    getPonDrop({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPonDrop>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetPonDropQueryResult = NonNullable<Awaited<ReturnType<typeof getPonDrop>>>;
+export type GetPonDropQueryError = UnauthorisedResponse | Error;
+
+export function useGetPonDrop<
+  TData = Awaited<ReturnType<typeof getPonDrop>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPonDrop>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPonDrop>>,
+          TError,
+          Awaited<ReturnType<typeof getPonDrop>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetPonDrop<
+  TData = Awaited<ReturnType<typeof getPonDrop>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPonDrop>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPonDrop>>,
+          TError,
+          Awaited<ReturnType<typeof getPonDrop>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetPonDrop<
+  TData = Awaited<ReturnType<typeof getPonDrop>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPonDrop>>, TError, TData>>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary The value pon_drop
+ */
+
+export function useGetPonDrop<
+  TData = Awaited<ReturnType<typeof getPonDrop>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getPonDrop>>, TError, TData>>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetPonDropQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getGetGemCountersUrl = () => {
   return `/api/get/gem_counters`;
 };
@@ -6308,111 +7811,6 @@ export function useGetPhone<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
-export const getSetFakeOkUrl = () => {
-  return `/api/set/fake_ok`;
-};
-
-/**
- * Whether a command of the OLT's that omcid refuses is answered as done
- * @summary Change fake_ok
- */
-export const setFakeOk = async (
-  setFakeOkBody: SetFakeOkBody,
-  options?: Parameters<typeof pondFetch>[1],
-): Promise<SetFakeOk200> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>,
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string],
-        ),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-  return pondFetch<SetFakeOk200>(getSetFakeOkUrl(), {
-    ...options,
-    method: "POST",
-    headers: { "Content-Type": "text/plain", ...getHeaders(options?.headers) },
-    body: setFakeOkBody,
-  });
-};
-
-export const getSetFakeOkMutationKey = () => ["setFakeOk"] as const;
-
-export const getSetFakeOkMutationOptions = <
-  TError = Error | UnauthorisedResponse,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof setFakeOk>>,
-    TError,
-    SetFakeOkMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof pondFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof setFakeOk>>,
-  TError,
-  SetFakeOkMutationVariables,
-  TContext
-> => {
-  const mutationKey = getSetFakeOkMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof setFakeOk>>,
-    SetFakeOkMutationVariables
-  > = (props) => {
-    const { data } = props ?? {};
-
-    return setFakeOk(data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type SetFakeOkMutationResult = NonNullable<Awaited<ReturnType<typeof setFakeOk>>>;
-export type SetFakeOkMutationBody = SetFakeOkBody;
-export type SetFakeOkMutationError = Error | UnauthorisedResponse;
-export type SetFakeOkMutationVariables = { data: SetFakeOkBody };
-
-/**
- * @summary Change fake_ok
- */
-export const useSetFakeOk = <TError = Error | UnauthorisedResponse, TContext = unknown>(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof setFakeOk>>,
-      TError,
-      SetFakeOkMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof pondFetch>;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof setFakeOk>>,
-  TError,
-  SetFakeOkMutationVariables,
-  TContext
-> => {
-  return useMutation(getSetFakeOkMutationOptions(options), queryClient);
-};
-
 export const getSetHostnameUrl = () => {
   return `/api/set/hostname`;
 };
@@ -6516,6 +7914,111 @@ export const useSetHostname = <TError = Error | UnauthorisedResponse, TContext =
   TContext
 > => {
   return useMutation(getSetHostnameMutationOptions(options), queryClient);
+};
+
+export const getSetFakeOkUrl = () => {
+  return `/api/set/fake_ok`;
+};
+
+/**
+ * Whether a command of the OLT's that omcid refuses, a Create, a Delete or a Set, is answered as done. omcid reads it at each such answer.
+ * @summary Change fake_ok
+ */
+export const setFakeOk = async (
+  setFakeOkBody: SetFakeOkBody,
+  options?: Parameters<typeof pondFetch>[1],
+): Promise<SetFakeOk200> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return pondFetch<SetFakeOk200>(getSetFakeOkUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "text/plain", ...getHeaders(options?.headers) },
+    body: setFakeOkBody,
+  });
+};
+
+export const getSetFakeOkMutationKey = () => ["setFakeOk"] as const;
+
+export const getSetFakeOkMutationOptions = <
+  TError = Error | UnauthorisedResponse,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setFakeOk>>,
+    TError,
+    SetFakeOkMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof pondFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setFakeOk>>,
+  TError,
+  SetFakeOkMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetFakeOkMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setFakeOk>>,
+    SetFakeOkMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return setFakeOk(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetFakeOkMutationResult = NonNullable<Awaited<ReturnType<typeof setFakeOk>>>;
+export type SetFakeOkMutationBody = SetFakeOkBody;
+export type SetFakeOkMutationError = Error | UnauthorisedResponse;
+export type SetFakeOkMutationVariables = { data: SetFakeOkBody };
+
+/**
+ * @summary Change fake_ok
+ */
+export const useSetFakeOk = <TError = Error | UnauthorisedResponse, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setFakeOk>>,
+      TError,
+      SetFakeOkMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setFakeOk>>,
+  TError,
+  SetFakeOkMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetFakeOkMutationOptions(options), queryClient);
 };
 
 export const getSetProductUrl = () => {
@@ -6733,7 +8236,7 @@ export const getSetSfpPvidUrl = () => {
 };
 
 /**
- * The SFP port's PVID on trial, or the trial kept or taken back: one of the three keys.
+ * The SFP port's PVID on trial, the trial kept or taken back, or the stick's own search for it: one of the four keys.
  * @summary Change sfp_pvid
  */
 export const setSfpPvid = async (
@@ -9362,6 +10865,182 @@ export const useFirmwareCommit = <
 ): UseMutationResult<Awaited<ReturnType<typeof firmwareCommit>>, TError, void, TContext> => {
   return useMutation(getFirmwareCommitMutationOptions(options), queryClient);
 };
+
+export const getFirmwareCopyUrl = () => {
+  return `/api/firmware/copy`;
+};
+
+/**
+ * @summary Copy the running firmware bank into the inactive bank
+ */
+export const firmwareCopy = async (options?: Parameters<typeof pondFetch>[1]): Promise<Ok> => {
+  return pondFetch<Ok>(getFirmwareCopyUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getFirmwareCopyMutationKey = () => ["firmwareCopy"] as const;
+
+export const getFirmwareCopyMutationOptions = <
+  TError = Error | UnauthorisedResponse | WrongPasswordResponse | TooManyResponse,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<Awaited<ReturnType<typeof firmwareCopy>>, TError, void, TContext>;
+  request?: SecondParameter<typeof pondFetch>;
+}): UseMutationOptions<Awaited<ReturnType<typeof firmwareCopy>>, TError, void, TContext> => {
+  const mutationKey = getFirmwareCopyMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof firmwareCopy>>, void> = () => {
+    return firmwareCopy(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type FirmwareCopyMutationResult = NonNullable<Awaited<ReturnType<typeof firmwareCopy>>>;
+
+export type FirmwareCopyMutationError =
+  | Error
+  | UnauthorisedResponse
+  | WrongPasswordResponse
+  | TooManyResponse;
+
+/**
+ * @summary Copy the running firmware bank into the inactive bank
+ */
+export const useFirmwareCopy = <
+  TError = Error | UnauthorisedResponse | WrongPasswordResponse | TooManyResponse,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<Awaited<ReturnType<typeof firmwareCopy>>, TError, void, TContext>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof firmwareCopy>>, TError, void, TContext> => {
+  return useMutation(getFirmwareCopyMutationOptions(options), queryClient);
+};
+
+export const getSystemDiagnosticsUrl = () => {
+  return `/api/system/diagnostics`;
+};
+
+/**
+ * @summary Download a sanitized plain-text diagnostics report (serials, passwords, and tokens redacted)
+ */
+export const systemDiagnostics = async (
+  options?: Parameters<typeof pondFetch>[1],
+): Promise<string> => {
+  return pondFetch<string>(getSystemDiagnosticsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getSystemDiagnosticsQueryKey = () => {
+  return [`/api/system/diagnostics`] as const;
+};
+
+export const getSystemDiagnosticsQueryOptions = <
+  TData = Awaited<ReturnType<typeof systemDiagnostics>>,
+  TError = UnauthorisedResponse | Error,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof systemDiagnostics>>, TError, TData>>;
+  request?: SecondParameter<typeof pondFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getSystemDiagnosticsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof systemDiagnostics>>> = ({ signal }) =>
+    systemDiagnostics({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof systemDiagnostics>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type SystemDiagnosticsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof systemDiagnostics>>
+>;
+export type SystemDiagnosticsQueryError = UnauthorisedResponse | Error;
+
+export function useSystemDiagnostics<
+  TData = Awaited<ReturnType<typeof systemDiagnostics>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof systemDiagnostics>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof systemDiagnostics>>,
+          TError,
+          Awaited<ReturnType<typeof systemDiagnostics>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useSystemDiagnostics<
+  TData = Awaited<ReturnType<typeof systemDiagnostics>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof systemDiagnostics>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof systemDiagnostics>>,
+          TError,
+          Awaited<ReturnType<typeof systemDiagnostics>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useSystemDiagnostics<
+  TData = Awaited<ReturnType<typeof systemDiagnostics>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof systemDiagnostics>>, TError, TData>>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Download a sanitized plain-text diagnostics report (serials, passwords, and tokens redacted)
+ */
+
+export function useSystemDiagnostics<
+  TData = Awaited<ReturnType<typeof systemDiagnostics>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof systemDiagnostics>>, TError, TData>>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getSystemDiagnosticsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getSystemTimeUrl = () => {
   return `/api/system/time`;

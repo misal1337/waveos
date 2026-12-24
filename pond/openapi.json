@@ -51,6 +51,732 @@
     }
   ],
   "paths": {
+    "/api/monitor": {
+      "get": {
+        "tags": ["keys"],
+        "summary": "Whether a read-only monitoring key is in force, never the key",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenState"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          }
+        },
+        "operationId": "monitor"
+      }
+    },
+    "/api/monitor/new": {
+      "post": {
+        "tags": ["keys"],
+        "summary": "A new monitoring key, in place of the one in force, in this answer once",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XPond"
+          },
+          {
+            "$ref": "#/components/parameters/XPondPassword"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "token": {
+                      "type": "string",
+                      "description": "64 hexadecimal digits"
+                    }
+                  },
+                  "required": ["ok", "token"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is not what the change takes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "403": {
+            "$ref": "#/components/responses/WrongPassword"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "500": {
+            "description": "onu-config refused the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "monitorNew"
+      }
+    },
+    "/api/monitor/off": {
+      "post": {
+        "tags": ["keys"],
+        "summary": "No monitoring key",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XPond"
+          },
+          {
+            "$ref": "#/components/parameters/XPondPassword"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is not what the change takes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "403": {
+            "$ref": "#/components/responses/WrongPassword"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "500": {
+            "description": "onu-config refused the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "monitorOff"
+      }
+    },
+    "/api/metrics": {
+      "get": {
+        "tags": ["system"],
+        "summary": "The stick's state as text for Prometheus, also with the monitoring key",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          }
+        },
+        "operationId": "metrics"
+      }
+    },
+    "/api/config/backup": {
+      "get": {
+        "tags": ["system"],
+        "summary": "The stick's settings, which hold its credentials",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XPondPassword"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "a tar.gz archive",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "403": {
+            "$ref": "#/components/responses/WrongPassword"
+          },
+          "409": {
+            "description": "An update or a download is under way",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        },
+        "operationId": "configBackup"
+      }
+    },
+    "/api/config/restore": {
+      "post": {
+        "tags": ["system"],
+        "summary": "Put the settings of such an archive in place",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XPond"
+          },
+          {
+            "$ref": "#/components/parameters/XPondPassword"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "description": "an archive of /api/config/backup, of at most 60000 bytes"
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The archive is empty, too large or refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "403": {
+            "$ref": "#/components/responses/WrongPassword"
+          },
+          "409": {
+            "description": "A restore is already under way",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "500": {
+            "description": "The restore did not start",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "configRestore"
+      }
+    },
+    "/api/system/bridge-mode": {
+      "post": {
+        "tags": ["system"],
+        "summary": "Bridge the lines again, and restart the stick a second after the answer",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XPond"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "500": {
+            "description": "The mode was not changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "systemBridgeMode"
+      }
+    },
+    "/api/system/factory-reset": {
+      "post": {
+        "tags": ["system"],
+        "summary": "Forget every setting, and restart the stick",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XPond"
+          },
+          {
+            "$ref": "#/components/parameters/XPondPassword"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "403": {
+            "$ref": "#/components/responses/WrongPassword"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "500": {
+            "description": "The reset did not start",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "systemFactoryReset"
+      }
+    },
+    "/api/get/hwopt": {
+      "get": {
+        "tags": ["values"],
+        "summary": "The value hwopt",
+        "description": "The hardware options: gpon_mcast_drop (GPON MAC multicast drop) and sfp_pause (802.3x flow control on the host port), and whether ssh runs",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "const": "hwopt"
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "gpon_mcast_drop": {
+                          "type": "boolean"
+                        },
+                        "sfp_pause": {
+                          "type": "boolean"
+                        },
+                        "ssh_enabled": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": ["gpon_mcast_drop", "sfp_pause"]
+                    }
+                  },
+                  "required": ["id", "value"]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "500": {
+            "description": "The value cannot be read, or is too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getHwopt"
+      }
+    },
+    "/api/set/hwopt": {
+      "post": {
+        "tags": ["values"],
+        "summary": "Change hwopt",
+        "description": "A change of one hardware option, or of whether ssh runs",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XPond"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "KEY=VALUE lines, one per line",
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "GPON_MCAST_DROP": {
+                    "type": "string",
+                    "enum": ["0", "1"]
+                  },
+                  "SFP_PAUSE": {
+                    "type": "string",
+                    "enum": ["0", "1"]
+                  },
+                  "SSH_ENABLED": {
+                    "type": "string",
+                    "enum": ["0", "1"]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "const": "hwopt"
+                    },
+                    "ok": {
+                      "const": true
+                    }
+                  },
+                  "required": ["id", "ok"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The change is refused, and why",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "403": {
+            "description": "No X-Pond header, or the default password is in force",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "setHwopt"
+      }
+    },
+    "/api/set/clock": {
+      "post": {
+        "tags": ["values"],
+        "summary": "Change clock",
+        "description": "The NTP server; an empty one takes it away",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XPond"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "KEY=VALUE lines, one per line",
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "NTP_SERVER": {
+                    "type": "string",
+                    "description": "an IP address or a host name",
+                    "maxLength": 128
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "const": "clock"
+                    },
+                    "ok": {
+                      "const": true
+                    }
+                  },
+                  "required": ["id", "ok"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The change is refused, and why",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "403": {
+            "description": "No X-Pond header, or the default password is in force",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "setClock"
+      }
+    },
+    "/api/get/optics_history": {
+      "get": {
+        "tags": ["values"],
+        "summary": "The value optics_history",
+        "description": "24 hours of optical power and temperatures, a sample each 5 minutes, kept in RAM",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "const": "optics_history"
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "interval_s": {
+                          "type": "integer"
+                        },
+                        "capacity": {
+                          "type": "integer"
+                        },
+                        "samples": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "time_s": {
+                                "type": "integer"
+                              },
+                              "rx_uw": {
+                                "type": ["integer", "null"]
+                              },
+                              "tx_uw": {
+                                "type": ["integer", "null"]
+                              },
+                              "bosa_c": {
+                                "type": ["number", "null"]
+                              },
+                              "soc_c": {
+                                "type": ["number", "null"]
+                              },
+                              "bias_ma": {
+                                "type": ["integer", "null"]
+                              }
+                            },
+                            "required": ["time_s", "rx_uw", "tx_uw", "bosa_c", "soc_c", "bias_ma"]
+                          }
+                        }
+                      },
+                      "required": ["interval_s", "capacity", "samples"]
+                    }
+                  },
+                  "required": ["id", "value"]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "500": {
+            "description": "The value cannot be read, or is too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getOpticsHistory"
+      }
+    },
+    "/api/get/logs": {
+      "get": {
+        "tags": ["values"],
+        "summary": "The value logs",
+        "description": "The latest lines of the kernel's, the services' and omcid's logs",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "const": "logs"
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "entries": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "level": {
+                                "type": "integer"
+                              },
+                              "channel": {
+                                "type": "string",
+                                "enum": ["gpon", "network", "service", "omci", "system"]
+                              },
+                              "text": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["level", "channel", "text"]
+                          }
+                        }
+                      },
+                      "required": ["entries"]
+                    }
+                  },
+                  "required": ["id", "value"]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "500": {
+            "description": "The value cannot be read, or is too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getLogs"
+      }
+    },
     "/api/health": {
       "get": {
         "tags": [
@@ -7896,6 +8622,13 @@
         "description": "The stick's clock (pond's value \"clock\"): the time it reads, and what its time daemon says of it. source and state are null without the daemon's state; a source it does not ask is null.",
         "type": "object",
         "properties": {
+          "ntp_server_configured": {
+            "description": "the NTP server a person set, null without one",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "now_s": {
             "type": "number"
           },
@@ -9532,14 +10265,16 @@
         ]
       },
       "LaneMode": {
-        "description": "The modes of the SFP lane, the driver's: its own search, or one of four it keeps to.",
+        "description": "The modes of the SFP lane, the driver's: its own search, or one of six it keeps to.",
         "type": "string",
         "enum": [
           "auto",
           "2500basex",
           "2500basex-an",
+          "hsgmii",
           "1000basex-an",
-          "1000basex"
+          "1000basex",
+          "sgmii"
         ]
       },
       "SfpLane": {
