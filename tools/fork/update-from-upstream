@@ -15,7 +15,7 @@
 
 set -eu
 UPSTREAM=${FORK_UPSTREAM:-https://github.com/micallan17/open-wave-fiber-onu-fw.git}
-FORK=https://github.com/misal1337/open-wave-fiber-onu-fw.git
+FORK=https://github.com/misal1337/waveos.git
 CACHE=${FORK_CACHE:-${HOME:?}/.cache/reefos-fork.git}
 push=
 [ "${1:-}" = --push ] && { push=1; shift; }
@@ -62,9 +62,14 @@ has onu-utils/scripts/onu-pvid 'follow) follow ;;'
 has omcid/target/hw_kernel.c 'VOICE_VLANS_PATH'
 has omcid/src/omci/engine.c 'if (fakes_ok(req, result)) {'
 has br2-external/board/ubnt_wave_fiber_onu/overlay/etc/init.d/rcS 'onu-pvid follow'
-has pond/web/src/pages/SfpPage.tsx 'sfp.autoHint'
+has pond/web/src/pages/VlanCard.tsx 'vlan.autoHint'
+has pond/web/src/pages/Switch.tsx '<VlanCard />'
+has pond/web/src/pages/SfpPage.tsx '<MgmtCard part="address" />'
+has pond/web/src/lib/product.ts 'DEFAULT_PRODUCT = "WaveOS"'
+has pond/src/providers.h 'PRODUCT_NAME_DEFAULT "WaveOS"'
+has onu-utils/scripts/onu-pvid 'choose) choose'
 has pond/web/src/pages/Fibre.tsx '<FakeOkCard />'
-has pond/web/src/pages/SfpPage.tsx 'onClick={runDetect}'
+has pond/web/src/pages/VlanCard.tsx 'onClick={runDetect}'
 has pond/web/src/i18n/en.ts 'detect: "Detect VLAN"'
 
 commit=$(git -c user.name=misal1337 \
@@ -74,7 +79,7 @@ echo "merged $ref as $commit"
 if [ -n "$push" ]; then
 	git push -q "$FORK" "$commit:refs/heads/main"
 	echo "pushed; start the image build with:"
-	echo "  gh workflow run wavefiber-ci.yml -R misal1337/open-wave-fiber-onu-fw -f build_full_image=true"
+	echo "  gh workflow run wavefiber-ci.yml -R misal1337/waveos -f build_full_image=true"
 else
 	echo "nothing was pushed; run it again with --push"
 fi

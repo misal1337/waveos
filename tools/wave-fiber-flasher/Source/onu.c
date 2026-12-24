@@ -6,8 +6,8 @@
 //   - the kernel and rootfs of the bank that is NOT running (k0/r0 or k1/r1)
 //   - U-Boot variables that choose the bank, through the running firmware's own tool (nv, onu-update)
 // boot, hw (laser calibration), sec (identity), config and the running bank are only ever read.
-// ReefOS is started once, on trial (sw_tryactive); sw_commit keeps naming the running bank, so any failure ends
-// in the firmware that runs now. ReefOS commits itself once the PON is up and someone signed in: the Wave's web
+// WaveOS is started once, on trial (sw_tryactive); sw_commit keeps naming the running bank, so any failure ends
+// in the firmware that runs now. WaveOS commits itself once the PON is up and someone signed in: the Wave's web
 // page does not count (v1.12.3), an SSH login does, so the app logs in and waits for it (waitKept). The Ubiquiti
 // firmware cannot do that, so it is only started when asked to, and then for good (sw_commit).
 //
@@ -39,10 +39,10 @@ typedef struct {
     int op, port, webPort, target;                               // target: the bank to save, flash or start
     wchar_t file[MAX_PATH];
     wchar_t host[128], user[64], pw[128];
-    BOOL forgetKey, noOpen, otherUser;                           // otherUser: the other ReefOS name is being tried
-    BOOL keep;                                                   // in: ReefOS was just started on trial; out: it waits for its password
+    BOOL forgetKey, noOpen, otherUser;                           // otherUser: the other WaveOS name is being tried
+    BOOL keep;                                                   // in: WaveOS was just started on trial; out: it waits for its password
     // results
-    BOOL err, keyChanged, talked, gone;                                  // talked: the ONU took a command; gone: ReefOS went back before it was kept
+    BOOL err, keyChanged, talked, gone;                                  // talked: the ONU took a command; gone: WaveOS went back before it was kept
     wchar_t msg[1000], folder[MAX_PATH];
     // what the ONU said
     BOOL known, reef, settled, trial, unsignedImg;               // settled: the running bank is the one the boot loader starts
@@ -211,8 +211,8 @@ static BOOL ssh(Job* j, const wchar_t* remote, const void* in, size_t inLen, DWO
         if (!ok) wcscpy(j->user, typed);
         return ok;
     }
-    if (strstr(e, "Permission denied") && j->keep) return fail(j, L"ReefOS refused that password. If you haven't set your own yet: open https://%s in Edge and set one (original ReefOS: sign in there as root / admin first). Then type it here and click Keep ReefOS.", host);
-    if (strstr(e, "Permission denied")) return fail(j, L"The ONU refused the username or password.\nUbiquiti firmware: usually ubnt / ubnt. ReefOS: admin (original ReefOS: root), with the password you set on its web page. It takes none here until you have set one.");
+    if (strstr(e, "Permission denied") && j->keep) return fail(j, L"WaveOS refused that password. If you haven't set your own yet: open https://%s in Edge and set one (original ReefOS: sign in there as root / admin first). Then type it here and click Keep WaveOS.", host);
+    if (strstr(e, "Permission denied")) return fail(j, L"The ONU refused the username or password.\nUbiquiti firmware: usually ubnt / ubnt. WaveOS: admin (original ReefOS: root), with the password you set on its web page. It takes none here until you have set one.");
     if (strstr(e, "refused")) return fail(j, L"%s does not accept SSH. Turn SSH on in the ONU's settings.", host);
     if (strstr(e, "timed out") || strstr(e, "No route") || strstr(e, "unreachable") || strstr(e, "resolve"))
         return fail(j, L"Couldn't reach %s. Check the address and the cable.", host);
@@ -253,7 +253,7 @@ static BOOL hashHex(LPCWSTR alg, const void* p, size_t n, char* hex) {
 // ---------- images: an update file (onu-utils/src/update.h of ReefOS) ----------
 //   256-byte header "ONUF", big-endian (kernel and rootfs lengths, time, board, version, CRC32), the kernel (uImage),
 //   the rootfs (SquashFS, in a release with its signature behind it), and the SHA-256 of all that.
-// A bank saved from an ONU, the Ubiquiti firmware too, gets the same form, as ReefOS's own "onu-update read" gives it.
+// A bank saved from an ONU, the Ubiquiti firmware too, gets the same form, as WaveOS's own "onu-update read" gives it.
 #define BOARD "ubnt,wave-fiber-onu"
 #define HDR 256
 #define K_MAX 0x200000u
@@ -274,16 +274,16 @@ static void imgFree(Image* im) { free(im->p); memset(im, 0, sizeof *im); }
 // what a bank or an image is, by its first bytes: the kernel's 64, the rootfs's 4
 static int kindOf(const BYTE* k, const BYTE* r) {
     if (rd32(k) != 0x27051956u || memcmp(r, "hsqs", 4)) return K_EMPTY;
-    return memcmp(k + 32, "Linux-", 6) ? K_STOCK : K_REEF;       // ReefOS names its version, Ubiquiti's says "Linux Kernel Image"
+    return memcmp(k + 32, "Linux-", 6) ? K_STOCK : K_REEF;       // WaveOS names its version, Ubiquiti's says "Linux Kernel Image"
 }
-static const wchar_t* kindName(int kind) { return kind == K_REEF ? L"ReefOS" : kind == K_STOCK ? L"Ubiquiti" : L"Empty"; }
+static const wchar_t* kindName(int kind) { return kind == K_REEF ? L"WaveOS" : kind == K_STOCK ? L"Ubiquiti" : L"Empty"; }
 
 // NULL when im->p is a whole image for this ONU; else what is wrong with it
 static const wchar_t* imgCheck(Image* im) {
     const BYTE* p = im->p;
     if (im->n >= 4 && (rd32(p) == 0x27051956u || !memcmp(p, "hsqs", 4)))
         return L"This is only one half of a firmware. Choose the file that ends in update-signed.bin.";
-    if (im->n < HDR + 64 + 96 + 32 || memcmp(p, "ONUF", 4)) return L"This isn't a firmware image for the ONU. For ReefOS, choose the file that ends in update-signed.bin.";
+    if (im->n < HDR + 64 + 96 + 32 || memcmp(p, "ONUF", 4)) return L"This isn't a firmware image for the ONU. For WaveOS, choose the .bin file from its download.";
     if (rd32(p + 4) != 1 || rd32(p + 8) != HDR) return L"This image has a newer format, which this app doesn't know.";
     if (crcOf(p, 252) != rd32(p + 252) || p[95] || p[159]) return L"This image is damaged. Download it again.";
     if (strcmp((const char*)p + 32, BOARD)) return L"This image is for another device, not the Wave Fiber ONU.";
@@ -313,7 +313,7 @@ static const wchar_t* imgLoad(const wchar_t* path, Image* im) {
     LARGE_INTEGER z;
     const wchar_t* why = NULL;
     DWORD got = 0;
-    if (!GetFileSizeEx(f, &z) || z.QuadPart < 4 || z.QuadPart > (LONGLONG)(HDR + K_MAX + R_MAX + 32)) why = L"This isn't a firmware image for the ONU. For ReefOS, choose the file that ends in update-signed.bin.";
+    if (!GetFileSizeEx(f, &z) || z.QuadPart < 4 || z.QuadPart > (LONGLONG)(HDR + K_MAX + R_MAX + 32)) why = L"This isn't a firmware image for the ONU. For WaveOS, choose the .bin file from its download.";
     else if (!(im->p = (BYTE*)malloc((size_t)z.QuadPart)) || !ReadFile(f, im->p, (DWORD)z.QuadPart, &got, NULL) || got != z.QuadPart) why = L"The image file can't be read.";
     CloseHandle(f);
     im->n = got;
@@ -395,7 +395,7 @@ static BOOL check(Job* j) {
     if (lines != NPARTS) { fail(j, L"This ONU's flash layout is not the Wave Fiber's. Nothing was changed."); goto end; }
     if (!j->reef) {
         outVal(r.out, "CAL", v, sizeof v);
-        if (strcmp(v, "yes")) { fail(j, L"This ONU has no RTL8290C laser calibration, so ReefOS could not run its laser. Nothing was changed."); goto end; }
+        if (strcmp(v, "yes")) { fail(j, L"This ONU has no RTL8290C laser calibration, so WaveOS could not run its laser. Nothing was changed."); goto end; }
         outVal(r.out, "TOOLS", v, sizeof v);
         if (strcmp(v, "yes")) { fail(j, L"This ONU's firmware lacks the tools for flashing. Update the Ubiquiti firmware first. Nothing was changed."); goto end; }
     }
@@ -436,7 +436,7 @@ end:
 
 static BOOL isSettled(Job* j) {
     if (j->settled) return TRUE;
-    return fail(j, j->reef ? L"ReefOS is still on trial. Click Check and wait until it is kept. Then try again. Nothing was changed."
+    return fail(j, j->reef ? L"WaveOS is still on trial. Click Check and wait until it is kept. Then try again. Nothing was changed."
                            : L"The ONU is in the middle of a firmware change. Restart it, then try again. Nothing was changed.");
 }
 
@@ -570,10 +570,10 @@ static void saveBank(Job* j) {
     imgFree(&im);
 }
 
-// ---------- restart, and wait for ReefOS ----------
+// ---------- restart, and wait for WaveOS ----------
 static const char SCRIPT_REBOOT[] = "{\n" SETPATH "( sleep 2; reboot ) >/dev/null 2>&1 </dev/null &\necho OK\nexit 0\n}\n";
 
-// ReefOS answers GET /api/health on port 80 with "ok":true; the Ubiquiti firmware does not.
+// WaveOS answers GET /api/health on port 80 with "ok":true; the Ubiquiti firmware does not.
 static BOOL reefAnswers(const Job* j) {
     wchar_t host[128];
     bareHost(j, host, 128);
@@ -595,7 +595,7 @@ static BOOL reefAnswers(const Job* j) {
     return yes;
 }
 
-// ReefOS on trial: the SSH logins made here are the sign-in it waits for. Wait until it made its bank the one that starts.
+// WaveOS on trial: the SSH logins made here are the sign-in it waits for. Wait until it made its bank the one that starts.
 static const char SCRIPT_TRIAL[] = "{\n" SETPATH
     "echo \"STATE $(cat /run/onu-trial 2>/dev/null)\"\n"
     "onu-update status 2>/dev/null </dev/null | sed -n 's/^COMMITTED=/COMMITTED /p'\n"
@@ -605,14 +605,14 @@ static const char SCRIPT_TRIAL[] = "{\n" SETPATH
 static BOOL reefAnswers(const Job* j);
 static BOOL wentBack(Job* j) {
     j->gone = TRUE; j->known = FALSE;
-    return fail(j, L"ReefOS was not kept: the ONU went back to the firmware it ran before. Click Check with that firmware's username and password (Ubiquiti: usually ubnt).");
+    return fail(j, L"WaveOS was not kept: the ONU went back to the firmware it ran before. Click Check with that firmware's username and password (Ubiquiti: usually ubnt).");
 }
 static BOOL waitKept(Job* j) {
     wchar_t lim[16];
     ULONGLONG t0 = GetTickCount64(), limit = GetEnvironmentVariableW(L"WAVEFLASH_WAIT", lim, 16) ? (ULONGLONG)_wtoi(lim) * 1000 : 330000;
     BOOL fiber = TRUE;
     int lost = 0;
-    say(j, 90, L"Signed in. Waiting for ReefOS to keep itself…");
+    say(j, 90, L"Signed in. Waiting for WaveOS to keep itself…");
     while (GetTickCount64() - t0 < limit) {
         Res r;
         char v[40], want[4] = { (char)('0' + j->run), 0 };
@@ -625,7 +625,7 @@ static BOOL waitKept(Job* j) {
             resFree(&r);
             if (kept) { j->settled = TRUE; j->trial = FALSE; return TRUE; }
             if (!strcmp(v, "failed")) break;                     // it restarts now
-            say(j, 90 + (int)min(9, (GetTickCount64() - t0) / 35000), fiber ? L"Signed in. Waiting for ReefOS to keep itself…" : L"Signed in. ReefOS waits for the fiber to come online…");
+            say(j, 90 + (int)min(9, (GetTickCount64() - t0) / 35000), fiber ? L"Signed in. Waiting for WaveOS to keep itself…" : L"Signed in. WaveOS waits for the fiber to come online…");
         } else {                                                 // one lost connection is no proof
             resFree(&r);
             j->err = FALSE;
@@ -634,40 +634,40 @@ static BOOL waitKept(Job* j) {
         Sleep(2000);
     }
     j->known = FALSE;
-    return fail(j, L"ReefOS did not keep itself%s. It goes back to the other bank by itself about 5 minutes after its start. Click Check in a few minutes.",
+    return fail(j, L"WaveOS did not keep itself%s. It goes back to the other bank by itself about 5 minutes after its start. Click Check in a few minutes.",
                 fiber ? L"" : L": the fiber is not online");
 }
 
-// The ONU was told to try ReefOS in bank j->target: restart it and see it come up.
+// The ONU was told to try WaveOS in bank j->target: restart it and see it come up.
 static BOOL restartReef(Job* j, const char* ver) {
     Res res;
     wchar_t host[128], lim[16], t[120], kept[MAX_PATH + 20] = L"";
     bareHost(j, host, 128);
     if (j->folder[0]) swprintf(kept, MAX_PATH + 20, L"\nBackup: %s", j->folder);
-    say(j, 85, L"Restarting the ONU into ReefOS…");
+    say(j, 85, L"Restarting the ONU into WaveOS…");
     BOOL sent = script(j, SCRIPT_REBOOT, 30000, &res);
     resFree(&res);
     j->known = FALSE;
-    if (!sent) return fail(j, L"ReefOS is ready, but the ONU did not take the restart. Unplug its power for 10 seconds: it then starts ReefOS on trial.%s", kept);
+    if (!sent) return fail(j, L"WaveOS is ready, but the ONU did not take the restart. Unplug its power for 10 seconds: it then starts WaveOS on trial.%s", kept);
     ULONGLONG t0 = GetTickCount64(), limit = GetEnvironmentVariableW(L"WAVEFLASH_WAIT", lim, 16) ? (ULONGLONG)_wtoi(lim) * 1000 : 240000;
-    BOOL up = FALSE, down = !j->reef;                            // a ReefOS that answers before it went down is the old one
+    BOOL up = FALSE, down = !j->reef;                            // a WaveOS that answers before it went down is the old one
     while (!up && GetTickCount64() - t0 < limit) {
         int sec = (int)((GetTickCount64() - t0) / 1000);
-        swprintf(t, 120, L"Waiting for ReefOS to start… %d s", sec);
+        swprintf(t, 120, L"Waiting for WaveOS to start… %d s", sec);
         say(j, 88 + min(10, sec / 12), t);
         BOOL a = reefAnswers(j);
         if (!a) down = TRUE;
         up = a && down;
         if (!up) Sleep(down ? 1500 : 400);
     }
-    if (!up) return fail(j, L"ReefOS did not answer at %s. The ONU goes back to the firmware it ran before by itself, within about 6 minutes of the restart. Click Check after that.%s", host, kept);
+    if (!up) return fail(j, L"WaveOS did not answer at %s. The ONU goes back to the firmware it ran before by itself, within about 6 minutes of the restart. Click Check after that.%s", host, kept);
     if (j->reef) {                                               // the password carries over: see which bank came up
         int want = j->target;
         for (int i = 0; i < 6; i++) { j->err = FALSE; if (check(j)) break; Sleep(2500); }
-        if (j->err || !j->known) return fail(j, L"ReefOS answers again, but SSH does not yet. Click Check in a minute.%s", kept);
+        if (j->err || !j->known) return fail(j, L"WaveOS answers again, but SSH does not yet. Click Check in a minute.%s", kept);
         if (j->run != want) return fail(j, L"The ONU came back in bank %d: bank %d did not start.%s", j->run, want, kept);
         if (j->trial && !waitKept(j)) return FALSE;
-        swprintf(j->msg, 1000, L"ReefOS %hs runs from bank %d, and the ONU starts it from now on.%s", ver, want, kept);
+        swprintf(j->msg, 1000, L"WaveOS %hs runs from bank %d, and the ONU starts it from now on.%s", ver, want, kept);
         return TRUE;
     }
     if (!j->noOpen) {
@@ -683,7 +683,7 @@ static BOOL restartReef(Job* j, const char* ver) {
     ULONGLONG by = ((ULONGLONG)ft.dwHighDateTime << 32 | ft.dwLowDateTime) + 4ULL * 60 * 10000000;   // of about 5 minutes from its start
     ft.dwLowDateTime = (DWORD)by; ft.dwHighDateTime = (DWORD)(by >> 32);
     FileTimeToSystemTime(&ft, &st);
-    swprintf(j->msg, 1000, L"ReefOS %hs is running, on trial. To keep it, type your ReefOS password above and click Keep ReefOS before %02d:%02d.\n"
+    swprintf(j->msg, 1000, L"WaveOS %hs is running, on trial. To keep it, type your WaveOS password above and click Keep WaveOS before %02d:%02d.\n"
              L"First time? Open https://%s in Edge and set your password first (original ReefOS: sign in there as root / admin).%s", ver, st.wHour, st.wMinute, host, kept);
     return TRUE;
 }
@@ -768,7 +768,7 @@ end:
     return ok;
 }
 
-// from ReefOS: its own onu-update takes the file as it is, checks it, writes it and reads it back
+// from WaveOS: its own onu-update takes the file as it is, checks it, writes it and reads it back
 static BOOL flashReef(Job* j, const Image* im) {
     Res res = { 0 };
     wchar_t cmd[120], why[1000];
@@ -793,7 +793,7 @@ static BOOL flashReef(Job* j, const Image* im) {
         sprintf(s, "{\n" SETPATH "onu-update try %d </dev/null 2>&1\nexit 0\n}\n", j->target);
         sprintf(want, "NEXT=%d", j->target);
         ok = script(j, s, 40000, &res);
-        if (ok && !strstr(res.out, want)) ok = fail(j, L"The image is in bank %d, but ReefOS won't start it: %.300hs", j->target, res.out);
+        if (ok && !strstr(res.out, want)) ok = fail(j, L"The image is in bank %d, but WaveOS won't start it: %.300hs", j->target, res.out);
     }
     resFree(&res);
     return ok;
@@ -825,7 +825,7 @@ static void startBank(Job* j) {
     int t = j->target;
     if (t == j->run) { fail(j, L"Bank %d is already running.", t); return; }
     if (b->kind == K_EMPTY || b->cut) { fail(j, L"Bank %d holds no whole firmware. Nothing was changed.", t); return; }
-    // away from a ReefOS on trial, back to the Ubiquiti firmware, is always allowed
+    // away from a WaveOS on trial, back to the Ubiquiti firmware, is always allowed
     if (!(j->reef && b->kind == K_STOCK) && !isSettled(j)) return;
     if (!readBank(j, t, 10, 60, &im)) return;                    // a bank that does not check out is never started
     char ver[64];
@@ -865,7 +865,7 @@ static void runJob(Job* j) {
     j->keep = keep && !ok;                                       // still to be done
     if (ok) {
         if (j->op == OP_CHECK && j->trial) {
-            if (waitKept(j)) swprintf(j->msg, 1000, L"ReefOS %hs is kept: the ONU starts it from bank %d from now on.\nBank %d still holds %s %hs.",
+            if (waitKept(j)) swprintf(j->msg, 1000, L"WaveOS %hs is kept: the ONU starts it from bank %d from now on.\nBank %d still holds %s %hs.",
                 j->bank[j->run].ver, j->run, 1 - j->run, kindName(j->bank[1 - j->run].kind), j->bank[1 - j->run].ver);
         }
         else if (j->op == OP_CHECK) {

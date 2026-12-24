@@ -422,7 +422,7 @@ secret.
 gate = "unit-ids"
 rules = ["ipv4-address", "password"]
 paths = [
-  "FORK.md",
+  ".github/README.md",
   "br2-external/board/ubnt_wave_fiber_onu/overlay/etc/init.d/rcS",
   "br2-external/tests/image/test_overlay.py",
   "pond/web/src/i18n/*.ts",

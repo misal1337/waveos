@@ -46,7 +46,7 @@ cp() {
 }
 reboot() {
   echo reboot >> $FAKEROOT/log; : > $FAKEROOT/rebooted
-  # ReefOS: the boot loader's choice; the Ubiquiti tests look at the settings as they were left
+  # WaveOS: the boot loader's choice; the Ubiquiti tests look at the settings as they were left
   if [ -e $FAKEROOT/etc/onu-update.keys ] && [ ! -e $FAKEROOT/no-start ]; then
     t=$(ev sw_tryactive); [ "$t" = 2 ] && t=$(ev sw_commit)
     echo "root=31:$((5+2*t))" > $FAKEROOT/proc/cmdline; es sw_tryactive 2

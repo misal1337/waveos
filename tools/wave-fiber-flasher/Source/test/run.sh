@@ -1,5 +1,5 @@
 #!/bin/bash
-# The flasher against pretend ONUs (fakeonu.go). run.sh <work folder> <full backup folder of a real ONU, Ubiquiti in both banks> <fakeonu.exe> <a ReefOS update-signed.bin>
+# The flasher against pretend ONUs (fakeonu.go). run.sh <work folder> <full backup folder of a real ONU, Ubiquiti in both banks> <fakeonu.exe> <a WaveOS update-signed.bin>
 W=$1; B=$2; FAKE=$3; IMG=$4; APP="$(cd "$(dirname "$0")/../.." && pwd)/release/unsigned/Wave Fiber Flasher.exe"
 rm -rf "$W/run"; mkdir -p "$W/run"; port=23000
 cp "$IMG" "$W/bad.bin"; printf X | dd of="$W/bad.bin" bs=1 seek=100000 conv=notrunc 2>/dev/null
@@ -42,7 +42,7 @@ backedup() { cmp bk/*/full-flash-16MiB.bin <(cat "$B/full-flash-16MiB.bin") || [
 untouched() { [ ! -s log ]; }
 safe() { grep -qx "sw_tryactive=2" env && grep -qx "sw_commit=$1" env && [ ! -e rebooted ]; }
 t() { while [ $(jobs -rp | wc -l) -ge 8 ]; do sleep 0.2; done; port=$((port+1)); one "$1" "$2" "$3" "$4" "$5" "$6" "$7" $port "$8" & }
-# a ReefOS ONU: the image in the running bank 0, Ubiquiti in bank 1
+# a WaveOS ONU: the image in the running bank 0, Ubiquiti in bank 1
 reef='touch etc/onu-update.keys reefbank; rm -r proc/ubnthal; printf "%s\n" "sw_version0='$FV'" "sw_version1=v4.11.1.808-e79" >> env; for x in 0; do head -c 2097152 /dev/zero | tr "\000" "\377" > dev/mtd4; head -c 5439488 /dev/zero | tr "\000" "\377" > dev/mtd5; done; tail -c +257 "$IMG" | head -c $KN | dd of=dev/mtd4 conv=notrunc 2>/dev/null; tail -c +$((257+KN)) "$IMG" | head -c $RN | dd of=dev/mtd5 conv=notrunc 2>/dev/null; cp dev/mtd4 b4; cp dev/mtd5 b5'
 bank0same() { cmp b4 dev/mtd4 && cmp b5 dev/mtd5; }
 unit() { for i in 0 1 2 3 8 9 10 11 12; do cmp "$B/mtd$i-${names[$i]}.bin" dev/mtd$i || return 1; done; }
@@ -79,11 +79,11 @@ t reef-flash-not-kept flash 0 FAILED "did not keep itself: the fiber" "$reef; to
 t trial-keep check 0 OK "is kept" "$reef; sed -i s/^sw_commit=.*/sw_commit=1/ env" reef 'bank0same && unit && grep -qx sw_commit=0 env && [ ! -e rebooted ]'
 t trial-not-kept check 0 FAILED "did not keep itself\\." "$reef; touch never-kept; sed -i s/^sw_commit=.*/sw_commit=1/ env" reef 'bank0same && grep -qx sw_commit=1 env'
 ARGS=--keep t keep-password check 0 OK "is kept" "$reef; sed -i s/^sw_commit=.*/sw_commit=1/ env" reef 'bank0same && grep -qx sw_commit=0 env'
-ARGS=--keep PW=wrong t keep-wrong-password check 0 FAILED "ReefOS refused that password" "$reef; sed -i s/^sw_commit=.*/sw_commit=1/ env" reef 'bank0same && grep -qx sw_commit=1 env'
+ARGS=--keep PW=wrong t keep-wrong-password check 0 FAILED "WaveOS refused that password" "$reef; sed -i s/^sw_commit=.*/sw_commit=1/ env" reef 'bank0same && grep -qx sw_commit=1 env'
 ARGS=--keep t keep-went-back check 1 FAILED "went back to the firmware it ran before" "" all untouched
 t reef-flash-fails flash 0 FAILED "Not flashed" "$reef; touch fail-write" reef 'bank0same && unit && [ ! -e rebooted ]'
 t reef-on-trial flash 0 FAILED "still on trial" "$reef; sed -i s/^sw_commit=.*/sw_commit=1/ env" reef 'untouched && bank0same'
-BANK=0 t reef-save save 0 OK "Backed up and checked: ReefOS" "$reef" reef 'untouched && find bk -name "*.bin" -exec cmp {} "$IMG" \;  && cmp "$(find bk -name "*.bin")" "$IMG"'
+BANK=0 t reef-save save 0 OK "Backed up and checked: WaveOS" "$reef" reef 'untouched && find bk -name "*.bin" -exec cmp {} "$IMG" \;  && cmp "$(find bk -name "*.bin")" "$IMG"'
 t reef-to-stock start 0 OK "restarting into Ubiquiti" "$reef" reef 'grep -qx sw_commit=1 env && grep -qx sw_tryactive=2 env && [ -e rebooted ]'
 t reef-trial-to-stock start 0 OK "restarting into Ubiquiti" "$reef; sed -i s/^sw_commit=.*/sw_commit=1/ env" reef 'grep -qx sw_commit=1 env && [ -e rebooted ]'
 t reef-to-stock-refused start 0 FAILED "Not switched" "$reef; touch fail-env" reef '[ ! -e rebooted ]'

@@ -1,4 +1,4 @@
-// Wave Fiber Flasher - puts a firmware image, such as ReefOS (github.com/misal1337/open-wave-fiber-onu-fw),
+// Wave Fiber Flasher - puts a firmware image, such as WaveOS (github.com/misal1337/waveos),
 // on a Ubiquiti Wave Fiber ONU over SSH, shows what is in its two banks, saves and starts them (onu.c).
 //
 // Command line:
@@ -70,7 +70,7 @@ static BOOL g_known;
 static BOOL g_ask;                                               // the dialog about a changed SSH key is open
 static int g_askOp, g_askBank;                                   // what goes on when it is accepted
 static RECT g_dlg;
-static BOOL g_keep;                                              // ReefOS runs on trial and waits for its password: Check is Keep ReefOS
+static BOOL g_keep;                                              // WaveOS runs on trial and waits for its password: Check is Keep WaveOS
 static Field g_oldUser;                                          // the username before that
 static int g_run;
 static RECT g_bankRc[2];
@@ -378,7 +378,7 @@ static void renderMain(void) {
     for (int i = 0; i < NF; i++) {
         RECT f = g_rc[W_F0 + i];
         RECT t = { f.left, f.top - dp(24), f.right, f.top - dp(4) };
-        drawText(&g_fTitle, g_keep && i == F_PW ? L"ReefOS password" : g_keep && i == F_USER ? L"ReefOS username" : g_label[i], t, textRGB(), DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+        drawText(&g_fTitle, g_keep && i == F_PW ? L"WaveOS password" : g_keep && i == F_USER ? L"WaveOS username" : g_label[i], t, textRGB(), DT_LEFT | DT_VCENTER | DT_SINGLELINE);
         drawField(i);
     }
     RECT bt = { dp(20), g_bankRc[0].top - dp(24), dp(CW - 20), g_bankRc[0].top - dp(4) };
@@ -406,7 +406,7 @@ static void renderMain(void) {
     wchar_t l[60];
     int hot = g_hot;
     if (g_ask) g_hot = W_NONE;                                   // the dialog alone answers the mouse
-    drawButton(W_CHECK, g_keep ? L"Keep ReefOS" : L"Check", !g_known);
+    drawButton(W_CHECK, g_keep ? L"Keep WaveOS" : L"Check", !g_known);
     drawButton(W_BROWSE, L"Browse…", FALSE);
     swprintf(l, 60, g_known ? L"Flash image to Bank %d" : L"Flash image", 1 - g_run);
     drawButton(W_FLASH, g_busy ? L"Working…" : g_arm == W_FLASH ? L"Click to confirm" : l, g_known);
@@ -479,12 +479,12 @@ static void start(int op, int bank) {
         g_err = FALSE;
         const Bank* k = &g_bank[bank];
         wchar_t what[160];
-        const wchar_t* keep = g_bank[g_run].kind == K_REEF ? L" The app then waits until ReefOS keeps itself." : L" Then type your ReefOS password here within 5 minutes, or it goes back.";
+        const wchar_t* keep = g_bank[g_run].kind == K_REEF ? L" The app then waits until WaveOS keeps itself." : L" Then type your WaveOS password here within 5 minutes, or it goes back.";
         if (k->kind) swprintf(what, 160, L"%s %hs", kindName(k->kind), k->ver); else wcscpy(what, L"nothing");
         if (op == OP_START) swprintf(g_status, 1000, L"This restarts the ONU into bank %d: %s. The internet on this line goes down for a few minutes.%s Click again to start.",
             bank, what, k->kind == K_REEF ? keep : L"");
         else if (g_fileKind == K_STOCK) swprintf(g_status, 1000, L"This backs up the whole ONU, then overwrites bank %d, which holds %s. Click again to start.", bank, what);
-        else swprintf(g_status, 1000, L"This backs up the whole ONU, then overwrites bank %d, which holds %s. ReefOS then starts on trial, and the internet on this line goes down for a few minutes.%s Click again to start.", bank, what, keep);
+        else swprintf(g_status, 1000, L"This backs up the whole ONU, then overwrites bank %d, which holds %s. WaveOS then starts on trial, and the internet on this line goes down for a few minutes.%s Click again to start.", bank, what, keep);
         SetTimer(g_hwnd, TIMER_ARM, 8000, NULL);
         redraw();
         return;
@@ -533,7 +533,7 @@ static void onDone(Job* j) {
         memcpy(g_bank, j->bank, sizeof g_bank);
     } else g_known = FALSE;
     wcscpy(g_status, j->msg);
-    if (j->keep && !g_keep) {                                    // ReefOS has its own login, and its own SSH key
+    if (j->keep && !g_keep) {                                    // WaveOS has its own login, and its own SSH key
         g_oldUser = g_f[F_USER];
         wcscpy(g_f[F_USER].buf, L"admin");
         g_f[F_USER].len = g_f[F_USER].caret = g_f[F_USER].anchor = 5;
@@ -954,10 +954,10 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, LPWSTR cmd, int show) {
             if (argVal(argc, argv, L"--file")) chooseFile(argVal(argc, argv, L"--file"));
             defaultStatus();
             g_ask = argFlag(argc, argv, L"--ask");
-            if (argFlag(argc, argv, L"--keep")) {                    // as after ReefOS started on trial
+            if (argFlag(argc, argv, L"--keep")) {                    // as after WaveOS started on trial
                 Job* j = (Job*)calloc(1, sizeof(Job));
                 j->keep = TRUE; j->op = OP_FLASH;
-                wcscpy(j->msg, L"ReefOS v1.12.3 is running, on trial. To keep it, type your ReefOS password above and click Keep ReefOS before 10:11.\nFirst time? Open https://192.168.0.1 in Edge and set your password first (original ReefOS: sign in there as root / admin).\nBackup: C:\\Users\\Me\\Desktop\\Wave Fiber Flasher\\Full backup UBNT00000001 2026-12-24 092021");
+                wcscpy(j->msg, L"WaveOS v1.12.3 is running, on trial. To keep it, type your WaveOS password above and click Keep WaveOS before 10:11.\nFirst time? Open https://192.168.0.1 in Edge and set your password first (original ReefOS: sign in there as root / admin).\nBackup: C:\\Users\\Me\\Desktop\\Wave Fiber Flasher\\Full backup UBNT00000001 2026-12-24 092021");
                 onDone(j);
             }
         }
