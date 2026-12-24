@@ -451,7 +451,7 @@ The boot script
        unseen by the OLT. netifd holds the PPPoE sessions;
     #. prints on the console the addresses of ssh, the panel's address and the
        SHA-256 fingerprint of its certificate, and last
-       ``open-dfp-34x-2c: ready``.
+       ``ODI DFP-34X-2C3 SFP: ready``.
 
     procd then starts the console's login prompt (``getty`` and ``login``).
 
@@ -913,13 +913,13 @@ and::
 
     make ram-image OPEN_DFP_34X_2C_LOCAL_OVERLAY=$PWD/local
     make ramboot IMAGE=build/image/images/ram.uImage \
-        ARGS='--ready "open-dfp-34x-2c: ready"'
+        ARGS='--ready "ODI DFP-34X-2C3 SFP: ready"'
 
 Or start ``k0.uImage`` from RAM, with the root filesystem it finds in ``r0``
 (the loader gives it ``root=31:5``)::
 
     make ramboot IMAGE=build/image/images/k0.uImage \
-        ARGS='--ready "open-dfp-34x-2c: ready"'
+        ARGS='--ready "ODI DFP-34X-2C3 SFP: ready"'
 
 Write the root filesystem to ``r0``. See the plan first; it names no board::
 
@@ -936,7 +936,7 @@ The markers of a good boot on the console are the loader's lines for the image
 ``Load Address: 80100000``), ``Starting kernel ...``, the kernel's banner
 ``Linux version 6.18.64``,
 ``VFS: Mounted root (squashfs filesystem) readonly on device 31:5.``, and last
-the lines of the boot script, ending with ``open-dfp-34x-2c: ready``. What to
+the lines of the boot script, ending with ``ODI DFP-34X-2C3 SFP: ready``. What to
 check then, over ssh with the key above or on the console, after a login as
 root::
 

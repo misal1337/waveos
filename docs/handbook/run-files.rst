@@ -133,6 +133,11 @@ Shared by two components
      - the boot script, ``omcid``
      - The SFP port's PVID in force, ``PVID`` (ADR 0023): the VLAN the
        host's untagged frames get, 1 while they go to the OLT as they are.
+   * - ``/run/onu-pvid-hgu``
+     - ``onu-apply``
+     - ``onu-pvid``, ``omcid``
+     - There while a local network of the stick's own is untagged on the host
+       link: with PVID 1, untagged frames then go to the stick.
    * - ``/run/onu-system``
      - ``onu-config``
      - the boot script, ``onu-run``, ``onu-lane``, ``onu-pvid``, ``pond``
@@ -147,6 +152,14 @@ Shared by two components
      - The hash of root's password, or ``!`` when the password is not known
        (the store cannot be read); empty while the default is in force. Mode
        0600.
+   * - ``/run/onu-hwopt.json``
+     - ``onu-hwopt``
+     - ``pond``
+     - The hardware options kept in ``/config/hwopt.conf``, as JSON.
+   * - ``/run/pon-last-drop``
+     - ``pon keep``, with a copy in ``/config``
+     - ``onu-diag``, ``pond``
+     - What the PON looked like when it last left O5, as JSON.
    * - ``/run/shadow``
      - ``onu-config``
      - ``login``, ``getty`` and ``dropbear``, through ``/etc/shadow``
@@ -229,6 +242,13 @@ Private to one program or to onu-utils
    * - ``/run/onu-mode``, ``/run/onu-mode.conf``
      - The shape in force, ``bridge`` or ``passthrough``, and the settings it
        was made from. Told as the line ``mode``.
+   * - ``/run/onu-lan-addrs``, ``/run/onu-mgmt-suppressed``
+     - The addresses of the local networks that the panel and the ssh server
+       listen on too, one per line, and a mark that they leave the management
+       address out. ``onu-apply`` writes them and ``onu-run`` reads them.
+   * - ``/run/onu-pond-monitor-token``
+     - The read-only monitoring key ``onu-config load`` read from the store,
+       which ``onu-config monitor install`` hands to ``pond``.
    * - ``/run/onu-dns``, ``/run/onu-pass``, ``/run/onu-pass-proxy``,
        ``/run/onu-lan``
      - The name servers, the address handed on to the host, the gateway the

@@ -50,8 +50,16 @@ jobs:
         run: tools/provenance/check selftest
       - name: The tree and every commit
         # "make check" compares with a local main; a checkout here has none,
-        # so the history mode reads every commit instead.
-        run: tools/provenance/check all --history
+        # so the history mode reads every commit instead. A fork cannot mend
+        # the commits it took over: there the check reads what the fork adds to
+        # the original's newest commit that it holds.
+        run: |
+          if [ "$GITHUB_REPOSITORY" = micallan17/open-wave-fiber-onu-fw ]; then
+            tools/provenance/check all --history
+          else
+            git fetch -q https://github.com/micallan17/open-wave-fiber-onu-fw main
+            tools/provenance/check changes "$(git merge-base HEAD FETCH_HEAD)"
+          fi
       - name: The kernel series' page
         # The series is what linux/ holds over the release of the newest
         # subtree import, which only the whole history shows.

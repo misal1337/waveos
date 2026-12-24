@@ -99,7 +99,7 @@ the images on the board")::
 
     make ram-image
     make ramboot IMAGE=build/image/images/ram.uImage \
-        ARGS='--ready "open-dfp-34x-2c: ready"'
+        ARGS='--ready "ODI DFP-34X-2C3 SFP: ready"'
 
 A RAM boot reads nothing from the banks and writes nothing to the flash. It is
 the stick you do the rest with.
