@@ -310,6 +310,68 @@ follow_from 0 6
 check '[ "$(state)" = 4094 ] && grep -qx SFP_PVID=4094 "$ONU_ROOT/run/onu-system" && says AUTO=on'
 teardown
 
+echo "the search: of several VLANs, the only one where a PPPoE server answers"
+# A stand-in for pppoed: a server answers on the interfaces in $T/servers.
+servers() {
+	printf '%s\n' "$@" >"$T/servers"
+	printf '#!/bin/sh\necho "$*" >>"%s/asked"\ngrep -q -x -- "$4" "%s/servers"\n' "$T" "$T" >"$T/bin/pppoed"
+	chmod +x "$T/bin/pppoed"
+	mkdir -p "$ONU_ROOT/sys/class/net/eth0"
+	echo 00:00:5e:00:53:10 >"$ONU_ROOT/sys/class/net/eth0/address"
+}
+follow_setup
+run apply
+printf '100 1036\n660 1037\n' >"$ONU_ROOT/run/omcid/gem-vlans"
+servers ask100
+follow 8
+check '[ "$(state)" = 100 ] && [ "$(history)" = "4094 100 " ]'
+check 'says AUTO_STATE=set && says "AUTO_VLANS=100 660"'
+check '[ "$(cat "$T/asked")" = "$(printf "discover -O -i ask100 -n 2 -t 1500\ndiscover -O -i ask660 -n 2 -t 1500")" ]'
+check 'grep -qx "link add vlan gem1036 ask100 100" "$T/nl" && grep -qx "link add vlan gem1037 ask660 660" "$T/nl"'
+# Its address is the host link's, as a locally administered one.
+base=$(cat "$ONU_ROOT/sys/class/net/eth0/address")
+check 'grep -qx "link set ask100 mtu 1500 address 02:${base#*:}" "$T/nl"'
+check '[ "$(grep -c "link del ask100" "$T/nl")" -eq 2 ]'
+# Once it has held for a while it is in the store.
+follow_from 0 130
+check 'says AUTO_STATE=set && grep -qx SFP_PVID=100 "$ONU_ROOT/run/onu-system"'
+teardown
+# Both answer, or none: a person chooses, and the first case is not asked again.
+follow_setup
+run apply
+printf '10 1036\n20 1037\n' >"$ONU_ROOT/run/omcid/gem-vlans"
+servers ask10 ask20
+follow 80
+check '[ "$(state)" = 4094 ] && says AUTO_STATE=several && [ "$(wc -l <"$T/asked")" -eq 2 ]'
+teardown
+follow_setup
+run apply
+printf '10 1036\n20 1037\n' >"$ONU_ROOT/run/omcid/gem-vlans"
+servers none
+follow 40
+check '[ "$(state)" = 4094 ] && says AUTO_STATE=several && [ "$(wc -l <"$T/asked")" -eq 2 ]'
+follow_from 0 70
+check '[ "$(wc -l <"$T/asked")" -eq 6 ]'
+teardown
+# The VLAN on the fibre is another than the host's, on a port that passes all.
+follow_setup
+run apply
+echo "0 1036" >"$ONU_ROOT/run/omcid/gem-vlans"
+printf '35 500\n36 600\n' >"$ONU_ROOT/run/omcid/xlate"
+servers ask600
+follow 8
+check '[ "$(state)" = 36 ] && grep -qx "link add vlan gem1036 ask600 600" "$T/nl"'
+teardown
+# The router tags the VLAN that answers: it is left alone.
+follow_setup
+run apply
+printf '100 1036\n660 1037\n' >"$ONU_ROOT/run/omcid/gem-vlans"
+echo "100 00:00:5e:00:53:01 learned" >"$T/fdb"
+servers ask100
+follow 8
+check '[ "$(state)" = 4094 ] && says AUTO_STATE=tagged'
+teardown
+
 echo "the search leaves alone a router that tags, a person's PVID, a trial and a routing stick"
 follow_setup
 run apply

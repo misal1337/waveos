@@ -49,7 +49,9 @@
 # service's, and television's when there is another. A single VLAN left is the
 # PVID, and follows the OLT when it changes. A line set up without a VLAN has
 # the PVID 1, its untagged frames the OLT's as they are, and the management
-# address answers untagged there too. With two or more only a person
+# address answers untagged there too. With two or more the stick asks in each
+# whether a PPPoE server is there (PADI, and no session): the only one that
+# answers is the internet's. Otherwise only a person
 # knows which is the router's: the stick stays as a new one is, every VLAN
 # passed through with its tag, for a PVID chosen on the panel or a VLAN set on
 # the router. It leaves the PVID alone while a change is on trial, while the
@@ -83,6 +85,8 @@ STEADY=3
 PROVED=120
 # Looks after which the store's PVID is in force without a VLAN of the OLT's.
 START=24
+# With several VLANs none of which answered: looks until they are asked again.
+AGAIN=60
 # The priorities of its rules on sfp: the switch's trap (TC_PRIO_PVID of
 # omcid/target/tcprio.h), and in software the tag given to untagged frames
 # and the VID given to a priority tag; on sfp's egress, the tag taken away.
@@ -456,8 +460,70 @@ single() {
 	[ "$HELD" -lt "$PROVED" ] || keep_found "$1"
 }
 
+# Where the host's VLAN $1 is on the fibre: its VID there and the Port-ID of
+# the GEM port that carries it, or that passes every VLAN.
+place() {
+	{
+		sed 's/^/x /' "$RUN/omcid/xlate"
+		sed 's/^/g /' "$RUN/omcid/gem-vlans"
+	} 2>/dev/null | awk -v fibre="$1" -v host="$1" '
+	$1 == "x" && $2 == host && !moved { fibre = $3; moved = 1 }
+	$1 == "g" && $4 != "tv" && !($2 in port) { port[$2] = $3 }
+	END {
+		p = fibre in port ? port[fibre] : port[0]
+		if (p != "")
+			print fibre, p
+	}'
+}
+
+# An address of the stick's own for the PON side: the host link's, made a
+# locally administered one, or with its last bit turned where it is one.
+own_mac() {
+	mac=$(cat "$ROOT/sys/class/net/eth0/address" 2>/dev/null)
+	case $mac in ??:??:??:??:??:??) ;; *) return 0 ;; esac
+	first=$((0x${mac%%:*}))
+	if [ $((first & 2)) -eq 0 ]; then
+		printf '%02x:%s\n' $((first | 2)) "${mac#*:}"
+	else
+		printf '%s:%02x\n' "${mac%:*}" $((0x${mac##*:} ^ 1))
+	fi
+}
+
+# Whether a PPPoE server answers in the host's VLAN $1: a PADI on an
+# interface of its own on the GEM port, which the bridge does not notice.
+answers() {
+	set -- $(place "$1")
+	[ $# -eq 2 ] || return 1
+	onu-nl link del "ask$1" 2>/dev/null
+	onu-nl link add vlan "gem$2" "ask$1" "$1" 2>/dev/null || return 1
+	mac=$(own_mac)
+	onu-nl link set "ask$1" mtu 1500 ${mac:+address "$mac"} 2>/dev/null &&
+		onu-nl link set "ask$1" up 2>/dev/null &&
+		pppoed discover -O -i "ask$1" -n 2 -t 1500 >/dev/null 2>&1
+	rc=$?
+	onu-nl link del "ask$1" 2>/dev/null
+	return "$rc"
+}
+
+# Ask in each of the VLANs of the list, once for each list, and again after a
+# while when none answered; ANSWERED is those that did.
+ask() {
+	ASKED_AGO=$((ASKED_AGO + 1))
+	if [ "$ASKED" = "$list" ]; then
+		[ -z "$ANSWERED" ] && [ "$ASKED_AGO" -ge "$AGAIN" ] || return 0
+	fi
+	ASKED=$list
+	ASKED_AGO=0
+	ANSWERED=
+	for v in $list; do
+		answers "$v" && ANSWERED="$ANSWERED${ANSWERED:+ }$v"
+	done
+	log "of the operator's VLANs $list a PPPoE server answers in: ${ANSWERED:-none}"
+}
+
 # Several VLANs: a PVID that proved itself while it was the only one stays
-# while it is among them; else the stick is as a new one, for a person to set.
+# while it is among them; else the only one where a PPPoE server answers;
+# else the stick is as a new one, for a person to set.
 several() {
 	now=$(current)
 	case " $list " in
@@ -468,6 +534,17 @@ several() {
 		fi
 		;;
 	esac
+	ask
+	# A person may have chosen meanwhile.
+	may || return 0
+	case $ANSWERED in
+	"" | *" "*) ;;
+	*)
+		single "$ANSWERED"
+		return
+		;;
+	esac
+	now=$(current)
 	def=$(default_pvid)
 	if [ "$now" != "$def" ]; then
 		use "$def" || return 1
@@ -531,6 +608,9 @@ follow() {
 	SAME=0
 	HELD=0
 	SEEN=0
+	ASKED=
+	ASKED_AGO=0
+	ANSWERED=
 	used "$(current)"
 	# What an earlier start stored has proved itself.
 	[ "$(field SFP_PVID_AUTO "$SYSTEM")" = on ] &&
