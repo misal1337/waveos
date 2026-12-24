@@ -20,17 +20,15 @@ import {
   House,
   KeyRound,
   LogOut,
-  type LucideIcon,
   Monitor,
   Moon,
-  RadioTower,
   Settings,
   ShieldCheck,
   Sun,
   Tags,
   WifiOff,
 } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ComponentType, type ReactNode, useEffect, useRef, useState } from "react";
 import { useSignOut } from "../api/auth";
 import { AuthError, OfflineError } from "../api/client";
 import { useChanges, useCrash } from "../api/config";
@@ -45,6 +43,7 @@ import { THEMES, type Theme, useTheme } from "../lib/theme";
 import { confirmable, trialsToConfirm } from "../lib/trial";
 import { INTERNET_PAGES, useInternetCounts } from "../pages/Internet";
 import { conns } from "../pages/internet/conns";
+import { FibreIcon } from "./FibreIcon";
 import { Busy, Reading, Retry, useKept } from "./Read";
 import { WaveLogo } from "./WaveLogo";
 
@@ -57,7 +56,7 @@ interface Entry {
 /** A section of the panel: an icon of the menu, and its pages. */
 interface Section {
   key: Key;
-  icon: LucideIcon;
+  icon: ComponentType<{ className?: string }>;
   pages: Entry[];
   /** At the foot of the menu. */
   foot?: boolean;
@@ -95,7 +94,7 @@ const NAV: Section[] = [
   },
   {
     key: "nav.fibre",
-    icon: RadioTower,
+    icon: FibreIcon,
     pages: [
       { to: "/switch/fibre", key: "nav.fibre" },
       { to: "/operator/services", key: "nav.services" },
