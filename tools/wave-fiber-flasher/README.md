@@ -1,0 +1,29 @@
+# Wave Fiber Flasher
+
+Shows, saves, flashes and starts the two firmware banks of a Ubiquiti Wave Fiber ONU over SSH, from Windows 10 or 11. For the firmware of this repository, the original [ReefOS](https://github.com/micallan17/open-wave-fiber-onu-fw) and the Ubiquiti firmware. GPL-2.0-only, as the rest of the repository.
+
+## Use
+
+1. Enter the ONU's address, SSH username and password, and click **Check**. Ubiquiti's default is `ubnt` / `ubnt`. ReefOS uses `root` with the password you set on its web page; until you set one, it takes no password over SSH.
+2. Each bank shows its firmware and has its own **Back up** and **Boot this bank** buttons.
+3. To flash, choose an image: a ReefOS release's `reefos-v…-update-signed.bin` (not the `dfp34x` one), or a file this app saved.
+
+| Button | What it does |
+|---|---|
+| Back up | Saves that bank's firmware as an image next to the exe |
+| Boot this bank | Checks the firmware in the other bank and restarts the ONU into it |
+| Flash image to Bank | Backs up the whole ONU, writes the image to the bank that isn't running, and starts ReefOS on trial |
+
+ReefOS starts on trial. When it runs, type your ReefOS password in the app and click **Keep ReefOS**: the app logs in over SSH and waits until ReefOS made its bank the one that starts. The first time, set your password on its web page first (`root` / `admin`; use Edge, Firefox has trouble with it). From a ReefOS that already runs, the app does this by itself. It needs the fiber to be online (O5). A sign-in on the web page alone was not enough on a Wave Fiber (v1.12.3). Otherwise the ONU goes back to the other bank after about 5 minutes. The Ubiquiti firmware has no trial: Boot this bank switches to it for good.
+
+## What it writes
+
+Only the bank that is not running, and the boot loader's settings for choosing a bank. The boot loader, laser calibration, identity, settings and running bank are only read.
+
+A full backup holds the ONU's identity. Keep it private, and never write it to another ONU. The app does not restore a full backup, only bank images.
+
+## Build and test
+
+- `Source\build.ps1` needs Zig.
+- `Source\test\run.sh` runs the app against pretend ONUs (`fakeonu.go`), made from a real ONU's backup.
+- `onu-update return` of ReefOS does not recognise the Wave's Ubiquiti banks (v1.12.3), so Boot this bank sets `sw_commit` itself.

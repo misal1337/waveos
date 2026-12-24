@@ -99,7 +99,7 @@ export function AboutPage() {
               <p className="text-base-content/80">{t("about.sourceIntro")}</p>
               <div className="flex flex-col gap-2 pt-1">
                 <a
-                  href="https://github.com/micallan17/open-wave-fiber-onu-fw"
+                  href="https://github.com/misal1337/open-wave-fiber-onu-fw"
                   target="_blank"
                   rel="noreferrer"
                   className="btn btn-outline btn-sm justify-between font-medium"
@@ -111,7 +111,7 @@ export function AboutPage() {
                   <ExternalLink className="size-3.5 opacity-60" />
                 </a>
                 <a
-                  href="https://github.com/micallan17/open-wave-fiber-onu-fw/releases"
+                  href="https://github.com/misal1337/open-wave-fiber-onu-fw/releases"
                   target="_blank"
                   rel="noreferrer"
                   className="btn btn-primary btn-sm justify-between font-medium"
