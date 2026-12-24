@@ -396,7 +396,7 @@ check 'logged "^onu-fw apply" && grep -qx "lan net1 192.168.1.0/24" "$T/fw.conf"
 # A router's servers answer on the management VLAN alone as well: the guard
 # takes the DHCP server's requests on the network's interface, the DHCPv6
 # client's answers on the sessions', and no ping.
-check '[ "$(cat "$T/guard.conf")" = "$(printf "mgmt mgmt*\nsession ppp*\nlan net1 dhcp")" ]'
+check '[ "$(cat "$T/guard.conf")" = "$(printf "mgmt mgmt*\nsession ppp*\nlan net1 dhcp mgmt")" ]'
 # A router of networks is a hop, and forwards.
 check 'logged "l3_ttl_decrement true"'
 check '[ "$(cat "$ONU_ROOT/proc/sys/net/ipv4/ip_forward")" = 1 ]'
@@ -415,7 +415,7 @@ check 'has nets "interface net1: device=eth0 proto=static ipaddr=10.0.0.1/24"'
 check '! part nets | grep -q "8021q"'
 check 'grep -qx "interface eth0" "$U" && grep -qx "start 10.0.0.1" "$U" && grep -qx "end 10.0.0.254" "$U"'
 check 'grep -qx "lan eth0 10.0.0.0/24" "$T/fw.conf"'
-check 'grep -qx "lan eth0 dhcp" "$T/guard.conf" && ! grep -q "net1" "$T/guard.conf"'
+check 'grep -qx "lan eth0 dhcp mgmt" "$T/guard.conf" && ! grep -q "net1" "$T/guard.conf"'
 
 echo "a network without DHCP has no server"
 printf '%s\n' SESSION1_VLAN=410 SESSION1_FAMILY=ipv4 SESSION1_PASS=off LAN1_CONN=pppoe:1 \
@@ -424,7 +424,7 @@ printf '%s\n' SESSION1_VLAN=410 SESSION1_FAMILY=ipv4 SESSION1_PASS=off LAN1_CONN
 "$MODE_SCRIPT" reload 2>/dev/null
 check 'logged "procd stop udhcpd-net1" && [ ! -e "$U" ]'
 check 'has nets "interface net1: device=eth0 proto=static ipaddr=10.0.0.1/24"'
-check 'grep -qx "lan eth0" "$T/guard.conf"'
+check 'grep -qx "lan eth0 mgmt" "$T/guard.conf"'
 
 echo "the network gone"
 printf '%s\n' SESSION1_VLAN=410 SESSION1_FAMILY=ipv4 SESSION1_PASS=off >"$ONU_ROOT/run/onu.conf"
@@ -1616,7 +1616,7 @@ check 'grep -qx "opt dns 198.51.100.53" "$U"'
 check 'grep -qx "lan net1 192.168.1.0/24" "$T/fw.conf" && grep -qx "wan gem256" "$T/fw.conf" &&
 	grep -qx "out wan420" "$T/fw.conf" && ! grep -qF "out ppp*" "$T/fw.conf"'
 # Its address typed in, the connection runs no DHCP client to take answers.
-check '[ "$(cat "$T/guard.conf")" = "$(printf "mgmt mgmt*\nipoe wan420\nlan net1 dhcp")" ]'
+check '[ "$(cat "$T/guard.conf")" = "$(printf "mgmt mgmt*\nipoe wan420\nlan net1 dhcp mgmt")" ]'
 # The operator's side is kept from the host side's networks.
 check 'logged "onu-nl clsact add wan420" && logged "onu-nl filter add wan420 pref 1 dst 169.254.0.0/16 drop"'
 "$MODE_SCRIPT" state >"$T/state" 2>/dev/null

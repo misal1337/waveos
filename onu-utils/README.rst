@@ -879,7 +879,7 @@ by its whole path where procd starts it.
    IFNAME`` for each management interface, or ``mgmt mgmt*`` for every one
    whose name begins so, ``data IFNAME ADDR`` for a bench's address on the
    host link, ``session IFNAME``, ``ipoe IFNAME [dhcp]``, ``link IFNAME
-   [dhcp] [dhcp6]`` and ``lan IFNAME [dhcp]`` for the others, and ``ping
+   [dhcp] [dhcp6]`` and ``lan IFNAME [dhcp] [mgmt]`` for the others, and ``ping
    in`` or ``ping lans`` where a ping of that side is answered
    (``FW_PING_IN`` and ``FW_PING_LANS``, both ``block`` by default; the
    management VLAN is answered always). ``onu-apply`` writes the file,
