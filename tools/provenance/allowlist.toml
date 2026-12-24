@@ -466,3 +466,15 @@ No unit's own: the first is the default that the shipped firmware of the
 Wave Fiber ONU has on every unit, which ponid has to know to pass it over;
 the second is made of a MAC address of the documentation range.
 """
+
+[[allow]]
+gate = "binaries"
+paths = ["docs/screenshots/waveos-*.png"]
+provenance = """
+Screenshots of WaveOS's own panel, taken by the maintainer of the fork on a
+unit of their own, on a real line.
+"""
+reason = """
+The front page shows the panel. The unit's MAC address and the line's own
+numbers are averaged away in the pictures, not only covered.
+"""
