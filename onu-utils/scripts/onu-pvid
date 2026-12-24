@@ -108,8 +108,14 @@ default_pvid() {
 	valid "$m" && echo "$m" || echo 4094
 }
 
+# The PVID in force, or while the stick routes to an untagged network of its
+# own, which has the untagged frames, the store's, in force again after it.
 current() {
-	p=$(field PVID "$STATE")
+	if [ -e "$RUN/onu-pvid-hgu" ]; then
+		p=$(field SFP_PVID "$SYSTEM")
+	else
+		p=$(field PVID "$STATE")
+	fi
 	valid "$p" && echo "$p" || default_pvid
 }
 
@@ -160,10 +166,12 @@ rules_page() {
 }
 
 # The PVID $1 in force: recorded for omcid, and the rules of the stick's own
-# VLAN when it is one. When PVID is 1 and /run/onu-pvid-hgu is present (an
-# untagged HGU LAN on eth0), trap untagged frames directly to the CPU without
-# pushing a VLAN tag so omcid/switch never drops them when O5 comes up.
+# VLAN when it is one. While /run/onu-pvid-hgu is present (an untagged HGU LAN
+# on eth0) the PVID in force is 1 whatever a person chooses, and the untagged
+# frames are trapped directly to the CPU without pushing a VLAN tag so
+# omcid/switch never drops them when O5 comes up.
 use() {
+	[ ! -e "$RUN/onu-pvid-hgu" ] || set -- 1
 	printf 'PVID=%s\n' "$1" >"$STATE.new" && mv "$STATE.new" "$STATE" || return 1
 	rules_off
 	if [ "$1" = 1 ] && [ -e "$RUN/onu-pvid-hgu" ]; then

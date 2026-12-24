@@ -1304,7 +1304,8 @@ echo "each session an interface of netifd, of the protocol pppoed, in its role"
 setup
 mkdir -p "$ONU_ROOT/sys/class/net/ppp0"
 conf SESSION1_VLAN=410 SESSION1_FAMILY=ipv4 SESSION2_VLAN=410 SESSION2_FAMILY=ipv4 \
-	SESSION2_HOST_VLAN=37 SESSION3_VLAN=410 SESSION3_FAMILY=ipv6 SESSION3_PASS=off
+	SESSION2_HOST_VLAN=37 SESSION3_VLAN=410 SESSION3_FAMILY=ipv6 SESSION3_PASS=off \
+	SESSION3_SERVICE=internet
 echo "user secret" >"$ONU_ROOT/run/onu-pppoe1"
 echo "user2 secret" >"$ONU_ROOT/run/onu-pppoe2"
 echo "user3 secret" >"$ONU_ROOT/run/onu-pppoe3"
@@ -1317,7 +1318,8 @@ net() {
 # second hands on by its own table; the third keeps its prefix.
 check '[ "$(net 1)" = "option device wan410 option proto pppoed option session 1 option family ipv4 option pass 1 option defaultroute 1 " ]'
 check '[ "$(net 2)" = "option device wan410 option proto pppoed option session 2 option family ipv4 option pass 1 option defaultroute 0 " ]'
-check '[ "$(net 3)" = "option device wan410 option proto pppoed option session 3 option family ipv6 option pass 0 option defaultroute 0 " ]'
+check '[ "$(net 3)" = "option device wan410 option proto pppoed option session 3 option family ipv6 option pass 0 option defaultroute 0 option service internet " ]'
+check 'grep -q " service=internet$" "$ONU_ROOT/run/session/3/makings" && ! grep -q service= "$ONU_ROOT/run/session/1/makings"'
 check '[ "$(cat "$ONU_ROOT/run/session/1/role")" = "pass none" ] && [ "$(cat "$ONU_ROOT/run/session/2/role")" = "routed none" ] && [ "$(cat "$ONU_ROOT/run/session/3/role")" = "none none" ]'
 # Both sessions that hand their addresses on have, and every event of
 # their coming up is told.

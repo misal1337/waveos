@@ -60,7 +60,8 @@ const struct dos_check DOS_FLOODS[DOS_NFLOODS] = {
 	{ "ICMP_FLOOD", 15, "dos_icmpflood_thresh" },
 };
 
-static const char *const SESSION_KEYS[] = { "GEM", "VLAN", "MAC", "FAMILY", "PASS", "HOST_VLAN" };
+static const char *const SESSION_KEYS[] = { "GEM", "VLAN", "MAC", "SERVICE",
+					    "FAMILY", "PASS", "HOST_VLAN" };
 static const char *const IPOE_KEYS[] = { "KIND", "GEM", "VLAN", "MAC", "FAMILY", "ADDRESS",
 					 "GATEWAY", "DNS", "ADDRESS6", "GATEWAY6", "PREFIX6" };
 static const char *const LAN_KEYS[] = { "CONN", "VLAN", "ADDRESS", "DHCP", "POOL_FROM",

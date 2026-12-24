@@ -361,6 +361,25 @@ follow_from 0 6
 check '[ "$(state)" = 500 ]'
 teardown
 
+# While the stick routes to an untagged network of its own, the untagged frames
+# stay that network's: a PVID chosen meanwhile is stored, and in force after.
+follow_setup
+run choose 500
+: >"$ONU_ROOT/run/onu-pvid-hgu"
+run runtime 1
+check '[ "$(state)" = 1 ] && says PVID=500'
+: >"$T/nl"
+run choose 35
+check '[ $rc -eq 0 ] && [ "$(state)" = 1 ] && says PVID=35'
+check 'grep -q "eth0 pref 3 untagged hw trap" "$T/nl" && ! grep -q push "$T/nl"'
+run auto on
+run auto off
+check 'grep -qx SFP_PVID=35 "$ONU_ROOT/run/onu-system"'
+rm "$ONU_ROOT/run/onu-pvid-hgu"
+run apply
+check '[ "$(state)" = 35 ]'
+teardown
+
 # A PVID of 1 that an earlier build kept is a person's.
 setup
 echo SFP_PVID=1 >"$ONU_ROOT/run/onu-system"

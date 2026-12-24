@@ -115,7 +115,8 @@ static void pd_up(int n, const char *ppp, const char *dev)
  * Session $1 as an interface of netifd, "sesN", of the protocol "pppoed"
  * (pppoed/README.rst): netifd runs pppoed on the device $2, with the account of
  * /run/onu-pppoeN, for the family $3, the address handed on ($4, 1 or 0) and
- * the default route through it ($5), keeps it and starts it again when it
+ * the default route through it ($5), asking for the session's service name
+ * when it has one, keeps it and starts it again when it
  * ends, and puts what the session brings in place; pppoed writes it to
  * /run/session/N.
  */
@@ -127,7 +128,10 @@ static void session_net(int n, const char *dev, const char *fam, int pass, int r
 	buf_printf(&b, "config interface 'ses%d'\n\toption device '%s'\n", n, dev);
 	buf_printf(&b, "\toption proto 'pppoed'\n\toption session '%d'\n", n);
 	buf_printf(&b, "\toption family '%s'\n\toption pass '%d'\n", fam, pass);
-	buf_printf(&b, "\toption defaultroute '%d'\n\n", route);
+	buf_printf(&b, "\toption defaultroute '%d'\n", route);
+	if (*setting(n, "SERVICE"))
+		buf_printf(&b, "\toption service '%s'\n", setting(n, "SERVICE"));
+	buf_puts(&b, "\n");
 	snprintf(part, sizeof(part), "ses%d", n);
 	if (run_in(0, &b, "onu-net", "set", part, NULL))
 		log_msg("session %d: netifd was not given it", n);
@@ -428,7 +432,7 @@ static char *account_digest(int n, char *out)
 
 /*
  * What session $1 on the GEM interface $2 is made of, one line: its
- * interface, its family and MAC address, its account (a digest), and what it
+ * interface, its family and MAC address, its service name, its account (a digest), and what it
  * hands down by which link, the default routes among it. sessions_sync()
  * takes a session down and up again when this changes, and leaves the others
  * up: a change of one session leaves the other sessions as they are (ADR
@@ -454,6 +458,8 @@ static void session_makings(int n, const char *gem, struct buf *out)
 	buf_printf(out, "%s %s %s mac=%s %s %s ", gem, dev, family(n), setting(n, "MAC"), role,
 		   role6);
 	buf_printf(out, "lan=%s %s ipoe=%s", down_vlan(n, lan), account_digest(n, account), ipoe);
+	if (*setting(n, "SERVICE"))
+		buf_printf(out, " service=%s", setting(n, "SERVICE"));
 }
 
 /*

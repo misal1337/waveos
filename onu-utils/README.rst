@@ -499,7 +499,8 @@ by its whole path where procd starts it.
    port holds the whole port, and omcid then leaves the OLT's bridge out
    (``omcid -r``). Each session has its families: IPv4,
    IPv6 or both (``pppoed -4`` or ``-6``), as an operator that gives IPv6 on a
-   session of its own asks. The PON port, the GEM interface and the VLAN get
+   session of its own asks, and the service name it asks for
+   (``SESSIONn_SERVICE``, ``pppoed -s``), none for any. The PON port, the GEM interface and the VLAN get
    an MTU of 1508 first, so that a concentrator that agrees gives a session of
    1500-byte packets (RFC 4638). In each VLAN towards the host, the first
    session told to hand its address down (``SESSIONn_PASS=on``) that

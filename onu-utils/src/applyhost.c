@@ -340,10 +340,15 @@ void lan_mgmt_sync(bool active)
 	}
 }
 
+/*
+ * An untagged network of the stick's own has the host's untagged frames,
+ * whatever PVID the store holds, a service's too: onu-pvid keeps that one for
+ * when the network goes.
+ */
 void lan_pvid_sync(bool active)
 {
-	char marker[PATH_MAX], pvid_path[PATH_MAX], mgmt_path[PATH_MAX];
-	char cur_pvid[VAL], mgmt_vlan[VAL], ifn[VAL];
+	char marker[PATH_MAX], pvid_path[PATH_MAX];
+	char cur_pvid[VAL], ifn[VAL];
 	int l[MAX_LANS], c = active ? lans(l) : 0;
 	bool has_untagged = false;
 
@@ -357,11 +362,8 @@ void lan_pvid_sync(bool active)
 	}
 	PATHF(marker, "%s/run/onu-pvid-hgu", g_root);
 	PATHF(pvid_path, "%s/run/onu-pvid", g_root);
-	PATHF(mgmt_path, "%s/run/onu-mgmt", g_root);
 	if (has_untagged) {
-		if (state_field(pvid_path, "PVID", cur_pvid) &&
-		    state_field(mgmt_path, "VLAN", mgmt_vlan) &&
-		    *mgmt_vlan && (!strcmp(cur_pvid, mgmt_vlan) || !strcmp(cur_pvid, "1"))) {
+		if (state_field(pvid_path, "PVID", cur_pvid)) {
 			write_text(marker, "1\n", 2);
 			if (run(0, "onu-pvid", "runtime", "1", NULL))
 				rm_f(marker);

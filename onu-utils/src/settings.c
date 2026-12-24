@@ -21,6 +21,7 @@ enum kind {
 	K_MAC_OPT,
 	K_FAMILY,
 	K_HOST_VLAN,
+	K_SERVICE,
 	K_CONN,
 	K_NAME,
 	K_CIDR,
@@ -63,7 +64,8 @@ static const char *const g_gone[] = {
 };
 
 /*
- * The settings of each session and their defaults: PASS, whether it hands
+ * The settings of each session and their defaults: SERVICE, the service name
+ * its discovery asks for, none for any; PASS, whether it hands
  * its address down to the router or keeps it, and HOST_VLAN, the VLAN of the
  * host link it hands it down in, none for its own VLAN or untagged for none.
  */
@@ -75,6 +77,7 @@ static const struct {
 	[SET_S_GEM] = { "GEM", K_GEM, "auto" },
 	[SET_S_VLAN] = { "VLAN", K_VLAN, "" },
 	[SET_S_MAC] = { "MAC", K_MAC_OPT, "" },
+	[SET_S_SERVICE] = { "SERVICE", K_SERVICE, "" },
 	[SET_S_FAMILY] = { "FAMILY", K_FAMILY, "both" },
 	[SET_S_PASS] = { "PASS", K_ONOFF, "on" },
 	[SET_S_HOST_VLAN] = { "HOST_VLAN", K_HOST_VLAN, "" },
@@ -350,6 +353,23 @@ static bool name(const char *v)
 }
 
 /*
+ * A PPPoE service name (RFC 2516), or none: printable ASCII, up to 63
+ * characters, without a quote or a backslash, which netifd's settings and
+ * its JSON text would have to escape.
+ */
+#define SERVICE_CHARS 63
+
+static bool service_name(const char *v)
+{
+	size_t n = strlen(v);
+
+	for (const unsigned char *p = (const unsigned char *)v; *p; p++)
+		if (*p < ' ' || *p > '~' || strchr("'\"\\", *p))
+			return false;
+	return !n || (n <= SERVICE_CHARS && v[0] != ' ' && v[n - 1] != ' ');
+}
+
+/*
  * pppoe:N, the PPPoE session N, or ipoe:N, the IPoE connection N: whether it
  * is the latter in @ipoe, N from 0 in @n.
  */
@@ -380,6 +400,8 @@ static bool valid(enum kind kind, const char *v)
 		return !*v || number(v, 1, 4094, NULL);
 	case K_HOST_VLAN:
 		return !*v || !strcmp(v, "untagged") || number(v, 1, 4094, NULL);
+	case K_SERVICE:
+		return service_name(v);
 	case K_ONOFF:
 		return !strcmp(v, "on") || !strcmp(v, "off");
 	case K_MAC_OPT:

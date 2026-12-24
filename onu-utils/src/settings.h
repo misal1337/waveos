@@ -10,8 +10,8 @@
  * daemon asks it rather than knowing the rules.
  *
  * A set of settings is KEY=VALUE lines, a later line over an earlier one:
- * SESSIONn_GEM, SESSIONn_VLAN, SESSIONn_MAC, SESSIONn_FAMILY, SESSIONn_PASS
- * and SESSIONn_HOST_VLAN for the sessions 1 to 7; PPPOEn_USER and
+ * SESSIONn_GEM, SESSIONn_VLAN, SESSIONn_MAC, SESSIONn_SERVICE, SESSIONn_FAMILY,
+ * SESSIONn_PASS and SESSIONn_HOST_VLAN for the sessions 1 to 7; PPPOEn_USER and
  * PPPOEn_SECRET, the account of session n, an empty user removing it. The
  * keys of before are read and taken over: PPPOE_USER and PPPOE_SECRET, the
  * single account of before, and WAN_GEM, WAN_VLAN and WAN_MAC, its GEM
@@ -154,6 +154,7 @@ enum settings_skey {
 	SET_S_GEM,
 	SET_S_VLAN,
 	SET_S_MAC,
+	SET_S_SERVICE,
 	SET_S_FAMILY,
 	SET_S_PASS,
 	SET_S_HOST_VLAN,

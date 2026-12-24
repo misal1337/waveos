@@ -98,6 +98,10 @@ static void test_values(void)
 		"SESSION1_PASS=yes",
 		"SESSION1_HOST_VLAN=4095",
 		"SESSION1_HOST_VLAN=none",
+		"SESSION1_SERVICE=it's",
+		"SESSION1_SERVICE=a\"b",
+		"SESSION1_SERVICE= led",
+		"SESSION1_SERVICE=0123456789012345678901234567890123456789012345678901234567890123",
 		"SESSION8_VLAN=410",
 		"SESSION1_FAMILY=ipx",
 		"PPPOE_USER=two words",
@@ -155,6 +159,9 @@ static void test_accounts(void)
 	CHECK(!strstr(g_out, "bench") && !strstr(g_out, "not-a-real-one") &&
 	      !strstr(g_out, "PPPOE"));
 	CHECK(!strstr(g_out, "SESSION1_") && !strstr(g_out, "SESSION3_"));
+	CHECK(judge(&s, "PPPOE2_USER=bench\nPPPOE2_SECRET=not-a-real-one\n"
+			"SESSION2_SERVICE=internet 1\n") == 0 &&
+	      has("SESSION2_SERVICE=internet 1"));
 	/* An empty user removes the account, with its secret. */
 	CHECK(judge(&s, "PPPOE2_USER=bench\nPPPOE2_SECRET=not-a-real-one\nPPPOE2_USER=\n") == 0 &&
 	      !strstr(g_out, "SESSION2_"));
