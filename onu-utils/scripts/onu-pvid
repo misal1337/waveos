@@ -15,6 +15,9 @@
 #   onu-pvid keep         keep the PVID on trial, in the store as well
 #   onu-pvid revert       end the trial now, back to the PVID of before
 #   onu-pvid set PVID     the PVID at once and in the store, with no trial
+#   onu-pvid auto on|off  the PVID found by the stick itself, or by a person
+#   onu-pvid follow       the stick's own search, a service of procd's: it
+#                         does not end
 #   onu-pvid apply        at boot, after onu-mgmt start: the store's PVID
 #                         (SFP_PVID of /run/onu-system), 1 without one
 #
@@ -32,7 +35,24 @@
 # VLAN's tag on sfp's ingress, which that VLAN's frames lose on its egress;
 # every other untagged frame is the service's. The management of the stick may come untagged, so
 # a PVID that cuts it off goes back by itself unless kept. TRIAL_UNTIL is in
-# seconds of /proc/uptime. ONU_ROOT, when set, is put in front of /run and
+# seconds of /proc/uptime.
+#
+# The PVID is automatic (SFP_PVID_AUTO=on, or no such key while the PVID is
+# the management VLAN's, as on a new stick) until a person keeps one of their
+# own. "follow" then reads the VLANs the OLT set up, which omcid publishes in
+# /run/omcid/gem-vlans, xlate and voice-vlans, and leaves out the voice
+# service's, and television's when there is another. A single VLAN left is the
+# PVID, and follows the OLT when it changes. A line set up without a VLAN has
+# the PVID 1, its untagged frames the OLT's as they are, and the management
+# address answers untagged there too. With two or more only a person
+# knows which is the router's: the stick stays as a new one is, every VLAN
+# passed through with its tag, for a PVID chosen on the panel or a VLAN set on
+# the router. It leaves the PVID alone while a change is on trial, while the
+# stick routes itself, and while the router puts the VLAN's tag on by itself,
+# which the switch's address table shows. What it does is in
+# /run/onu-pvid-auto.
+#
+# ONU_ROOT, when set, is put in front of /run and
 # /proc, for the tests, and TRIAL_LIMIT names another length of the trial.
 
 set -u
@@ -43,6 +63,12 @@ TRIAL=$RUN/onu-trial.d/pvid
 SYSTEM=$RUN/onu-system
 MGMT=$RUN/onu-mgmt
 LIMIT=${TRIAL_LIMIT:-600}
+AUTO=$RUN/onu-pvid-auto
+# The search: seconds between two looks, looks in a row that must agree on the
+# VLANs, and looks after which a VLAN found has proved itself and is stored.
+TICK=5
+STEADY=3
+PROVED=120
 # The priorities of its rules on sfp: the switch's trap (TC_PRIO_PVID of
 # omcid/target/tcprio.h), and in software the tag given to untagged frames
 # and the VID given to a priority tag; on sfp's egress, the tag taken away.
@@ -52,6 +78,8 @@ PVID_TRAP=3
 PVID_PUSH=4
 PVID_PRIO=5
 PVID_POP=3
+# Set in the process that searches.
+FOLLOW=
 
 log() {
 	echo "onu-pvid: $*" >&2
@@ -148,7 +176,8 @@ use() {
 			log "the untagged frames do not reach VLAN $1 of the stick's"
 			return 1
 		}
-	elif [ "$1" != 1 ] && [ -e "$MGMT" ]; then
+	elif [ -e "$MGMT" ] && { [ "$1" != 1 ] || [ -n "$FOLLOW" ] ||
+		[ "$(field SFP_PVID_AUTO "$SYSTEM")" = on ]; }; then
 		rules_page || {
 			rules_off
 			log "the management address does not answer untagged with the PVID $1"
@@ -163,8 +192,26 @@ store() {
 		log "the PVID $1 is kept until the next start only"
 }
 
+# Whether the stick finds the PVID itself: as the store says, and without a
+# word of it, while the PVID is the one a new stick starts with.
+auto_on() {
+	case $(field SFP_PVID_AUTO "$SYSTEM") in
+	on) return 0 ;;
+	off) return 1 ;;
+	esac
+	p=$(field SFP_PVID "$SYSTEM")
+	[ -z "$p" ] || [ "$p" = "$(default_pvid)" ]
+}
+
 status() {
 	echo "PVID=$(current)"
+	if auto_on; then
+		echo "AUTO=on"
+		echo "AUTO_STATE=$(field STATE "$AUTO")"
+		echo "AUTO_VLANS=$(field VLANS "$AUTO")"
+	else
+		echo "AUTO=off"
+	fi
 	if [ -r "$TRIAL" ]; then
 		echo "TRIAL_PVID=$(field PVID "$TRIAL")"
 		echo "TRIAL_PREVIOUS=$(field PREVIOUS "$TRIAL")"
@@ -210,7 +257,9 @@ keep() {
 	[ -r "$TRIAL" ] || return 0
 	pvid=$(field PVID "$TRIAL")
 	rm -f "$TRIAL"
-	store "$pvid"
+	# A person's choice stands: the search ends.
+	printf 'SFP_PVID=%s\nSFP_PVID_AUTO=off\n' "$pvid" | onu-config system ||
+		log "the PVID $pvid is kept until the next start only"
 	log "the PVID $pvid kept"
 }
 
@@ -248,6 +297,173 @@ apply() {
 	use "$pvid"
 }
 
+auto() {
+	case $1 in
+	on | off) ;;
+	*)
+		log "not on or off: $1"
+		return 2
+		;;
+	esac
+	printf 'SFP_PVID_AUTO=%s\n' "$1" | onu-config system || {
+		log "the automatic PVID was not stored"
+		return 1
+	}
+	log "the automatic PVID is $1"
+}
+
+# The host's VLANs that may be the router's, ascending in one line: the VID
+# each VLAN of a GEM port is translated from on the host's side, or itself;
+# without a VLAN on any GEM port, the ones the rules translate. The voice
+# service's is never one, television's only without another. 1, the untagged
+# frames, is the answer when the OLT names none but made a port that passes
+# every frame (a line "0 PORT-ID").
+services() {
+	{
+		sed 's/^/p /' "$RUN/omcid/voice-vlans"
+		sed 's/^/x /' "$RUN/omcid/xlate"
+		sed 's/^/g /' "$RUN/omcid/gem-vlans"
+	} 2>/dev/null | awk -v mgmt="$(field VLAN "$MGMT")" '
+	$1 == "p" { voice[$3] = 1 }
+	$1 == "x" && (!($3 in host) || $2 == $3) { host[$3] = $2 }
+	$1 == "g" && $2 == 0 { all = 1; next }
+	$1 == "g" { gem[$2] = 1; n++ }
+	$1 == "g" && $4 == "tv" { tv[$2] = 1 }
+	END {
+		for (v in host)
+			if (!n || (v in gem))
+				out[host[v]] = v
+		for (v in gem)
+			if (!(v in host))
+				out[v] = v
+		for (v = 2; v < 4095; v++) {
+			if (!(v in out) || v == mgmt || (out[v] in voice))
+				continue
+			if (out[v] in tv)
+				shows = shows (shows == "" ? "" : " ") v
+			else
+				line = line (line == "" ? "" : " ") v
+		}
+		if (line == "")
+			line = shows
+		print line == "" && all ? 1 : line
+	}'
+}
+
+# Whether the router tags VLAN $1 itself: an address learned on eth0 in it,
+# though the untagged frames never went into it since this search started.
+router_tags() {
+	case " $USED " in *" $1 "*) return 1 ;; esac
+	onu-nl fdb eth0 2>/dev/null | awk -v vid="$1" '
+		$1 == vid && $3 == "learned" { found = 1 }
+		END { exit !found }'
+}
+
+# Whether the PVID is the search's to change: automatic, no change on trial,
+# and the stick a bridge, with no VLAN of the OLT's kept for itself.
+may() {
+	auto_on && [ ! -e "$TRIAL" ] && [ ! -e "$RUN/onu-pvid-hgu" ] &&
+		[ ! -s "$RUN/onu-held-vlans" ] &&
+		[ "$(cat "$RUN/omcid.mode" 2>/dev/null)" != router ]
+}
+
+say() {
+	text="STATE=$1
+VLANS=$list"
+	[ "$text" = "$SAID" ] && return 0
+	printf '%s\n' "$text" >"$AUTO.new" && mv "$AUTO.new" "$AUTO" && SAID=$text
+}
+
+used() {
+	case " $USED " in *" $1 "*) ;; *) USED="$USED $1" ;; esac
+}
+
+# The PVID $1 in the store, as one the stick found.
+keep_found() {
+	[ "$(field SFP_PVID "$SYSTEM")" = "$1" ] &&
+		[ "$(field SFP_PVID_AUTO "$SYSTEM")" = on ] && return 0
+	printf 'SFP_PVID=%s\nSFP_PVID_AUTO=on\n' "$1" | onu-config system ||
+		log "the PVID $1 is kept until the next start only"
+}
+
+# The only VLAN, $1: the PVID at once, and in the store once it has proved
+# itself, so that one the OLT set up ahead of the others does not stay.
+single() {
+	if [ "$(current)" != "$1" ]; then
+		if [ "$1" != 1 ] && router_tags "$1"; then
+			say tagged
+			return 0
+		fi
+		HELD=0
+		use "$1" || return 1
+		log "the operator's VLAN $1 is the PVID now, found by the stick"
+	fi
+	used "$1"
+	[ "$1" = 1 ] && say untagged || say set
+	HELD=$((HELD + 1))
+	[ "$HELD" -lt "$PROVED" ] || keep_found "$1"
+}
+
+# Several VLANs: a PVID that proved itself while it was the only one stays
+# while it is among them; else the stick is as a new one, for a person to set.
+several() {
+	now=$(current)
+	case " $list " in
+	*" $now "*)
+		if [ "$HELD" -ge "$PROVED" ]; then
+			say set
+			return 0
+		fi
+		;;
+	esac
+	def=$(default_pvid)
+	if [ "$now" != "$def" ]; then
+		use "$def" || return 1
+		log "the operator has the VLANs $list: a person chooses the router's"
+	fi
+	keep_found "$def"
+	say several
+}
+
+# One look: the VLANs of the OLT, once enough looks in a row agree on them.
+look() {
+	list=$(services)
+	if ! may; then
+		LAST=
+		auto_on && say paused
+		return 0
+	fi
+	if [ "$list" != "$LAST" ]; then
+		LAST=$list
+		SAME=0
+	fi
+	SAME=$((SAME + 1))
+	[ "$SAME" -ge "$STEADY" ] || return 0
+	case $list in
+	# No service: the fibre is out, or the OLT is still at it.
+	"") say none ;;
+	*" "*) several ;;
+	*) single "$list" ;;
+	esac
+}
+
+follow() {
+	FOLLOW=1
+	USED=
+	SAID=
+	LAST=
+	SAME=0
+	HELD=0
+	used "$(current)"
+	# What an earlier start stored has proved itself.
+	[ "$(field SFP_PVID_AUTO "$SYSTEM")" = on ] &&
+		[ "$(field SFP_PVID "$SYSTEM")" = "$(current)" ] && HELD=$PROVED
+	while :; do
+		look
+		sleep "$TICK"
+	done
+}
+
 case ${1:-} in
 status) status ;;
 try) try "${2:-}" ;;
@@ -255,10 +471,12 @@ keep) keep ;;
 revert) revert ;;
 expire) expire "${2:-}" ;;
 set) set_now "${2:-}" ;;
+auto) auto "${2:-}" ;;
+follow) follow ;;
 runtime) runtime "${2:-}" ;;
 apply) apply ;;
 *)
-	echo "usage: onu-pvid status|try PVID|keep|revert|set PVID|runtime PVID|apply" >&2
+	echo "usage: onu-pvid status|try PVID|keep|revert|set PVID|runtime PVID|auto on|off|follow|apply" >&2
 	exit 2
 	;;
 esac

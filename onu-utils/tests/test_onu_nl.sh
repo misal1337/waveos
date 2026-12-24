@@ -273,5 +273,19 @@ for line in "link" "link set" "link set $D1" "link set $D1 up down" "link set $D
 	check '[ $rc -eq 2 ] && echo "$err" | grep -q "^usage: onu-nl "'
 done
 
+# The addresses the driver holds.
+bridge fdb add 00:00:5e:00:53:42 dev $D1 self permanent
+run fdb $D1
+check '[ $rc -eq 0 ] && echo "$out" | grep -qx "0 00:00:5e:00:53:42 static"'
+run fdb $D0
+check '[ $rc -eq 0 ] && ! echo "$out" | grep -q "00:00:5e:00:53:42"'
+run fdb nosuch0
+check '[ $rc -eq 1 ] && echo "$err" | grep -q "no interface nosuch0"'
+for line in "fdb" "fdb $D0 $D1"; do
+	# $line is split into words on purpose.
+	run $line
+	check '[ $rc -eq 2 ] && echo "$err" | grep -q "^usage: onu-nl "'
+done
+
 echo "test_onu_nl: $checks checks, $failures failed"
 [ "$failures" -eq 0 ]

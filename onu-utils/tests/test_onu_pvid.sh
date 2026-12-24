@@ -75,7 +75,7 @@ check 'logged "onu-nl filter add eth0 pref 3 untagged hw trap"'
 check '[ "$(grep -n "sw push" "$LOG" | cut -d: -f1)" -lt "$(grep -n "hw trap" "$LOG" | cut -d: -f1)" ]'
 check '[ "$(grep -n "del eth0 pref 3" "$LOG" | cut -d: -f1)" -lt "$(grep -n "del eth0 pref 4" "$LOG" | cut -d: -f1)" ]'
 run status
-check '[ "$out" = PVID=4094 ]'
+check '[ "$out" = "$(printf "PVID=4094\nAUTO=on\nAUTO_STATE=\nAUTO_VLANS=")" ]'
 echo SFP_PVID=x >"$ONU_ROOT/run/onu-system"
 run apply
 check '[ "$(state)" = 4094 ]'
@@ -122,7 +122,7 @@ check '[ $rc -eq 0 ] && [ ! -e "$ONU_ROOT/run/onu-trial.d/pvid" ] && grep -qx SF
 run try 1
 run revert
 check '[ $rc -eq 0 ] && [ "$(state)" = 4094 ] && [ ! -e "$ONU_ROOT/run/onu-trial.d/pvid" ]'
-check '[ "$(grep -c SFP_PVID "$T/stored")" -eq 1 ]'
+check '[ "$(grep -c SFP_PVID= "$T/stored")" -eq 1 ]'
 # Not kept in time: the keeper of the deadlines takes it back.
 ln -s "$PVID" "$T/bin/onu-pvid"
 run try 35
@@ -141,6 +141,206 @@ run apply
 touch "$T/nl.fail"
 run try 4094
 check '[ $rc -ne 0 ] && [ "$(state)" = 1 ] && [ ! -e "$ONU_ROOT/run/onu-trial.d/pvid" ]'
+teardown
+
+# The search, at a clock of the test's: each sleep is a step, after which
+# $T/world says what the operator, the router and a person did.
+follow_setup() {
+	setup
+	mkdir -p "$ONU_ROOT/run/omcid"
+	echo bridge >"$ONU_ROOT/run/omcid.mode"
+	echo 0 >"$T/step"
+	: >"$T/world"
+	: >"$T/fdb"
+	: >"$T/history"
+	# The store: the system's keys, the last value of each.
+	cat >"$T/bin/onu-config" <<-EOS
+		#!/bin/sh
+		[ "\$1" = system ] || exit 1
+		cat >>"$T/stored"
+		awk -F= '{ v[\$1] = \$0 } END { for (k in v) print v[k] }' "$T/stored" >"$ONU_ROOT/run/onu-system"
+	EOS
+	cat >"$T/bin/onu-nl" <<-EOS
+		#!/bin/sh
+		echo "\$*" >>"$T/nl"
+		[ "\$1" = fdb ] && cat "$T/fdb"
+		exit 0
+	EOS
+	cat >"$T/bin/sleep" <<-EOS
+		#!/bin/sh
+		step=\$((\$(cat "$T/step") + 1))
+		echo \$step >"$T/step"
+		pvid=\$(sed -n 's/^PVID=//p' "$ONU_ROOT/run/onu-pvid")
+		[ "\$pvid" = "\$(tail -n 1 "$T/history")" ] || echo "\$pvid" >>"$T/history"
+		. "$T/world"
+		[ \$step -lt "\$(cat "$T/end")" ] || kill \$PPID
+	EOS
+	chmod +x "$T/bin"/*
+}
+
+# Run the search anew, from step $1 to step $2 of the world.
+follow_from() {
+	echo "$1" >"$T/step"
+	: >"$T/history"
+	follow "$2"
+}
+
+# Run the search up to step $1.
+follow() {
+	echo "$1" >"$T/end"
+	"$PVID" follow >/dev/null 2>&1
+}
+
+says() {
+	"$PVID" status 2>/dev/null | grep -qx -- "$1"
+}
+
+history() {
+	tr '\n' ' ' <"$T/history"
+}
+
+echo "the search: the operator's only VLAN is the PVID, and follows the operator"
+follow_setup
+run apply
+echo "500 1022" >"$ONU_ROOT/run/omcid/gem-vlans"
+follow 5
+check '[ "$(state)" = 500 ] && [ ! -e "$T/stored" ]'
+check 'says AUTO=on && says AUTO_STATE=set && says AUTO_VLANS=500'
+# Once it has held for a while it is in the store, written once.
+follow_from 0 126
+check 'grep -qx SFP_PVID=500 "$T/stored" && grep -qx SFP_PVID_AUTO=on "$T/stored" && [ "$(grep -c SFP_PVID= "$T/stored")" -eq 1 ]'
+# The operator moves the service; for a while there is none, which changes nothing.
+cat >"$T/world" <<'EOS'
+case $step in
+3) : >"$ONU_ROOT/run/omcid/gem-vlans" ;;
+10) echo "812 1022" >"$ONU_ROOT/run/omcid/gem-vlans" ;;
+esac
+EOS
+follow_from 0 16
+check '[ "$(history)" = "500 812 " ]'
+teardown
+
+# How operators set up their lines: name, the VLANs of the GEM ports (tv for a
+# multicast one), the voice service's, the translations of the host's side,
+# and what the PVID becomes; pass stays as on a new stick, for a person to set.
+echo "the search: how operators set up their lines"
+while IFS='|' read -r name gem voice xlate want; do
+	[ -n "$name" ] || continue
+	follow_setup
+	run apply
+	for v in $gem; do
+		case $v in
+		*tv) echo "${v%tv} 1000 tv" ;;
+		*) echo "$v $((1000 + v % 1000))" ;;
+		esac
+	done >"$ONU_ROOT/run/omcid/gem-vlans"
+	for v in $voice; do echo "$v $v"; done >"$ONU_ROOT/run/omcid/voice-vlans"
+	for v in $xlate; do echo "${v%-*} ${v#*-}"; done >"$ONU_ROOT/run/omcid/xlate"
+	follow 5
+	if [ "$want" = pass ]; then
+		check ': "$name"; [ "$(state)" = 4094 ] && [ "$(history)" = "4094 " ]'
+	else
+		check ': "$name"; [ "$(state)" = "$want" ]'
+	fi
+	teardown
+done <<'EOS'
+Airtel, internet and voice|100 660|660||100
+Airtel, voice not told apart|100 660|||pass
+Airtel, voice alone|660|660||pass
+Jio, internet and voice|406 1015|406||1015
+Jio, voice not told apart|406 1015|||pass
+Microscan, internet alone|744|||744
+Deutsche Telekom, internet alone|7|||7
+KPN, internet, television and voice|4tv 6 7|7||6
+Movistar, internet, television and voice|2tv 3 6|3||6
+Orange, internet and television|832 838 840tv|||pass
+TIM, internet alone|835|||835
+Openreach, internet alone|101|||101
+one VLAN for everything, television in it|50tv|||50
+one VLAN for everything, voice told as its own|50|50||pass
+two internet services|10 20|||pass
+BSNL, one area|1203|||1203
+BSNL, another area|87|||87
+MTNL, any VLAN|2901|||2901
+Excitel, any VLAN|1540|||1540
+Tata Play Fiber, any VLAN, and voice|733 1800|1800||733
+no VLAN, untagged|0|||1
+no VLAN, television besides|0 0tv|||1
+no VLAN, voice in one|0 660|660|660-660|1
+every VLAN passed, internet by a rule|0||35-1500|35
+management's VLAN besides|200 4094|||200
+translated from the host's 35|500||35-500|35
+translated, with voice|500 600|600|35-500 600-600|35
+on untagged frames, no VLAN on the GEM ports|||600-600|600
+nothing set up yet||||pass
+EOS
+
+echo "the search: with the untagged frames the operator's, the management address still answers"
+follow_setup
+run apply
+echo "0 1000" >"$ONU_ROOT/run/omcid/gem-vlans"
+follow 5
+check '[ "$(state)" = 1 ] && says AUTO_STATE=untagged && says AUTO_VLANS=1'
+check 'grep -qx "filter add eth0 pref 3 dst 198.51.100.2 hw trap" "$T/nl"'
+check 'grep -qx "filter add eth0 pref 5 arp 198.51.100.2 sw push 4094" "$T/nl"'
+teardown
+
+echo "the search: a second VLAN soon after the first, and long after"
+follow_setup
+run apply
+echo "660 1" >"$ONU_ROOT/run/omcid/gem-vlans"
+echo '[ $step = 8 ] && echo "100 2" >>"$ONU_ROOT/run/omcid/gem-vlans"' >"$T/world"
+follow 14
+check '[ "$(history)" = "4094 660 4094 " ] && says AUTO_STATE=several && says "AUTO_VLANS=100 660"'
+teardown
+follow_setup
+run apply
+printf 'SFP_PVID=100\nSFP_PVID_AUTO=on\n' >"$ONU_ROOT/run/onu-system"
+run apply
+printf '100 1\n300 2\n' >"$ONU_ROOT/run/omcid/gem-vlans"
+follow 6
+check '[ "$(history)" = "100 " ] && says AUTO_STATE=set'
+# It goes, and two others are left.
+printf '300 1\n400 2\n' >"$ONU_ROOT/run/omcid/gem-vlans"
+follow_from 0 6
+check '[ "$(state)" = 4094 ] && grep -qx SFP_PVID=4094 "$ONU_ROOT/run/onu-system" && says AUTO=on'
+teardown
+
+echo "the search leaves alone a router that tags, a person's PVID, a trial and a routing stick"
+follow_setup
+run apply
+echo "500 1022" >"$ONU_ROOT/run/omcid/gem-vlans"
+echo "500 00:00:5e:00:53:01 learned" >"$T/fdb"
+follow 6
+check '[ "$(state)" = 4094 ] && says AUTO_STATE=tagged'
+# The router stops: its address ages out.
+: >"$T/fdb"
+follow_from 0 6
+check '[ "$(state)" = 500 ]'
+run try 35
+follow_from 0 6
+check '[ "$(state)" = 35 ] && says AUTO_STATE=paused'
+run keep
+check 'says AUTO=off'
+follow_from 0 6
+check '[ "$(state)" = 35 ]'
+run auto x
+check '[ $rc -eq 2 ]'
+run auto on
+check '[ $rc -eq 0 ]'
+echo router >"$ONU_ROOT/run/omcid.mode"
+follow_from 0 6
+check '[ "$(state)" = 35 ]'
+echo bridge >"$ONU_ROOT/run/omcid.mode"
+follow_from 0 6
+check '[ "$(state)" = 500 ]'
+teardown
+
+# A PVID of 1 that an earlier build kept is a person's.
+setup
+echo SFP_PVID=1 >"$ONU_ROOT/run/onu-system"
+run status
+check 'echo "$out" | grep -qx AUTO=off'
 teardown
 
 echo "test_onu_pvid: $checks checks, $failures failed"

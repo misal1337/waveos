@@ -53,6 +53,8 @@ const struct act_method act_methods[] = {
 	{ .name = "pvid_try", .program = LIB "onu-pvid", .fixed = { "try" },
 	  .params = { { "pvid", DIGITS, 4 } } },
 	{ .name = "pvid_keep", .program = LIB "onu-pvid", .fixed = { "keep" } },
+	{ .name = "pvid_auto", .program = LIB "onu-pvid", .fixed = { "auto" },
+	  .params = { { "on", LOWER, 3 } } },
 	{ .name = "pvid_revert", .program = LIB "onu-pvid", .fixed = { "revert" } },
 	{ .name = "crash_clear", .program = LIB "onu-crash", .fixed = { "clear" } },
 	{ .name = "mgmt_status", .program = LIB "onu-mgmt", .fixed = { "status" } },

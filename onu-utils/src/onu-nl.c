@@ -17,6 +17,7 @@
  *   onu-nl link add vlan DEV NAME VID
  *   onu-nl link del DEV
  *   onu-nl addr-wait DEV ADDRESS/LEN [SECONDS]
+ *   onu-nl fdb DEV
  *
  * "clsact add" leaves a clsact qdisc that is there already. A filter is on
  * the ingress of DEV, or with "egress" on its egress; "vlan" takes the frames
@@ -37,7 +38,9 @@
  * "addr-wait" returns when DEV has the IPv4
  * address with that prefix length, at once if it has it, else as the
  * kernel says it got it, or fails after SECONDS (10 without): it listens
- * for the kernel's message and does not look in a loop. When the kernel
+ * for the kernel's message and does not look in a loop. "fdb" prints the
+ * addresses the switch forwards to DEV, its driver's own entries, as "VID
+ * ADDRESS learned" or "... static", VID 0 for none. When the kernel
  * refuses, its own message follows the error.
  *
  * Exit status: 0 done, 1 refused or failed, 2 a wrong command line.
@@ -45,6 +48,7 @@
 
 #include <arpa/inet.h>
 #include <errno.h>
+#include <net/ethernet.h>
 #include <net/if.h>
 #include <poll.h>
 #include <stdbool.h>
@@ -57,6 +61,7 @@
 #include <libmnl/libmnl.h>
 #include <linux/devlink.h>
 #include <linux/genetlink.h>
+#include <linux/neighbour.h>
 #include <linux/rtnetlink.h>
 
 #include "dlparam.h"
@@ -210,7 +215,8 @@ static int help(void)
 		"       onu-nl link set DEV [up|down] [mtu N] [address MAC]\n"
 		"       onu-nl link add vlan DEV NAME VID\n"
 		"       onu-nl link del DEV\n"
-		"       onu-nl addr-wait DEV ADDRESS/LEN [SECONDS]\n");
+		"       onu-nl addr-wait DEV ADDRESS/LEN [SECONDS]\n"
+		"       onu-nl fdb DEV\n");
 	return 2;
 }
 
@@ -707,6 +713,60 @@ static int addr_wait(int argc, char **argv)
 	return w.found ? 0 : 1;
 }
 
+/* An entry of the address table, printed when it is one of the switch's for the device @data. */
+static int fdb_cb(const struct nlmsghdr *nlh, void *data)
+{
+	const struct ndmsg *ndm = mnl_nlmsg_get_payload(nlh);
+	const int *ifindex = data;
+	const struct nlattr *attr;
+	const uint8_t *mac = NULL;
+	unsigned int vid = 0;
+
+	if (nlh->nlmsg_type != RTM_NEWNEIGH || ndm->ndm_family != AF_BRIDGE ||
+	    ndm->ndm_ifindex != *ifindex || !(ndm->ndm_flags & NTF_SELF))
+		return MNL_CB_OK;
+	mnl_attr_for_each(attr, nlh, sizeof(*ndm)) {
+		if (mnl_attr_get_type(attr) == NDA_LLADDR &&
+		    mnl_attr_get_payload_len(attr) == ETH_ALEN)
+			mac = mnl_attr_get_payload(attr);
+		else if (mnl_attr_get_type(attr) == NDA_VLAN &&
+			 mnl_attr_get_payload_len(attr) == sizeof(uint16_t))
+			vid = mnl_attr_get_u16(attr);
+	}
+	if (mac)
+		printf("%u %02x:%02x:%02x:%02x:%02x:%02x %s\n", vid, mac[0], mac[1],
+		       mac[2], mac[3], mac[4], mac[5],
+		       ndm->ndm_state & (NUD_NOARP | NUD_PERMANENT) ? "static" : "learned");
+	return MNL_CB_OK;
+}
+
+static int fdb_cmd(int argc, char **argv)
+{
+	char buf[MNL_SOCKET_BUFFER_SIZE];
+	struct nlmsghdr *nlh;
+	struct mnl_socket *nl;
+	struct ndmsg *ndm;
+	int ifindex, err;
+
+	if (argc != 1)
+		return help();
+	ifindex = ifindex_of(argv[0]);
+	if (!ifindex)
+		return 1;
+	nl = open_bus(NETLINK_ROUTE);
+	if (!nl)
+		return 1;
+	nlh = mnl_nlmsg_put_header(buf);
+	nlh->nlmsg_type = RTM_GETNEIGH;
+	nlh->nlmsg_flags = NLM_F_REQUEST | NLM_F_DUMP;
+	nlh->nlmsg_seq = ++g_seq;
+	ndm = mnl_nlmsg_put_extra_header(nlh, sizeof(*ndm));
+	ndm->ndm_family = AF_BRIDGE;
+	err = talk(nl, nlh, fdb_cb, &ifindex, 0, "addresses not listed");
+	mnl_socket_close(nl);
+	return err ? 1 : 0;
+}
+
 int main(int argc, char **argv)
 {
 	if (argc < 3)
@@ -721,5 +781,7 @@ int main(int argc, char **argv)
 		return param(argc - 2, argv + 2);
 	if (!strcmp(argv[1], "link"))
 		return link_cmd(argc - 2, argv + 2);
+	if (!strcmp(argv[1], "fdb"))
+		return fdb_cmd(argc - 2, argv + 2);
 	return help();
 }

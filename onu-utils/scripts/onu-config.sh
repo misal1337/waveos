@@ -24,7 +24,8 @@
 #   onu-config auth HASH a hash of root's password made elsewhere, the same way
 #   onu-config system    the stick's own settings of the KEY=VALUE lines of the
 #                        standard input (HOSTNAME, MGMT_VLAN, MGMT_ADDRESS,
-#                        MGMT_GATEWAY, SFP_LANE, SFP_PVID, NTP_SERVER,
+#                        MGMT_GATEWAY, SFP_LANE, SFP_PVID,
+#                        SFP_PVID_AUTO, OMCI_FAKE_OK, NTP_SERVER,
 #                        LOG_SERVER,
 #                        PRODUCT_NAME) into
 #                        the store and into /run/onu-system; an empty value
@@ -457,6 +458,10 @@ system() {
 		# The PVID of the SFP port, 1 to 4094 (ADR 0023, onu-pvid).
 		if (k == "SFP_PVID" && (v !~ /^([1-9][0-9]*)?$/ || v + 0 > 4094))
 			exit 1
+		# Whether the stick finds that PVID itself, and whether omcid
+		# answers a command it refuses as done.
+		if ((k == "SFP_PVID_AUTO" || k == "OMCI_FAKE_OK") && v !~ /^(on|off)?$/)
+			exit 1
 		if (k == "SFP_LANE" && v !~ /^(auto|2500basex|1000basex-an|1000basex|2500basex-an)?$/)
 			exit 1
 		# A time server: an address, which cannot read as an option of timed.
@@ -472,7 +477,7 @@ system() {
 		if (k == "PRODUCT_NAME" &&
 		    (length(v) > 20 || v !~ /^([A-Za-z0-9]([A-Za-z0-9 .-]*[A-Za-z0-9])?)?$/))
 			exit 1
-		if (k !~ /^(HOSTNAME|MGMT_VLAN|MGMT_ADDRESS|MGMT_GATEWAY|SFP_LANE|SFP_PVID|NTP_SERVER|LOG_SERVER|PRODUCT_NAME)$/)
+		if (k !~ /^(HOSTNAME|MGMT_VLAN|MGMT_ADDRESS|MGMT_GATEWAY|SFP_LANE|SFP_PVID|SFP_PVID_AUTO|OMCI_FAKE_OK|NTP_SERVER|LOG_SERVER|PRODUCT_NAME)$/)
 			exit 1
 		print "SYS_" k "=" v
 	}') || return 1
