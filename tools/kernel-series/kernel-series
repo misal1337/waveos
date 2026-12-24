@@ -17,6 +17,9 @@
 # imported the kernel ("linux: import Linux ..."). A later release that a
 # subtree merge brings in is the release's, not the series'. The series'
 # commits are the ones below REV that are not merges, after that import.
+# KERNEL_SERIES_RELEASE names the release's tree instead, for a kernel that was
+# brought up to it by a commit of another kind; its file contents may be absent
+# (git fetch --filter=blob:none).
 #
 #   list    The files of linux/ that the series modifies or deletes, one path
 #           a line, relative to linux/. Files it adds are the series' own and
@@ -79,7 +82,10 @@ git rev-parse --verify --quiet "$rev^{commit}" >/dev/null || die "$rev is not a 
 import=$(git log --reverse --format='%H %s' "$rev" | awk '/^[0-9a-f]+ linux: import Linux / { print $1; exit }')
 squash=$(git log -1 --format=%H --all-match --grep='^git-subtree-dir: linux/*$' \
 	--grep="^Squashed 'linux/' " "$rev")
-if [ -n "$squash" ]; then
+if [ -n "${KERNEL_SERIES_RELEASE:-}" ]; then
+	release=$(git rev-parse --verify --quiet "$KERNEL_SERIES_RELEASE^{tree}") ||
+		die "$KERNEL_SERIES_RELEASE is no release's tree"
+elif [ -n "$squash" ]; then
 	release=$squash
 elif [ -n "$import" ]; then
 	release=$import:linux
