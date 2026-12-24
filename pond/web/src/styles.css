@@ -273,17 +273,17 @@ input::-ms-reveal {
 
 /*
  * Every size in the panel is in rem, and a rem is a share of the window's
- * width: 14 px at 2048. So the panel has the same proportions on every
- * screen, whatever its pixels or its scaling; below 1755 the text would be
+ * width: 16.8 px at 2048. So the panel has the same proportions on every
+ * screen, whatever its pixels or its scaling; below 1707 the text would be
  * too small to read, and the panel rearranges instead.
  */
 html {
-  font-size: max(12px, 0.6836vw);
+  font-size: max(14px, 0.8203vw);
 }
 
 @media (width < 48rem) {
   html {
-    font-size: 15px;
+    font-size: 16px;
   }
 }
 
