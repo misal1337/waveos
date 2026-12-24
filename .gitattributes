@@ -9,6 +9,7 @@
 *.jpg binary
 *.png binary
 *.tar binary
+*.webp binary
 *.xz binary
 *.uImage binary
 *.squashfs binary
