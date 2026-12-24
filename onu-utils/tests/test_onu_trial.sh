@@ -41,6 +41,8 @@ setup() {
 	# 192.0.2.1.
 	printf '#!/bin/sh\nprintf "1: lo\\n    inet 127.0.0.1/8 scope host lo\\n2: mgmt\\n    inet 192.0.2.1/30 scope global mgmt\\n"\n' >"$T/bin/ip"
 	printf '#!/bin/sh\nexit 0\n' >"$T/bin/sync"
+	printf '#!/bin/sh\necho "mount $*" >>"$LOG"\n[ ! -e "%s/mount.fail" ]\n' "$T" >"$T/bin/mount"
+	mkdir -p "$ONU_ROOT/config"
 	chmod +x "$T/bin"/*
 	PATH=$T/bin:$PATH
 	status RUNNING=1 COMMITTED=0
@@ -208,6 +210,28 @@ printf "Nov 17 12:00:00 dropbear[300]: Password auth succeeded for 'root' from 1
 printf "Nov 17 12:00:01 dropbear[301]: Password auth succeeded for 'root' from 127.0.0.1:40123\n" >>"$ONU_ROOT/run/messages"
 trial
 check '[ "$result" = failed ] && logged reboot'
+teardown
+
+echo "why a trial failed is kept for the other bank, and a commit keeps nothing"
+setup
+nobody
+echo PVID=744 >"$ONU_ROOT/run/onu-pvid"
+echo "Nov 17 12:00:00 onu-pvid: rules are missing" >"$ONU_ROOT/run/messages"
+trial
+kept=$ONU_ROOT/config/onu-trial-failed
+check 'head -n 1 "$kept" | grep -q "bank 1, after 2 s: nobody reached the panel"'
+check 'grep -qx PVID=744 "$kept" && grep -q "rules are missing" "$kept"'
+check 'logged "mount -o remount,rw" && logged "mount -o remount,ro" && logged reboot'
+teardown
+setup
+nobody
+: >"$T/mount.fail"
+trial
+check '[ ! -e "$ONU_ROOT/config/onu-trial-failed" ] && logged reboot'
+teardown
+setup
+trial
+check '[ "$result" = committed ] && [ ! -e "$ONU_ROOT/config/onu-trial-failed" ] && ! logged mount'
 teardown
 
 echo "a commit that fails is a failed trial"

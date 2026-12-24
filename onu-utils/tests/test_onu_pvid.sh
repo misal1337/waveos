@@ -155,6 +155,7 @@ follow_setup() {
 	echo 0 >"$T/step"
 	: >"$T/world"
 	: >"$T/fdb"
+	printf '1\n3\n4\n5\n1000\n' >"$T/prefs"
 	: >"$T/history"
 	# The store: the system's keys, the last value of each.
 	cat >"$T/bin/onu-config" <<-EOS
@@ -167,6 +168,7 @@ follow_setup() {
 		#!/bin/sh
 		echo "\$*" >>"$T/nl"
 		[ "\$1" = fdb ] && cat "$T/fdb"
+		[ "\$1 \$2" = "filter prefs" ] && cat "$T/prefs"
 		exit 0
 	EOS
 	cat >"$T/bin/sleep" <<-EOS
@@ -201,6 +203,30 @@ says() {
 history() {
 	tr '\n' ' ' <"$T/history"
 }
+
+echo "rules that went missing are set again, once two looks agree"
+follow_setup
+run set 744
+echo "744 1022" >"$ONU_ROOT/run/omcid/gem-vlans"
+: >"$T/nl"
+follow 6
+check '! grep -q "filter add" "$T/nl"'
+# Gone at one look only: another onu-pvid was setting them.
+echo 'case $step in 2) echo 1 >"${ONU_ROOT%/root}/prefs" ;; 3) printf "3\n4\n5\n" >"${ONU_ROOT%/root}/prefs" ;; esac' >"$T/world"
+follow_from 0 6
+check '! grep -q "filter add" "$T/nl"'
+echo 'case $step in 2) printf "1\n4\n5\n" >"${ONU_ROOT%/root}/prefs" ;; 4) printf "3\n4\n5\n" >"${ONU_ROOT%/root}/prefs" ;; esac' >"$T/world"
+follow_from 0 8
+check '[ "$(grep -c "filter add eth0 pref 3 dst 198.51.100.2 hw trap" "$T/nl")" -eq 1 ]'
+check 'grep -q "filter add eth0 pref 5 arp 198.51.100.2 sw push 4094" "$T/nl"'
+check '[ "$(state)" = 744 ]'
+# As long as they are missing, it goes on.
+: >"$T/nl"
+: >"$T/prefs"
+: >"$T/world"
+follow_from 0 6
+check '[ "$(grep -c "filter add eth0 pref 3 dst" "$T/nl")" -ge 3 ]'
+teardown
 
 echo "the search: the operator's only VLAN is the PVID, and follows the operator"
 follow_setup

@@ -44,6 +44,10 @@
 # restarted by it (docs/handbook/boot-contract.rst, "A trial boot"). A
 # restart that procd does not carry out within 30 s is forced.
 #
+# Before it goes back it writes why to /config/onu-trial-failed, which the
+# other bank's system can read: what was missing, the addresses that spoke to
+# the stick, the rules of the host link and the last of the system log.
+#
 # What it found is in /run/onu-trial, one word: trial, committed or failed.
 # ONU_ROOT, when set, is put in front of /run, for the tests; TRIAL_STEP
 # (5) is the seconds between two looks.
@@ -167,6 +171,36 @@ missing() {
 	somebody_came || { echo "nobody reached the panel or ssh from the host's side"; return; }
 }
 
+# Why the trial failed, kept in the flash for a look from the other bank.
+# /config is read-only but for a write; nothing here keeps the restart back.
+keep_reason() {
+	at=${ONU_ROOT:-}/config
+	mount -o remount,rw "$at" 2>/dev/null || return 0
+	(
+		umask 077
+		{
+			echo "$(sed -n 's/^VERSION=//p' "${ONU_ROOT:-}/etc/os-release" 2>/dev/null) bank $running, after $waited s: $why"
+			echo "== PVID"
+			cat "$RUN/onu-pvid" "$RUN/onu-pvid-next" "$RUN/onu-pvid-auto" 2>/dev/null
+			echo "== address"
+			cat "$RUN/onu-mgmt" 2>/dev/null
+			echo "== rules on eth0"
+			onu-nl filter prefs eth0 2>&1 | head -n 40 | tr '\n' ' '
+			echo
+			echo "== who spoke to the stick"
+			cat "${ONU_ROOT:-}/proc/net/arp" 2>/dev/null | head -n 12
+			echo "== counters"
+			grep eth0 "${ONU_ROOT:-}/proc/net/dev" 2>/dev/null
+			echo "== log"
+			cat "$RUN/messages.0" "$RUN/messages" 2>/dev/null |
+				grep -E 'onu-|omcid|pond|netifd|dropbear' | tail -n 40 | cut -c 1-160
+		} >"$at/onu-trial-failed"
+	) 2>/dev/null
+	sync
+	mount -o remount,ro "$at" 2>/dev/null
+	return 0
+}
+
 status=$(onu-update status 2>/dev/null) || exit 0
 running=$(field RUNNING)
 committed=$(field COMMITTED)
@@ -206,6 +240,7 @@ done
 
 state failed
 log "bank $running is not up after $waited s ($why); restarting into bank $committed"
+keep_reason
 sync
 reboot
 sleep 30

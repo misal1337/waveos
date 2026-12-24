@@ -65,6 +65,11 @@
 # its VLAN, or has set up others, or START looks went by, and "follow" then
 # brings it in force as a change on a running stick.
 #
+# "follow" also looks whether the rules of the PVID in force are there, the
+# three on sfp's ingress, and sets them again when one is missing at two looks
+# in a row: without them the stick passes the service on, and nobody reaches
+# it.
+#
 # ONU_ROOT, when set, is put in front of /run and
 # /proc, for the tests, and TRIAL_LIMIT names another length of the trial.
 
@@ -193,6 +198,11 @@ use() {
 	[ ! -e "$RUN/onu-pvid-hgu" ] || set -- 1
 	printf 'PVID=%s\n' "$1" >"$STATE.new" && mv "$STATE.new" "$STATE" || return 1
 	rules_off
+	rules_for "$1"
+}
+
+# The rules of the PVID $1, after rules_off.
+rules_for() {
 	if [ "$1" = 1 ] && [ -e "$RUN/onu-pvid-hgu" ]; then
 		onu-nl clsact add eth0 &&
 			onu-nl filter add eth0 pref "$PVID_TRAP" untagged hw trap || {
@@ -577,8 +587,41 @@ waits() {
 	return 1
 }
 
+# Whether the rules of the PVID in force are on sfp's ingress. An untagged
+# HGU LAN has the trap alone.
+rules_there() {
+	have=" $(onu-nl filter prefs eth0 2>/dev/null | tr '\n' ' ')"
+	want="$PVID_TRAP $PVID_PUSH $PVID_PRIO"
+	[ ! -e "$RUN/onu-pvid-hgu" ] || want=$PVID_TRAP
+	for p in $want; do
+		case $have in *" $p "*) ;; *) return 1 ;; esac
+	done
+}
+
+# The rules set again when they are missing at two looks in a row, as another
+# onu-pvid may be setting them at one. Only the first of a row of repairs is
+# told, and the end of it.
+mend() {
+	[ -e "$MGMT" ] && [ -e "$STATE" ] || return 0
+	if rules_there; then
+		[ "$GONE" -lt 2 ] || log "the management address answers untagged again"
+		GONE=0
+		return 0
+	fi
+	GONE=$((GONE + 1))
+	[ "$GONE" -ge 2 ] || return 0
+	# After a minute without success, once a minute.
+	[ "$GONE" -le 12 ] || [ $((GONE % 12)) -eq 0 ] || return 0
+	[ "$GONE" -gt 2 ] ||
+		log "rules of the PVID $(field PVID "$STATE") are missing, there are:$have; set again"
+	rules_off
+	rules_for "$(field PVID "$STATE")" 2>/dev/null
+	return 0
+}
+
 # One look: the VLANs of the OLT, once enough looks in a row agree on them.
 look() {
+	mend
 	waits && return 0
 	list=$(services)
 	if ! may; then
@@ -601,6 +644,7 @@ look() {
 }
 
 follow() {
+	GONE=0
 	WAITED=0
 	USED=
 	SAID=
