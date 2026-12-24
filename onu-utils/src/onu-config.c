@@ -925,7 +925,7 @@ static int identity_current_cmd(void)
 	for (int i = 0; i < 2; i++)
 		printf("%s=%d\n", said[i], set[i]);
 	root_path(IDENTITY_WAITS_PATH, 0, path, sizeof(path));
-	printf("restart_needed=%d\n", access(path, F_OK) == 0);
+	printf("apply_needed=%d\n", access(path, F_OK) == 0);
 	root_path(IDENTITY_SOURCE_PATH, 0, path, sizeof(path));
 	f = fopen(path, "r");
 	if (f) {
