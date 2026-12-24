@@ -27,7 +27,7 @@ setup() {
 	mkdir -p "$ONU_ROOT/run" "$ONU_ROOT/proc/net/vlan" "$T/bin"
 	: >"$LOG"
 	echo "500.25 400.00" >"$ONU_ROOT/proc/uptime"
-	printf 'VLAN Dev name\t | VLAN ID\nName-Type: VLAN_NAME_TYPE_RAW_PLUS_VID_NO_PAD\nmgmt           | 4094  | sfp\n' \
+	printf 'VLAN Dev name\t | VLAN ID\nName-Type: VLAN_NAME_TYPE_RAW_PLUS_VID_NO_PAD\nmgmt           | 4094  | eth0\n' \
 		>"$ONU_ROOT/proc/net/vlan/config"
 	printf 'VLAN=4094\nADDRESS=198.51.100.2/30\nIFACE=mgmt\nNAME=mgmt\nPREF=1\nDATA_ADDRESS=\n' \
 		>"$ONU_ROOT/run/onu-mgmt"
@@ -97,20 +97,20 @@ check 'grep -qx DATA_ADDRESS=192.0.2.2/30 "$ONU_ROOT/run/onu-mgmt"'
 check 'in_part "device mgmt 4094"'
 check 'in_part "interface mgmt mgmt 198.51.100.2/30"'
 # The address on the SFP port is netifd's too, as the interface "data".
-check 'in_part "interface data sfp 192.0.2.2/30"'
+check 'in_part "interface data eth0 192.0.2.2/30"'
 check '[ "$(part | wc -l)" -eq 3 ]'
 # The sessions keep their packets off the pair's networks.
 check 'logged "onu-apply guard"'
 # The switch keeps the VLAN from the PON, at the first priority: this script
 # is the only writer of it, the boot script no longer is.
-check 'logged "onu-nl clsact add sfp" && logged "onu-nl clsact add pon"'
-check 'logged "onu-nl filter add sfp pref 1 vlan 4094 hw trap"'
+check 'logged "onu-nl clsact add eth0" && logged "onu-nl clsact add pon"'
+check 'logged "onu-nl filter add eth0 pref 1 vlan 4094 hw trap"'
 check 'logged "onu-nl filter add pon pref 1 vlan 4094 hw drop"'
 # A second start leaves what the first did, and does not stack rules.
 : >"$LOG"
 run start 4094 198.51.100.2/30 192.0.2.2/30
-check 'logged "onu-nl filter del sfp pref 1" && logged "onu-nl filter del pon pref 1"'
-check '[ "$(grep -c "^onu-nl filter add sfp pref 1 " "$LOG")" -eq 1 ]'
+check 'logged "onu-nl filter del eth0 pref 1" && logged "onu-nl filter del pon pref 1"'
+check '[ "$(grep -c "^onu-nl filter add eth0 pref 1 " "$LOG")" -eq 1 ]'
 check 'grep -q "option ipv6 .1." "$T/part"'
 run status
 check 'echo "$out" | grep -qx VLAN=4094'
@@ -185,7 +185,7 @@ check '[ -n "$name" ] && [ "$name" != mgmt ]'
 check 'in_part "device mgmt 4094" && in_part "interface mgmt mgmt 198.51.100.2/30"'
 check 'in_part "device mgmt100 100" && in_part "interface $name mgmt100 192.0.2.6/30"'
 check 'logged "onu-net wait mgmt100 192.0.2.6/30 10"'
-check 'logged "onu-nl filter add sfp pref 2 vlan 100 hw trap"'
+check 'logged "onu-nl filter add eth0 pref 2 vlan 100 hw trap"'
 check 'logged "onu-nl filter add pon pref 2 vlan 100 hw drop"'
 check 'grep -q -- "-p 192.0.2.6:22" "$LOG"'
 # Root's password as well as keys, as the boot's ssh server (ADR 0009).
@@ -200,7 +200,7 @@ run commit
 check '[ $rc -eq 0 ]'
 check '[ "$(grep -c -x "onu-apply guard" "$LOG")" -ge 2 ]'
 check 'grep -qx MGMT_VLAN=100 "$T/stored" && grep -qx MGMT_ADDRESS=192.0.2.6/30 "$T/stored"'
-check 'logged "onu-nl filter del sfp pref 1"'
+check 'logged "onu-nl filter del eth0 pref 1"'
 check '[ "$(part)" = "$(printf "device mgmt100 100\ninterface $name mgmt100 192.0.2.6/30")" ]'
 # The server of the boot ends, and procd starts it again on the new pair;
 # onu-mgmt starts none of its own but the pending pair's.
@@ -290,7 +290,7 @@ setup
 run add 100 192.0.2.6/30
 check '[ $rc -ne 0 ] && [ ! -e "$ONU_ROOT/run/onu-trial.d/mgmt" ]'
 check '[ "$(part)" = "$(printf "device mgmt 4094\ninterface mgmt mgmt 198.51.100.2/30")" ]'
-check 'logged "onu-nl filter del sfp pref 2"'
+check 'logged "onu-nl filter del eth0 pref 2"'
 check '! grep -q "^dropbear " "$LOG"'
 teardown
 
@@ -303,7 +303,7 @@ for bad in "0 192.0.2.6/30" "4095 192.0.2.6/30" "100 192.0.2.6" "100 192.0.2.300
 	check '[ $rc -eq 2 ]'
 done
 check '! grep -q -e "^onu-net " -e "^onu-nl " -e "^dropbear " "$LOG"'
-echo "lan36          | 36  | sfp" >>"$ONU_ROOT/proc/net/vlan/config"
+echo "lan36          | 36  | eth0" >>"$ONU_ROOT/proc/net/vlan/config"
 run add 36 192.0.2.6/30
 check '[ $rc -ne 0 ] && [ ! -e "$ONU_ROOT/run/onu-trial.d/mgmt" ]'
 check '! grep -q "onu-nl filter add" "$LOG" && [ ! -e "$T/part" ]'

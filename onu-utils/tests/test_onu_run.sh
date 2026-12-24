@@ -70,11 +70,11 @@ check '! grep -q "^dropbear .*-[sB]\\b" "$LOG"'
 : >"$LOG"
 run ssh
 check '! grep -q "^dropbearkey" "$LOG"'
-# The default password, printed in this repository: keys only.
+# The default password signs in too, until one is set.
 rm -f "$ONU_ROOT/run/onu-auth"
 : >"$LOG"
 run ssh
-check 'logged "dropbear -F -s -r $ONU_ROOT/run/dropbear/host_key -D $ONU_ROOT/run/dropbear -P $ONU_ROOT/run/dropbear.pid -p 198.51.100.2:22 -p 192.0.2.2:22"'
+check 'logged "dropbear -F -r $ONU_ROOT/run/dropbear/host_key -D $ONU_ROOT/run/dropbear -P $ONU_ROOT/run/dropbear.pid -p 198.51.100.2:22 -p 192.0.2.2:22"'
 # Root's password not known, without a store: keys only.
 echo '!' >"$ONU_ROOT/run/onu-auth"
 : >"$LOG"
@@ -100,7 +100,7 @@ echo "the status daemon on the same addresses, without a key over HTTP"
 setup
 run pond
 check '[ $rc -eq 0 ]'
-check 'logged "pond -u pond -l http://198.51.100.2:80 -l http://192.0.2.2:80 -t $ONU_ROOT/run/pond/token"'
+check 'logged "pond -u pond -l http://198.51.100.2:80 -l http://192.0.2.2:80 -t $ONU_ROOT/run/pond/token -m $ONU_ROOT/run/pond/monitor-token"'
 teardown
 
 echo "with the key, over HTTPS on 443, and on 80 to send browsers there"
@@ -108,7 +108,7 @@ setup
 mkdir -p "$ONU_ROOT/run/pond"
 echo 0123 >"$ONU_ROOT/run/pond/tls.key"
 run pond
-check 'logged "pond -u pond -l https://198.51.100.2:443 -l http://198.51.100.2:80 -l https://192.0.2.2:443 -l http://192.0.2.2:80 -k $ONU_ROOT/run/pond/tls.key -c $ONU_ROOT/run/pond/tls.own -t $ONU_ROOT/run/pond/token"'
+check 'logged "pond -u pond -l https://198.51.100.2:443 -l http://198.51.100.2:80 -l https://192.0.2.2:443 -l http://192.0.2.2:80 -k $ONU_ROOT/run/pond/tls.key -c $ONU_ROOT/run/pond/tls.own -t $ONU_ROOT/run/pond/token -m $ONU_ROOT/run/pond/monitor-token"'
 check '! grep -q "no key for HTTPS" "$ONU_ROOT/run/pond/log"'
 teardown
 
@@ -117,7 +117,7 @@ setup
 mkdir -p "$ONU_ROOT/run/pond"
 run pond
 check '[ ! -e "$ONU_ROOT/run/pond/token" ]'
-check 'logged "pond -u pond -l http://198.51.100.2:80 -l http://192.0.2.2:80 -t $ONU_ROOT/run/pond/token"'
+check 'logged "pond -u pond -l http://198.51.100.2:80 -l http://192.0.2.2:80 -t $ONU_ROOT/run/pond/token -m $ONU_ROOT/run/pond/monitor-token"'
 check '[ -e "$ONU_ROOT/run/pond/log" ] && grep -q "no key for HTTPS" "$ONU_ROOT/run/pond/log"'
 teardown
 
@@ -125,9 +125,9 @@ echo "without an address on the host link, the management address alone"
 setup
 sed -i.bak 's/^DATA_ADDRESS=.*/DATA_ADDRESS=/' "$ONU_ROOT/run/onu-mgmt"
 run ssh
-check 'logged "dropbear -F -s -r $ONU_ROOT/run/dropbear/host_key -D $ONU_ROOT/run/dropbear -P $ONU_ROOT/run/dropbear.pid -p 198.51.100.2:22"'
+check 'logged "dropbear -F -r $ONU_ROOT/run/dropbear/host_key -D $ONU_ROOT/run/dropbear -P $ONU_ROOT/run/dropbear.pid -p 198.51.100.2:22"'
 run pond
-check 'logged "pond -u pond -l http://198.51.100.2:80 -t $ONU_ROOT/run/pond/token"'
+check 'logged "pond -u pond -l http://198.51.100.2:80 -t $ONU_ROOT/run/pond/token -m $ONU_ROOT/run/pond/monitor-token"'
 teardown
 
 echo "the pair in use after a change"

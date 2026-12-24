@@ -197,9 +197,8 @@ ssh)
 		}
 	fi
 	# Without a store that could be read, root's password is not known
-	# (onu-config load), and until one is set it is the default, which is
-	# printed in this repository: keys only then. onu-config ends this
-	# server when a password is set, and procd starts it again with them.
+	# (onu-config load): keys only then. onu-config ends this server when a
+	# password is set, and procd starts it again with them.
 	# So it does when its owner has it take keys alone, and no password
 	# (onu-config ssh-keys only), which it says in $RUN/dropbear/keys-only.
 	nopw=

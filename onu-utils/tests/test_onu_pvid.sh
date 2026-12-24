@@ -27,7 +27,7 @@ setup() {
 	: >"$LOG"
 	echo "1000.50 900.00" >"$ONU_ROOT/proc/uptime"
 	printf 'VLAN=4094\nADDRESS=198.51.100.2/30\nIFACE=mgmt\n' >"$ONU_ROOT/run/onu-mgmt"
-	printf 'VLAN Dev name\t | VLAN ID\nName-Type: VLAN_NAME_TYPE_RAW_PLUS_VID_NO_PAD\nmgmt           | 4094  | sfp\nlan10          | 10  | sfp\n' \
+	printf 'VLAN Dev name\t | VLAN ID\nName-Type: VLAN_NAME_TYPE_RAW_PLUS_VID_NO_PAD\nmgmt           | 4094  | eth0\nlan10          | 10  | eth0\n' \
 		>"$ONU_ROOT/proc/net/vlan/config"
 	printf '#!/bin/sh\necho "onu-nl $*" >>"%s"\n[ -e "%s/nl.fail" ] && [ "$2" = add ] && exit 1\nexit 0\n' \
 		"$LOG" "$T" >"$T/bin/onu-nl"
@@ -54,42 +54,46 @@ state() {
 	sed -n 's/^PVID=//p' "$ONU_ROOT/run/onu-pvid"
 }
 
-echo "at boot: the store's PVID, 1 without one"
+echo "at boot: the store's PVID, the management VLAN's without one"
 setup
 run apply
+check '[ $rc -eq 0 ] && [ "$(state)" = 4094 ] && logged "onu-nl filter add eth0 pref 3 untagged hw trap"'
+: >"$LOG"
+echo SFP_PVID=1 >"$ONU_ROOT/run/onu-system"
+run apply
 check '[ $rc -eq 0 ] && [ "$(state)" = 1 ] && ! grep -q "filter add" "$LOG"'
-check 'logged "onu-nl filter del sfp pref 3" && logged "onu-nl filter del sfp egress pref 3"'
+check 'logged "onu-nl filter del eth0 pref 3" && logged "onu-nl filter del eth0 egress pref 3"'
 : >"$LOG"
 echo SFP_PVID=4094 >"$ONU_ROOT/run/onu-system"
 run apply
 check '[ $rc -eq 0 ] && [ "$(state)" = 4094 ]'
-check 'logged "onu-nl filter add sfp pref 4 untagged sw push 4094"'
-check 'logged "onu-nl filter add sfp pref 5 vlan 0 sw modify 4094"'
-check 'logged "onu-nl filter add sfp egress pref 3 vlan 4094 sw pop"'
-check 'logged "onu-nl filter add sfp pref 3 untagged hw trap"'
+check 'logged "onu-nl filter add eth0 pref 4 untagged sw push 4094"'
+check 'logged "onu-nl filter add eth0 pref 5 vlan 0 sw modify 4094"'
+check 'logged "onu-nl filter add eth0 egress pref 3 vlan 4094 sw pop"'
+check 'logged "onu-nl filter add eth0 pref 3 untagged hw trap"'
 # The software's rules come before the switch's trap, and the trap goes first.
 check '[ "$(grep -n "sw push" "$LOG" | cut -d: -f1)" -lt "$(grep -n "hw trap" "$LOG" | cut -d: -f1)" ]'
-check '[ "$(grep -n "del sfp pref 3" "$LOG" | cut -d: -f1)" -lt "$(grep -n "del sfp pref 4" "$LOG" | cut -d: -f1)" ]'
+check '[ "$(grep -n "del eth0 pref 3" "$LOG" | cut -d: -f1)" -lt "$(grep -n "del eth0 pref 4" "$LOG" | cut -d: -f1)" ]'
 run status
 check '[ "$out" = PVID=4094 ]'
 echo SFP_PVID=x >"$ONU_ROOT/run/onu-system"
 run apply
-check '[ "$(state)" = 1 ]'
+check '[ "$(state)" = 4094 ]'
 teardown
 
-echo "a VLAN device of the stick's on sfp is its own; a service's VLAN is omcid's"
+echo "a VLAN device of the stick's on eth0 is its own; a service's VLAN is omcid's"
 setup
 run set 10
-check '[ $rc -eq 0 ] && [ "$(state)" = 10 ] && logged "onu-nl filter add sfp pref 4 untagged sw push 10"'
+check '[ $rc -eq 0 ] && [ "$(state)" = 10 ] && logged "onu-nl filter add eth0 pref 4 untagged sw push 10"'
 check 'grep -qx SFP_PVID=10 "$T/stored"'
 : >"$LOG"
 run set 35
 check '[ $rc -eq 0 ] && [ "$(state)" = 35 ] && ! grep -q " untagged " "$LOG"'
 # The management address answers untagged all the same, and nothing else does.
-check 'logged "onu-nl filter add sfp pref 4 dst 198.51.100.2 sw push 4094"'
-check 'logged "onu-nl filter add sfp pref 5 arp 198.51.100.2 sw push 4094"'
-check 'logged "onu-nl filter add sfp egress pref 3 vlan 4094 sw pop"'
-check 'logged "onu-nl filter add sfp pref 3 dst 198.51.100.2 hw trap"'
+check 'logged "onu-nl filter add eth0 pref 4 dst 198.51.100.2 sw push 4094"'
+check 'logged "onu-nl filter add eth0 pref 5 arp 198.51.100.2 sw push 4094"'
+check 'logged "onu-nl filter add eth0 egress pref 3 vlan 4094 sw pop"'
+check 'logged "onu-nl filter add eth0 pref 3 dst 198.51.100.2 hw trap"'
 check '[ "$(grep -c "filter add" "$LOG")" -eq 4 ]'
 check '[ "$(grep -n "sw push" "$LOG" | tail -n 1 | cut -d: -f1)" -lt "$(grep -n "hw trap" "$LOG" | cut -d: -f1)" ]'
 : >"$LOG"
@@ -104,6 +108,7 @@ teardown
 
 echo "a PVID on trial, kept or gone back"
 setup
+echo SFP_PVID=1 >"$ONU_ROOT/run/onu-system"
 run apply
 run try 4094
 check '[ $rc -eq 0 ] && [ "$(state)" = 4094 ] && [ -e "$ONU_ROOT/run/onu-trial.d/pvid" ]'
@@ -131,6 +136,7 @@ teardown
 
 echo "a trial whose rules the switch refuses goes back at once"
 setup
+echo SFP_PVID=1 >"$ONU_ROOT/run/onu-system"
 run apply
 touch "$T/nl.fail"
 run try 4094
