@@ -1972,7 +1972,7 @@ function IdentityFields({ identity, form }: { identity: Identity; form: UseFormR
               >
                 <span>{p.name}</span>
                 <span
-                  className={`rounded px-1 text-[10px] ${
+                  className={`rounded px-1 text-[0.7143rem] ${
                     p.verified
                       ? selected
                         ? "bg-primary-content/20 text-primary-content"
@@ -2376,7 +2376,7 @@ function OpticsHistoryCard() {
               <span className="font-mono text-sm font-semibold">{rxS.now}</span>
             </div>
             <MiniSparkline series={rx} color="#3b82f6" />
-            <div className="flex justify-between font-mono text-[11px] text-base-content/60">
+            <div className="flex justify-between font-mono text-[0.7857rem] text-base-content/60">
               <span>
                 {t("fibre.histMin")}: {rxS.min}
               </span>
@@ -2395,7 +2395,7 @@ function OpticsHistoryCard() {
               <span className="font-mono text-sm font-semibold">{txS.now}</span>
             </div>
             <MiniSparkline series={tx} color="#10b981" />
-            <div className="flex justify-between font-mono text-[11px] text-base-content/60">
+            <div className="flex justify-between font-mono text-[0.7857rem] text-base-content/60">
               <span>
                 {t("fibre.histMin")}: {txS.min}
               </span>
@@ -2415,7 +2415,7 @@ function OpticsHistoryCard() {
               </span>
             </div>
             <MiniSparkline series={bosa} color="#f59e0b" secondary={soc} secondaryColor="#f43f5e" />
-            <div className="flex justify-between font-mono text-[11px] text-base-content/60">
+            <div className="flex justify-between font-mono text-[0.7857rem] text-base-content/60">
               <span className="flex items-center gap-1">
                 <span className="inline-block h-0.5 w-3 bg-[#f59e0b]" />
                 BOSA {bosaS.min}–{bosaS.max}

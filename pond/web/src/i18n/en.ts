@@ -1101,19 +1101,16 @@ export const en = {
     mgmtNoGateway: "none",
     dataAddress: "Address without a VLAN",
     mgmtHere: "Panel opened at",
-    mgmtAdd: "Add the new address",
-    mgmtConfirm:
-      "Add the new management settings? The ones in use stay until you confirm the new from a panel opened at the new address.",
-    mgmtPending:
-      "The new address {address}{where} works beside the old one. Open the panel at the new address and confirm the change there; the old one then goes.",
+    mgmtAdd: "Change address",
+    mgmtConfirm: "Change the ONU's address? The old one keeps working until you open this page at the new one.",
+    mgmtPending: "The new address {address}{where} is ready. Open this page there and sign in within 10\u00a0min to finish; otherwise the old address stays.",
     mgmtPendingGateway: ", gateway {gateway}",
     mgmtConfirmHere:
       "This panel runs at the new address, so the change worked. Confirm it and the old address goes.",
     mgmtOpenNew: "Open at the new address",
-    mgmtCommit: "Confirm the new address",
+    mgmtCommit: "Finish the change",
     mgmtCancel: "Give up",
-    mgmtSafety:
-      "The new settings work beside the ones in use, which keep working. Those go only when you confirm the change from a panel opened at the new address; unconfirmed, the new ones go by themselves after 10\u00a0min. You cannot lock yourself out.",
+    mgmtSafety: "Then open this page at the new address and sign in within 10\u00a0min. If you do not, the old address stays, so you cannot lock yourself out.",
     mgmtUnavailable:
       "This ONU cannot change its management address from the panel yet (it needs a software update).",
     crcErrors: "CRC errors (from the host)",

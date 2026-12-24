@@ -11,6 +11,7 @@ import { useLive } from "../../api/live";
 import { Page } from "../../components/Page";
 import { Badge, Card, Facts } from "../../components/ui";
 import { useI18n } from "../../i18n";
+import { madeOf } from "../../lib/kernel";
 import { Columns, Stack } from "./shared";
 
 export function AboutPage() {
@@ -43,7 +44,7 @@ export function AboutPage() {
                   [t("about.firmware"), live?.image?.name ?? "WaveOS"],
                   [t("about.platform"), live?.model ?? "RTL9601D GPON ONU"],
                   [t("about.processor"), "Realtek RTL9601D (Lexra LX5281 MIPS32)"],
-                  [t("about.kernel"), "Linux 6.18 LTS (upstream hardened)"],
+                  [t("about.kernel"), `Linux ${madeOf(live?.kernel).linux ?? "6.18"}`],
                   [t("about.baseSystem"), "ReefOS, on Paweł Phan's BuchOS (open-dfp-34x-2c)"],
                   [t("about.license"), "GNU General Public License v2 (GPL-2.0)"],
                 ]}

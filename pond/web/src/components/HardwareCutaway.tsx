@@ -212,7 +212,7 @@ export function HardwareCutaway({
           viewBox="0 0 1120 336"
           role="img"
           aria-label={t("hardware.aria")}
-          className="block h-auto w-full min-w-[760px] select-none"
+          className="mx-auto block h-auto w-full min-w-[760px] max-w-[76rem] select-none"
         >
           <defs>
             <filter id="hw-glow" x="-60%" y="-60%" width="220%" height="220%">
@@ -859,12 +859,12 @@ export function HardwareCutaway({
                       {v.gem.port_id} {dir} {gemText.use(v)}
                     </span>
                     {v.gem.tcont != null && (
-                      <span className="rounded bg-base-300/70 px-1.5 py-0.5 text-[10px] font-medium text-base-content/75 tabular">
+                      <span className="rounded bg-base-300/70 px-1.5 py-0.5 text-[0.7143rem] font-medium text-base-content/75 tabular">
                         T{v.gem.tcont}
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-3 tabular text-[11px] text-base-content/75">
+                  <div className="flex items-center gap-3 tabular text-[0.7857rem] text-base-content/75">
                     <span style={{ color: r?.down ? DL_COLOR : undefined }}>
                       ↓ {bitrate(r?.down ?? 0, lang)}
                     </span>

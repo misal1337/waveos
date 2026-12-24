@@ -23,7 +23,8 @@ const LEGAL =
 
 /** A provider's name without the legal form at its end. */
 export function shortName(name: string): string {
-  let s = name.trim();
+  /* Some give their whole postal address after the name. */
+  let s = (name.split(",")[0] ?? "").trim();
   while (LEGAL.test(s)) s = s.replace(LEGAL, "").trim();
   return s || name.trim();
 }

@@ -1095,19 +1095,16 @@ export const pl: Dictionary = {
     mgmtNoGateway: "brak",
     dataAddress: "Adres bez VLAN-u",
     mgmtHere: "Panel otwarty pod",
-    mgmtAdd: "Dodaj nowy adres",
-    mgmtConfirm:
-      "Dodać nowe ustawienia zarządzania? Obecne zostają, dopóki nie potwierdzisz nowych z panelu otwartego pod nowym adresem.",
-    mgmtPending:
-      "Nowy adres {address}{where} działa obok starego. Otwórz panel pod nowym adresem i potwierdź tam zmianę; wtedy stary zniknie.",
+    mgmtAdd: "Zmień adres",
+    mgmtConfirm: "Zmienić adres wkładki? Stary działa, dopóki nie otworzysz tej strony pod nowym.",
+    mgmtPending: "Nowy adres {address}{where} jest gotowy. Otwórz tam tę stronę i zaloguj się w ciągu 10\u00a0min, aby zakończyć; inaczej zostaje stary.",
     mgmtPendingGateway: ", brama {gateway}",
     mgmtConfirmHere:
       "Ten panel działa pod nowym adresem, więc zmiana się udała. Potwierdź ją, a stary adres zniknie.",
     mgmtOpenNew: "Otwórz pod nowym adresem",
-    mgmtCommit: "Potwierdź nowy adres",
+    mgmtCommit: "Zakończ zmianę",
     mgmtCancel: "Zrezygnuj",
-    mgmtSafety:
-      "Nowe ustawienia działają obok obecnych, które działają dalej. Obecne znikają dopiero, gdy potwierdzisz zmianę z panelu otwartego pod nowym adresem; bez potwierdzenia nowe same znikają po 10\u00a0min. Nie da się odciąć od wkładki.",
+    mgmtSafety: "Potem otwórz tę stronę pod nowym adresem i zaloguj się w ciągu 10\u00a0min. Bez tego zostaje stary adres, więc nie da się odciąć od wkładki.",
     mgmtUnavailable:
       "Ta wkładka nie pozwala jeszcze zmieniać adresu zarządzania z panelu (wymaga aktualizacji oprogramowania).",
     crcErrors: "Błędy CRC (od hosta)",

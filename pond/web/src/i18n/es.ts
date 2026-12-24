@@ -1105,19 +1105,16 @@ export const es: Dictionary = {
     mgmtNoGateway: "ninguna",
     dataAddress: "Dirección sin VLAN",
     mgmtHere: "Panel abierto en",
-    mgmtAdd: "Agregar la nueva dirección",
-    mgmtConfirm:
-      "¿Agregar la nueva configuración de gestión? La actual se mantiene hasta que confirme la nueva desde un panel abierto en la nueva dirección.",
-    mgmtPending:
-      "La nueva dirección {address}{where} funciona junto a la anterior. Abra el panel en la nueva dirección y confirme el cambio allí; entonces la anterior se eliminará.",
+    mgmtAdd: "Cambiar dirección",
+    mgmtConfirm: "¿Cambiar la dirección de la ONU? La anterior sigue funcionando hasta que abra esta página en la nueva.",
+    mgmtPending: "La nueva dirección {address}{where} está lista. Abra esta página allí e inicie sesión en 10\u00a0min para terminar; si no, se mantiene la anterior.",
     mgmtPendingGateway: ", puerta de enlace {gateway}",
     mgmtConfirmHere:
       "Este panel se ejecuta en la nueva dirección, por lo que el cambio funcionó. Confírmelo y la dirección anterior se eliminará.",
     mgmtOpenNew: "Abrir en la nueva dirección",
-    mgmtCommit: "Confirmar la nueva dirección",
+    mgmtCommit: "Terminar el cambio",
     mgmtCancel: "Cancelar",
-    mgmtSafety:
-      "La nueva configuración funciona junto a la actual, que sigue operando. Esta solo se elimina cuando confirma el cambio desde un panel abierto en la nueva dirección; si no se confirma, la nueva se descarta por sí sola después de 10\u00a0min. No puede quedarse sin acceso.",
+    mgmtSafety: "Después abra esta página en la nueva dirección e inicie sesión en 10\u00a0min. Si no lo hace, se mantiene la anterior, así que no puede quedarse sin acceso.",
     mgmtUnavailable:
       "Esta ONU aún no puede cambiar su dirección de gestión desde el panel (necesita una actualización de software).",
     crcErrors: "Errores CRC (desde el host)",

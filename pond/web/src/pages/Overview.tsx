@@ -49,7 +49,7 @@ function Tile({
       to={to}
       className="card group border border-base-300 bg-base-100 transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-primary"
     >
-      <div className="card-body gap-1.5 p-4">
+      <div className="card-body gap-1 p-3.5">
         <div className="flex items-center gap-2 text-sm font-medium text-base-content/70">
           {icon}
           <span className="flex-1">{title}</span>

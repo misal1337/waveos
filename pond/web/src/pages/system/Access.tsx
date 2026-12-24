@@ -1170,7 +1170,7 @@ function MonitoringExamples({ origin, keyValue }: { origin: string; keyValue: st
       <summary className="cursor-pointer select-none font-medium text-base-content/80">
         {t("access.monExamples")}
       </summary>
-      <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-field bg-base-200 p-2.5 font-mono text-[11px] leading-relaxed">
+      <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-field bg-base-200 p-2.5 font-mono text-[0.7857rem] leading-relaxed">
         {snippet}
       </pre>
     </details>

@@ -217,7 +217,7 @@ export function Figure({
 }) {
   return (
     <div>
-      <div className="tabular flex items-baseline text-3xl font-semibold leading-tight">
+      <div className="tabular flex items-baseline text-2xl font-semibold leading-tight">
         {tone && (
           <span className="mr-2 self-center">
             <Dot tone={tone} />

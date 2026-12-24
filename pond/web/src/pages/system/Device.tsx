@@ -952,14 +952,14 @@ function LiveLogsCard() {
           className="input input-xs input-bordered w-48"
         />
       </div>
-      <div className="mt-2 max-h-72 overflow-auto rounded-box bg-base-200/70 p-2.5 font-mono text-[11.5px] leading-relaxed">
+      <div className="mt-2 max-h-72 overflow-auto rounded-box bg-base-200/70 p-2.5 font-mono text-[0.8214rem] leading-relaxed">
         {filtered.length === 0 ? (
           <span className="text-base-content/60">No matching log entries.</span>
         ) : (
           filtered.map((e, idx) => (
             <div key={`${idx}-${e.text.slice(0, 24)}`} className="flex items-start gap-2 py-0.5">
               <span
-                className={`mt-0.5 shrink-0 rounded px-1 text-[10px] font-semibold uppercase ${channelClass(e.channel)}`}
+                className={`mt-0.5 shrink-0 rounded px-1 text-[0.7143rem] font-semibold uppercase ${channelClass(e.channel)}`}
               >
                 {e.channel}
               </span>

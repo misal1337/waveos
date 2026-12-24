@@ -7,6 +7,7 @@ import { ispOf, shortName } from "./isp";
 test("a provider's name loses its legal form", () => {
   expect(shortName("Example Fibre Private Limited")).toBe("Example Fibre");
   expect(shortName("Example Net Pvt. Ltd.")).toBe("Example Net");
+  expect(shortName("Example Fibre Ltd.,12, Example Road, Example Town")).toBe("Example Fibre");
   expect(shortName("Limited")).toBe("Limited");
 });
 

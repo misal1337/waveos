@@ -133,6 +133,8 @@ svg rect {
 
 @theme {
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* The smallest text stays readable at the panel's own scale. */
+  --text-xs: 0.8125rem;
   --color-down: var(--color-success);
   --color-up: var(--color-primary);
 }
@@ -267,4 +269,28 @@ body {
 /* Edge's own eye in a password field, beside the panel's. */
 input::-ms-reveal {
   display: none;
+}
+
+/*
+ * Every size in the panel is in rem, and a rem is a share of the window's
+ * width: 14 px at 2048. So the panel has the same proportions on every
+ * screen, whatever its pixels or its scaling; below 1755 the text would be
+ * too small to read, and the panel rearranges instead.
+ */
+html {
+  font-size: max(12px, 0.6836vw);
+}
+
+@media (width < 48rem) {
+  html {
+    font-size: 15px;
+  }
+}
+
+/* What the browser fills in by itself keeps the field's own colours. */
+input:is(:autofill, :autofill:hover, :autofill:focus) {
+  filter: none;
+  box-shadow: inset 0 0 0 100vmax var(--color-base-100);
+  -webkit-text-fill-color: var(--color-base-content);
+  caret-color: var(--color-base-content);
 }

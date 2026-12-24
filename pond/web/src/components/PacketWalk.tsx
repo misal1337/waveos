@@ -109,7 +109,7 @@ export function PacketWalk({ paths, live }: { paths: VlanPath[]; live: Live | un
               {hostPort?.speed_mbit ? `${hostPort.speed_mbit}M` : hostPort?.carrier ? "UP" : "DOWN"}
             </Badge>
           </div>
-          <span className="font-mono text-[11px] text-base-content/70">
+          <span className="font-mono text-[0.7857rem] text-base-content/70">
             {result
               ? result.hostTag === "untagged"
                 ? t("switch.walkTagUntagged")
@@ -128,9 +128,9 @@ export function PacketWalk({ paths, live }: { paths: VlanPath[]; live: Live | un
               <Network className="size-3.5 text-primary" />
               {t("switch.walkNodeSwitch")}
             </span>
-            {pvid != null && <span className="font-mono text-[11px] text-base-content/70">PVID {pvid}</span>}
+            {pvid != null && <span className="font-mono text-[0.7857rem] text-base-content/70">PVID {pvid}</span>}
           </div>
-          <span className="font-mono text-[11px] text-base-content/70">
+          <span className="font-mono text-[0.7857rem] text-base-content/70">
             {result?.hostVid != null && result?.fibreVid != null && result.hostVid !== result.fibreVid
               ? `VLAN ${result.hostVid} → ${result.fibreVid}`
               : result
@@ -148,7 +148,7 @@ export function PacketWalk({ paths, live }: { paths: VlanPath[]; live: Live | un
               {t("switch.walkNodeOnu")}
             </span>
           </div>
-          <span className="font-mono text-[11px] text-base-content/70">
+          <span className="font-mono text-[0.7857rem] text-base-content/70">
             {result?.outcome === "management"
               ? "mgmt (Web/SSH)"
               : result?.outcome === "lan"
@@ -171,7 +171,7 @@ export function PacketWalk({ paths, live }: { paths: VlanPath[]; live: Live | un
             </span>
             <Badge tone={f.tone}>{t(`state.${f.stateKey}`)}</Badge>
           </div>
-          <span className="font-mono text-[11px] text-base-content/70">
+          <span className="font-mono text-[0.7857rem] text-base-content/70">
             {result?.fibreVid != null
               ? `VLAN ${result.fibreVid} · ${result.gems.length ? `GEM ${result.gems.join(",")}` : `${gemCount} GEM`}`
               : `${gemCount} GEM`}

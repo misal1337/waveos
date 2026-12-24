@@ -77,7 +77,7 @@ export function OpticalRangeBar({
           />
         )}
       </div>
-      <div className="flex justify-between text-[10.5px] font-medium text-base-content/75 tabular">
+      <div className="flex justify-between text-[0.75rem] font-medium text-base-content/75 tabular">
         <span>−28 dBm</span>
         <span>−18 dBm</span>
         <span>−8 dBm</span>
@@ -180,7 +180,7 @@ export function ArcGauge({
           {maxLabel}
         </text>
       </svg>
-      {sublabel && <span className="text-[11px] font-medium text-base-content/75">{sublabel}</span>}
+      {sublabel && <span className="text-[0.7857rem] font-medium text-base-content/75">{sublabel}</span>}
     </div>
   );
 }
@@ -236,7 +236,7 @@ export function FlashMap({
             <div
               key={`${p.mtd}-${p.name}`}
               title={`mtd${p.mtd} · ${p.name} · ${bytes(p.size_b, lang)}${p.writable ? "" : " (ro)"}`}
-              className={`flex items-center justify-center border-r border-base-100/50 text-[11px] font-medium last:border-r-0 ${partColor(p.name, running)}`}
+              className={`flex items-center justify-center border-r border-base-100/50 text-[0.7857rem] font-medium last:border-r-0 ${partColor(p.name, running)}`}
               style={{ width: `${Math.max(widthPct, 1.2)}%` }}
             >
               {showName ? p.name : ""}
@@ -244,7 +244,7 @@ export function FlashMap({
           );
         })}
       </div>
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium text-base-content/80">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[0.7857rem] font-medium text-base-content/80">
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block size-2.5 rounded-sm bg-success/80" />
           {t("hardware.flashActive")} ({running === 0 ? "k0/r0 · System A" : "k1/r1 · System B"})
@@ -346,7 +346,7 @@ export function SharedFiberBar({ rate }: { rate: Rates | undefined }) {
           {/* Exact hardware-measured downstream PON GEM frame split */}
           {totalMeasuredFps > 0 && (
             <div className="space-y-1 pt-0.5">
-              <div className="flex items-baseline justify-between text-[11px] font-medium text-base-content/75">
+              <div className="flex items-baseline justify-between text-[0.7857rem] font-medium text-base-content/75">
                 <span>{t("hardware.sharedPonFrames")}</span>
                 <span className="tabular">
                   {decimal(ownFrameShare + mcastFrameShare, 0, lang)}% {t("hardware.sharedThisOnu")} ·{" "}
@@ -397,7 +397,7 @@ export function SharedFiberBar({ rate }: { rate: Rates | undefined }) {
             )}
             <div className="h-full flex-1" style={STRIPE_STYLE} />
           </div>
-          <div className="flex items-baseline justify-between pt-0.5 text-[11px] font-medium text-base-content/75">
+          <div className="flex items-baseline justify-between pt-0.5 text-[0.7857rem] font-medium text-base-content/75">
             <span>{t("hardware.sharedBwmaps")}</span>
             <span className="tabular">
               {rate ? `${integer(Math.round(bwmapFps), lang)} /s` : "–"}
@@ -407,7 +407,7 @@ export function SharedFiberBar({ rate }: { rate: Rates | undefined }) {
       </div>
 
       {/* Legend */}
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium text-base-content/75">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[0.7857rem] font-medium text-base-content/75">
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block size-2.5 rounded-sm" style={{ backgroundColor: "#0891b2" }} />
           {t("hardware.sharedThisOnu")} (DL)
