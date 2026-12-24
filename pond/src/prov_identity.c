@@ -7,9 +7,9 @@
  * or "factory", as onu-config identity-current gives them through onu-act,
  * without the PLOAM password nor the logical (LOID) password, only whether
  * one is set: root alone reads the file. A change goes to
- * onu-config through onu-act (bus.h), which keeps it; the stick registers
- * under it, and tells the OLT all of it, from its next start. Until then
- * restart_needed says that one waits.
+ * onu-config through onu-act (bus.h), which keeps it, and apply_needed says
+ * that one waits. APPLY=1 alone takes it: onu-apply reidentify registers
+ * with the OLT again under it. The next start takes it too.
  */
 
 #define _GNU_SOURCE
@@ -173,8 +173,8 @@ int prov_identity(struct prov_buf *out)
 	pv_key(out, "loid_password_set");
 	pv_bool(out, !strcmp(v, "1"));
 	pv_comma(out);
-	field(text, "restart_needed", v, sizeof(v));
-	pv_key(out, "restart_needed");
+	field(text, "apply_needed", v, sizeof(v));
+	pv_key(out, "apply_needed");
 	pv_bool(out, !strcmp(v, "1"));
 	pv_comma(out);
 	field(text, "source", v, sizeof(v));
@@ -246,7 +246,7 @@ static bool number(const char *v, unsigned long max)
 	return !*end && !errno && n <= max;
 }
 
-/* A change of the identity: stored, and registered under at the next start. */
+/* A change of the identity: stored, and registered under once applied. */
 static struct prov_change g_ident;
 
 static void ident_stored(void *ctx, int code, const char *output)
@@ -269,6 +269,14 @@ int prov_identity_write(const char *val, char *err, size_t errcap,
 	size_t len = 0;
 	int rc;
 
+	if (!strcmp(val, "APPLY=1") || !strcmp(val, "APPLY=1\n")) {
+		/* onu-act answers once it starts; apply_needed goes when it is done. */
+		if (bus_act("reidentify", NULL, NULL, 0, NULL, text, sizeof(text)) < 0) {
+			snprintf(err, errcap, "the ONU did not start to register again");
+			return -EIO;
+		}
+		return 0;
+	}
 	while (*p) {
 		size_t n = strcspn(p, "\r\n");
 		const char *eq, *name = NULL;

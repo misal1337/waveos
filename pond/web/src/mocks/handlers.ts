@@ -664,7 +664,7 @@ const identity: Identity = {
   uni_ports: 1,
   pots_ports: 0,
   olt_login: null,
-  restart_needed: false,
+  apply_needed: false,
 };
 /*
  * The rules of the services: the stick's own, which settle a clash of the
@@ -2113,6 +2113,12 @@ const stick = [
     await delay(700);
     if (!signedIn) return unauthorized();
     const b = kv(await request.text());
+    if (b.APPLY === "1") {
+      setTimeout(() => {
+        identity.apply_needed = false;
+      }, 2500);
+      return HttpResponse.json({ id: "identity", ok: true });
+    }
     const map: Record<string, keyof Identity> = {
       SERIAL: "serial",
       VENDOR_ID: "vendor_id",
@@ -2130,7 +2136,7 @@ const stick = [
     };
     for (const [k, field] of Object.entries(map))
       if (b[k] !== undefined) (identity as unknown as Record<string, string>)[field] = b[k];
-    identity.restart_needed = true;
+    identity.apply_needed = true;
     if (b.PLOAM) identity.ploam_set = true;
     if (b.LOID_PASSWORD) identity.loid_password_set = true;
     if (b.UNI_REPORT !== undefined) {
@@ -2408,7 +2414,7 @@ const stick = [
 
   http.post("*/api/system/restart", async () => {
     await delay(200);
-    if (signedIn) identity.restart_needed = false;
+    if (signedIn) identity.apply_needed = false;
     return signedIn ? HttpResponse.json({ ok: true }) : unauthorized();
   }),
 ];

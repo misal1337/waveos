@@ -16,7 +16,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Check, CircleAlert, Eye, Minus, Network, RotateCw, X } from "lucide-react";
+import { Check, CircleAlert, Eye, Minus, Network, X } from "lucide-react";
 import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Controller, type Resolver, type UseFormReturn, useForm } from "react-hook-form";
 import {
@@ -30,7 +30,6 @@ import {
   useOmci,
   useOpticsHistory,
   usePonDrop,
-  useRestart,
   useServiceRuleChange,
 } from "../api/config";
 import { useLive, useTraffic } from "../api/live";
@@ -1654,11 +1653,15 @@ function useOltNote() {
   };
 }
 
+/* How long the operator may take to accept the ONU before the bar says it has not. */
+const ACCEPT_MS = 60_000;
+
 /*
  * The bar at the foot of the page, always in sight: one Save for every card
- * of it, what became of the changes, and, when a saved one waits for the next
- * start, the restart beside it. Nothing takes effect behind the owner's back:
- * the line stays as it is until the restart.
+ * of it, and, when what is saved is not in use yet, Apply beside it. Save
+ * leaves the line as it is; Apply registers with the operator again under
+ * the new values, without a restart, and the bar says when the operator took
+ * the ONU, or that it did not.
  */
 function IdentityBar({
   dirty,
@@ -1674,53 +1677,74 @@ function IdentityBar({
   onDiscard: () => void;
 }) {
   const { t } = useI18n();
-  const restart = useRestart();
-  const restarted = useChangeState(restart);
-  const busy = state.state === "busy";
-  /* The stick is back once nothing waits any more. */
-  const { isSuccess, reset } = restart;
+  const apply = useIdentityChange();
+  const applied = useChangeState(apply);
+  const registered = useLive().data?.onu?.state?.toLowerCase() === "o5";
+  /* Asked for; then in force on the ONU, since when; then accepted or not. */
+  const [phase, setPhase] = useState<"none" | "asked" | "taken" | "ok" | "refused">("none");
   useEffect(() => {
-    if (!waits && isSuccess) reset();
-  }, [waits, isSuccess, reset]);
+    if (phase === "asked" && !waits) setPhase("taken");
+  }, [phase, waits]);
+  useEffect(() => {
+    if (phase !== "taken") return;
+    const id = setTimeout(() => setPhase("refused"), ACCEPT_MS);
+    return () => clearTimeout(id);
+  }, [phase]);
+  useEffect(() => {
+    if (!registered || (phase !== "taken" && phase !== "refused")) return;
+    /* A reading of before the line went down says registered too. */
+    const id = setTimeout(() => setPhase("ok"), 6_000);
+    return () => clearTimeout(id);
+  }, [phase, registered]);
+  const saving = state.state === "busy";
+  const applying = apply.isPending || phase === "asked" || phase === "taken";
   const said = (): { state: "idle" | "busy" | "ok" | "warn" | "bad"; message?: string } => {
-    if (isSuccess) return { state: "busy", message: t("system.restarting") };
-    if (restarted.state === "bad") return restarted;
-    if (busy) return state;
+    if (applying) return { state: "busy", message: t("fibre.barApplying") };
+    if (saving) return state;
     if (dirty && invalid) return { state: "bad", message: t("fibre.barInvalid") };
     if (state.state === "bad") return state;
     if (dirty) return { state: "warn", message: t("fibre.barUnsaved") };
-    if (waits) return { state: "ok", message: t("fibre.barWaits") };
+    if (applied.state === "bad") return applied;
+    if (waits) return { state: "warn", message: t("fibre.barWaits") };
+    if (phase === "refused") return { state: "bad", message: t("fibre.barRefused") };
+    if (phase === "ok") return { state: "ok", message: t("fibre.barApplied") };
     if (state.state === "ok") return { state: "ok", message: t("fibre.barSaved") };
     return { state: "idle" };
   };
+  const now = said();
   return (
     <div className="sticky -bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-t-xl border border-base-300 bg-base-200 px-4 py-3 shadow-lg sm:-bottom-6">
       <button
         type="submit"
         className="btn btn-primary btn-sm"
-        disabled={!dirty || busy || isSuccess}
+        disabled={!dirty || saving || applying}
       >
         {t("fibre.barSave")}
       </button>
       {dirty && (
-        <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={onDiscard}>
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm"
+          disabled={saving}
+          onClick={onDiscard}
+        >
           {t("form.discard")}
         </button>
       )}
-      {waits && !dirty && !busy && (
+      {waits && !dirty && !saving && (
         <button
           type="button"
           className="btn btn-primary btn-sm"
-          disabled={restart.isPending || isSuccess}
-          onClick={() => restart.mutate()}
+          disabled={applying}
+          onClick={() => apply.mutate({ APPLY: "1" }, { onSuccess: () => setPhase("asked") })}
         >
-          <RotateCw className="size-4" aria-hidden />
-          {t("fibre.barReboot")}
+          {t("fibre.barApply")}
         </button>
       )}
-      <SaveState {...said()} />
-      {!dirty && !waits && !busy && state.state === "idle" && (
+      {now.state === "idle" ? (
         <span className="text-sm text-base-content/70">{t("fibre.barNothing")}</span>
+      ) : (
+        <SaveState {...now} />
       )}
     </div>
   );
@@ -2758,7 +2782,7 @@ function IdentityForm({ identity, fake }: { identity: Identity; fake: boolean | 
       <IdentityBar
         dirty={isDirty}
         invalid={Object.keys(errors).length > 0}
-        waits={identity.restart_needed === true}
+        waits={identity.apply_needed === true}
         state={state}
         onDiscard={() => {
           save.reset();

@@ -8446,7 +8446,7 @@ export const getSetIdentityUrl = () => {
 };
 
 /**
- * How the stick introduces itself to the OLT, and the subscriber ports it tells the OLT of; a key left out keeps its value. A change is stored, and the stick registers under it from its next start.
+ * How the stick introduces itself to the OLT, and the subscriber ports it tells the OLT of; a key left out keeps its value. A change is stored; APPLY=1, sent alone, or the next start registers under it.
  * @summary Change identity
  */
 export const setIdentity = async (

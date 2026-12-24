@@ -4834,7 +4834,7 @@
           "values"
         ],
         "summary": "Change identity",
-        "description": "How the stick introduces itself to the OLT, and the subscriber ports it tells the OLT of; a key left out keeps its value. A change is stored, and the stick registers under it from its next start.",
+        "description": "How the stick introduces itself to the OLT, and the subscriber ports it tells the OLT of; a key left out keeps its value. A change is stored; APPLY=1, sent alone, or the next start registers under it.",
         "parameters": [
           {
             "$ref": "#/components/parameters/XPond"
@@ -4848,6 +4848,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "APPLY": {
+                    "type": "string",
+                    "enum": [
+                      "1"
+                    ]
+                  },
                   "SERIAL": {
                     "type": "string"
                   },
@@ -9398,9 +9404,9 @@
           "loid_password_set": {
             "type": "boolean"
           },
-          "restart_needed": {
+          "apply_needed": {
             "type": "boolean",
-            "description": "A stored change waits for the next start. Absent from a stick whose pond predates it."
+            "description": "A stored change waits for APPLY=1 or the next start. Absent from a stick whose pond predates it."
           },
           "sw_version": {
             "type": "string"

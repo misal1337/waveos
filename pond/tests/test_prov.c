@@ -2035,10 +2035,10 @@ static void test_panel_values(void)
 		      strstr(s, "\"source\":\"store\""),
 	      "the identity is served, and whether a PLOAM password is set");
 	check(!strstr(s, "0123456789"), "but never the PLOAM password itself");
-	check(strstr(s, "\"restart_needed\":false") != NULL, "no change of it waits");
+	check(strstr(s, "\"apply_needed\":false") != NULL, "no change of it waits");
 	put("/run/onu-identity-waits", "", 0644);
 	s = render(prov_identity, buf, sizeof(buf), &e);
-	check(strstr(s, "\"restart_needed\":true") != NULL, "a stored one waits for a start");
+	check(strstr(s, "\"apply_needed\":true") != NULL, "a stored one waits for a start");
 	unlink(prov_path("/run/onu-identity-waits", file, sizeof(file)));
 	s = render(prov_identity, buf, sizeof(buf), &e);
 	check(strstr(s, "\"loid\":\"example-line\"") &&
@@ -2087,6 +2087,8 @@ static void test_panel_values(void)
 	      "a value with '=' is refused");
 	check(prov_identity_set("PLOAM=not-a-ploam-password", err, sizeof(err)) == -EINVAL,
 	      "a PLOAM password of the wrong form is refused");
+	check(prov_identity_set("APPLY=1\nMODEL=x", err, sizeof(err)) == -EINVAL,
+	      "a change and its taking are two requests");
 	check(prov_identity_set("COLOUR=red", err, sizeof(err)) == -EINVAL,
 	      "a field the identity lacks is refused");
 	check(prov_identity_set("TM_OPTION=3", err, sizeof(err)) == -EINVAL &&

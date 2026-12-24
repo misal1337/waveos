@@ -5,9 +5,11 @@
  * The HTTP API of pond (pond/README.rst), which the panel uses. Every route but /api/health and /api/auth/login needs a session (the cookie pond_sid) or the token of scripts (Authorization: Bearer). A change made in a session carries the header X-Pond. A change that gives root, or that a person checks a connection by, carries root's password in X-Pond-Password as well; five wrong passwords hold every such change, and sign-ins from that address, back for half a minute. Values are read with /api/get/ID and changed with POST /api/set/ID, whose body is KEY=VALUE lines. Over HTTP, every route but /api/health is sent on to HTTPS.
  * OpenAPI spec version: 1
  */
+import type { SetIdentityBodyAPPLY } from "./setIdentityBodyAPPLY.ts";
 import type { SetIdentityBodyUNIREPORT } from "./setIdentityBodyUNIREPORT.ts";
 
 export type SetIdentityBody = {
+  APPLY?: SetIdentityBodyAPPLY;
   SERIAL?: string;
   VENDOR_ID?: string;
   EQUIPMENT_ID?: string;

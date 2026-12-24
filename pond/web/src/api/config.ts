@@ -87,6 +87,8 @@ export const identityQuery = queryOptions({
   queryKey: ["identity"],
   queryFn: async () => (await getIdentity()).value,
   staleTime: 30_000,
+  /* While a stored one waits, whether it is in force yet. */
+  refetchInterval: (query) => (query.state.data?.apply_needed ? 2_000 : false),
 });
 
 /* What the OLT set up: slow to read, and it changes only when the OLT says so. */

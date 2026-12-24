@@ -229,6 +229,7 @@ export * from "./setHwoptBodySFPPAUSE.ts";
 export * from "./setHwoptBodySSHENABLED.ts";
 export * from "./setIdentity200.ts";
 export * from "./setIdentityBody.ts";
+export * from "./setIdentityBodyAPPLY.ts";
 export * from "./setIdentityBodyUNIREPORT.ts";
 export * from "./setIpoe200.ts";
 export * from "./setIpoeBody.ts";
