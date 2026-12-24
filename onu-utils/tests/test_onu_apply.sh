@@ -1220,7 +1220,12 @@ mkdir -p "$ONU_ROOT/run/onu-svc.d"
 echo "-- $T/bin/onu-run omcid" >"$ONU_ROOT/run/onu-svc.d/omcid"
 cp "$ONU_ROOT/run/onu-svc.d/omcid" "$T/svc-omcid"
 : >"$T/omcid.running"
+mkdir -p "$ONU_ROOT/run/omcid"
+echo kept >"$ONU_ROOT/run/omcid/mib"
+: >"$ONU_ROOT/run/onu-identity-waits"
 "$MODE_SCRIPT" reidentify 2>/dev/null
+# Nothing of the identity of before is left for omcid to go on from.
+check '[ ! -e "$ONU_ROOT/run/omcid/mib" ] && [ ! -e "$ONU_ROOT/run/onu-identity-waits" ]'
 check 'logged "^onu-nl link set pon down"'
 check 'logged "^onu-net del ses1$" && [ ! -d "$ONU_ROOT/run/session/1" ]'
 check '[ "$(grep -n "^onu-net del ses1" "$LOG" | cut -d: -f1)" -lt "$(grep -n "onu-nl link set pon down" "$LOG" | cut -d: -f1)" ]'

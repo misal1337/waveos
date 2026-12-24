@@ -1,0 +1,18 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-FileCopyrightText: 2026 misal1337
+#
+# onu-restart: restart the stick for a person who asks for it on the panel,
+# and come back in the system that runs. One on trial (onu-trial) is not
+# committed yet, and the boot loader would start the other bank: it is
+# committed first, as whoever asks has reached its panel.
+#
+# ONU_ROOT, when set, is put in front of /run, for the tests.
+
+set -u
+if [ "$(cat "${ONU_ROOT:-}/run/onu-trial" 2>/dev/null)" = trial ]; then
+	onu-update commit >/dev/null 2>&1 ||
+		logger -t onu-restart "the running system was not committed: the other bank starts"
+fi
+sync
+exec reboot

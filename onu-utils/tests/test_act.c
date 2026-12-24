@@ -140,6 +140,8 @@ static void test_values_in_their_places(void)
 	CHECK(!strcmp(run("tls_own_store", NULL, &bad), "/usr/sbin/onu-config tls own"));
 	CHECK(act_find("tls_own_store")->input);
 	CHECK(!strcmp(run("tls_own_remove", NULL, &bad), "/usr/sbin/onu-config tls self-signed"));
+	CHECK(!strcmp(run("restart_keep", NULL, &bad), "/usr/lib/onu/onu-restart"));
+	CHECK(act_find("restart_keep")->background);
 	/* The token of scripts: a new one, printed, or none. */
 	CHECK(!strcmp(run("token_new", NULL, &bad), "/usr/sbin/onu-config token new"));
 	CHECK(!strcmp(run("token_off", NULL, &bad), "/usr/sbin/onu-config token off"));

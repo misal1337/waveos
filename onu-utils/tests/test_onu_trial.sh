@@ -217,5 +217,17 @@ trial
 check '[ "$result" = failed ] && logged reboot'
 teardown
 
+echo "a restart a person asks for keeps the system that runs, on trial or not"
+setup
+export PATH="$T/bin:$PATH"
+echo trial >"$ONU_ROOT/run/onu-trial"
+sh "$HERE/scripts/onu-restart"
+check '[ "$(tr "\n" " " <"$LOG")" = "onu-update commit reboot  " ]'
+: >"$LOG"
+echo committed >"$ONU_ROOT/run/onu-trial"
+sh "$HERE/scripts/onu-restart"
+check '[ "$(cat "$LOG")" = "reboot " ]'
+teardown
+
 echo "test_onu_trial: $checks checks, $failures failed"
 [ "$failures" -eq 0 ]

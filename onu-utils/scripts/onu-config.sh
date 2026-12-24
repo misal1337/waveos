@@ -101,6 +101,7 @@ TOKEN=$RUN/onu-pond-token
 MONITOR_TOKEN=$RUN/onu-pond-monitor-token
 POND_DIR=$RUN/pond
 SOURCE=$RUN/onu-identity-source
+WAITS=$RUN/onu-identity-waits
 STATE=$RUN/onu-store
 SHADOW=$RUN/shadow
 IMAGE_SHADOW=$ROOT/etc/shadow.image
@@ -399,7 +400,11 @@ identity() {
 	}')
 	[ -n "$ids" ] && [ -n "$STORE" ] || return 1
 	printf '%s\n' "$ids" | onu-config --store "$STORE" import || return 1
-	put_identity "$(contents)"
+	before=$(cat "$IDENTITY" 2>/dev/null)
+	put_identity "$(contents)" || return 1
+	# The OLT knows the stick by the one before until a start or onu-apply
+	# reidentify.
+	[ "$before" = "$(cat "$IDENTITY")" ] || (umask 022 && : >"$WAITS")
 }
 
 # The stick's own settings of KEY=VALUE lines on the standard input, as SYS_

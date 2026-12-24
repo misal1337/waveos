@@ -210,7 +210,7 @@ check '! grep -q -e not-a-real-one -e "^ploam_password" -e "^loid_password=" "$T
 rm -f "$R/run/onu-identity" "$R/run/onu-identity-source"
 ONU_ROOT=$R "$ONUCFG" identity-current </dev/null >"$T/out" 2>"$T/err"
 rc=$?
-check '[ $rc -eq 0 ] && [ "$(cat "$T/out")" = "$(printf "ploam_set=0\nloid_password_set=0\nsource=")" ]'
+check '[ $rc -eq 0 ] && [ "$(cat "$T/out")" = "$(printf "ploam_set=0\nloid_password_set=0\nrestart_needed=0\nsource=")" ]'
 
 echo "test_onu_config_settings: $checks checks, $failures failed"
 [ "$failures" -eq 0 ]

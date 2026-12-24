@@ -157,6 +157,16 @@ check 'stored ID_SERIAL=YYYYYYYYYYYY'
 check 'stored MODE=passthrough'
 teardown
 
+echo "a changed identity waits for the next start, the same one does not"
+setup
+run load
+echo VERSION=V2.0 | "$STORE_SCRIPT" identity 2>/dev/null
+check 'stored ID_VERSION=V2.0 && [ -e "$ONU_ROOT/run/onu-identity-waits" ]'
+rm "$ONU_ROOT/run/onu-identity-waits"
+echo VERSION=V2.0 | "$STORE_SCRIPT" identity 2>/dev/null
+check '[ $? -eq 0 ] && [ ! -e "$ONU_ROOT/run/onu-identity-waits" ]'
+teardown
+
 echo "with no identity anywhere, load says so"
 setup
 : >"$T/ponid.fail"

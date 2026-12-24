@@ -382,8 +382,8 @@ out:
 
 /*
  * A new identity: the OLT sees the stick leave and a new one arrive, and
- * omcid starts again; it goes on from the MIB it kept in /run/omcid/mib until
- * the OLT builds a new one for it.
+ * omcid starts again. The MIB it kept in /run/omcid/mib goes: it holds the
+ * identity of before, and omcid would go on telling the OLT that one.
  */
 static int reidentify(void)
 {
@@ -418,6 +418,8 @@ static int reidentify(void)
 		run(0, "killall", "-KILL", "omcid", NULL);
 		sleep_tenths(1);
 	}
+	unlink(PATHF(path, "%s/run/omcid/mib", g_root));
+	unlink(PATHF(path, "%s/run/onu-identity-waits", g_root));
 	omcid_run(strcmp(want, "router") ? "bridge" : "router");
 	log_msg("registering again");
 	return 0;
