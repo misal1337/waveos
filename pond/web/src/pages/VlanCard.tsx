@@ -109,8 +109,7 @@ export function VlanCard() {
       <QueryState reads={[pvid, mgmt]}>
         {() =>
           p &&
-          mode &&
-          (
+          mode && (
             <div className="grid gap-4">
               <p role="status" className="text-base font-medium">
                 {router ? t("vlan.routing") : now(p, mode)}
@@ -140,7 +139,10 @@ export function VlanCard() {
                       {t(f.vlan === p.pvid ? "vlan.foundInUse" : KIND[f.kind], { vlan: f.vlan })}
                     </button>
                   ))}
-                <span role="status" className="min-w-0 flex-1 basis-64 text-xs text-base-content/70">
+                <span
+                  role="status"
+                  className="min-w-0 flex-1 basis-64 text-xs text-base-content/70"
+                >
                   {detect === "failed"
                     ? t("vlan.detectFailed")
                     : detect === "done"
@@ -176,7 +178,11 @@ export function VlanCard() {
                             inputMode="numeric"
                             value={value}
                             onInput={(e) => setTyped(e.currentTarget.value)}
-                            error={value !== "" && !valid ? t("vlan.rule", { own: own ?? "" }) : undefined}
+                            error={
+                              value !== "" && !valid
+                                ? t("vlan.rule", { own: own ?? "" })
+                                : undefined
+                            }
                           />
                         </div>
                       </div>

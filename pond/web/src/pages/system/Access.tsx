@@ -76,7 +76,6 @@ import {
 } from "../../lib/keys";
 import type { z } from "../../lib/schemas";
 import { passwordFailure, passwordSchema } from "../SignIn";
-import { MgmtCard } from "./Mgmt";
 import { Columns, Hint, Mono, Pair, Stack } from "./shared";
 
 const KEY_PROBLEM: Record<KeyProblem, Key> = {
@@ -1314,7 +1313,6 @@ export function PanelAccessPage() {
           <SessionsCard />
           <TokenCard />
           <MonitoringCard />
-          <MgmtCard part="vlan" />
         </Stack>
       </Columns>
     </Page>

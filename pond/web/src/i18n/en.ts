@@ -956,6 +956,7 @@ export const en = {
     modeMgmtOnlyHint: "After rebooting in Bridge mode, reach the panel at {ip} using a static IP on your PC (no DHCP server in Bridge mode).",
     modeBridgeConfirm: "Remove all WAN connections and local networks, switch to Bridge (SFU) mode, and reboot?",
     modeWanType: "WAN connection",
+    modeHome: "LAN",
     modeStatic: "Static IP",
     modeStaticIp: "WAN IP / subnet",
     modeStaticGw: "WAN gateway",
@@ -1078,11 +1079,6 @@ export const en = {
     mgmtTitle: "The ONU's IP address",
     mgmtHint:
       "Where this page and SSH answer. Behind a gateway, other networks can reach them too. This traffic never goes out to the fiber.",
-    mgmtAddVlan: "Try the new VLAN",
-    mgmtVlan: "Management VLAN",
-    mgmtVlanHint:
-      "The VLAN that keeps this page apart from the fiber. The ONU uses it by itself: change it only if your operator uses {vlan} too.",
-    mgmtVlanRequired: "A VLAN from 1 to 4094",
     mgmtAddress: "Address",
     mgmtAddressHint: "An address with its prefix, e.g. 192.0.2.2/30.",
     mgmtAddressRule: "An IPv4 address with its prefix, e.g. 192.0.2.2/30",
@@ -1098,8 +1094,7 @@ export const en = {
     mgmtConfirm:
       "Add the new management settings? The ones in use stay until you confirm the new from a panel opened at the new address.",
     mgmtPending:
-      "The new address {address} ({where}) works beside the old one. Open the panel at the new address and confirm the change there; the old one then goes.",
-    mgmtPendingVlan: "in VLAN {vlan}",
+      "The new address {address}{where} works beside the old one. Open the panel at the new address and confirm the change there; the old one then goes.",
     mgmtPendingGateway: ", gateway {gateway}",
     mgmtConfirmHere:
       "This panel runs at the new address, so the change worked. Confirm it and the old address goes.",

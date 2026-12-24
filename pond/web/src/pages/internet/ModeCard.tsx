@@ -94,7 +94,7 @@ export function ModeCard() {
   const [selected, setSelected] = useState<Selected | null>(null);
   const mode: Selected = selected ?? (isRouter ? "router" : "bridge");
 
-  const [wanKind, setWanKind] = useState<WanKind>("dhcp");
+  const [wanKind, setWanKind] = useState<WanKind>("pppoe");
   const [typedVlan, setVlan] = useState<string | null>(null);
   const [wanMac, setWanMac] = useState("");
   const [pppUser, setPppUser] = useState("");
@@ -134,8 +134,7 @@ export function ModeCard() {
   const cleanMac = wanMac.trim().replace(/-/g, ":").toUpperCase();
   const macValid = cleanMac === "" || /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(cleanMac);
   const serviceValid = SERVICE_NAME.test(service.trim());
-  const pppValid =
-    wanKind !== "pppoe" || (pppUser.trim() !== "" && pppPass !== "" && serviceValid);
+  const pppValid = wanKind !== "pppoe" || (pppUser.trim() !== "" && pppPass !== "" && serviceValid);
   const staticNet = net4(staticAddr);
   const staticGwNum = ip4(staticGw.trim());
   const staticValid =
@@ -252,7 +251,9 @@ export function ModeCard() {
             setErr(null);
           }}
           className={`flex flex-col gap-1 rounded-box border p-3 text-left transition-colors ${
-            mode === "bridge" ? "border-primary bg-primary/5" : "border-base-300 hover:bg-base-200/50"
+            mode === "bridge"
+              ? "border-primary bg-primary/5"
+              : "border-base-300 hover:bg-base-200/50"
           }`}
         >
           <div className="flex w-full items-center justify-between gap-2">
@@ -274,7 +275,9 @@ export function ModeCard() {
             setErr(null);
           }}
           className={`flex flex-col gap-1 rounded-box border p-3 text-left transition-colors ${
-            mode === "router" ? "border-primary bg-primary/5" : "border-base-300 hover:bg-base-200/50"
+            mode === "router"
+              ? "border-primary bg-primary/5"
+              : "border-base-300 hover:bg-base-200/50"
           }`}
         >
           <div className="flex w-full items-center justify-between gap-2">
@@ -316,14 +319,17 @@ export function ModeCard() {
 
       {showRouterForm && (
         <div className="mt-4 grid gap-4 rounded-box border border-base-300 bg-base-200/40 p-4">
-          <div className="grid gap-4 md:grid-cols-3">
-            <div className="grid content-start gap-2">
-              <span className="text-sm font-semibold">{t("internet.modeWanType")}</span>
-              <div className="join">
-                {(["dhcp", "static", "pppoe"] as const).map((k) => (
+          <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
+            <section className="grid content-start gap-4" aria-labelledby="mode-wan">
+              <h3 id="mode-wan" className="border-b border-base-300 pb-2 font-semibold">
+                {t("internet.modeWanType")}
+              </h3>
+              <div className="join grid grid-cols-3">
+                {(["pppoe", "dhcp", "static"] as const).map((k) => (
                   <button
                     key={k}
                     type="button"
+                    aria-pressed={wanKind === k}
                     className={`btn btn-sm join-item ${wanKind === k ? "btn-primary" : ""}`}
                     onClick={() => setWanKind(k)}
                   >
@@ -331,6 +337,48 @@ export function ModeCard() {
                   </button>
                 ))}
               </div>
+              {wanKind === "pppoe" && (
+                <>
+                  <Field
+                    label={t("internet.user")}
+                    value={pppUser}
+                    onInput={(e) => setPppUser(e.currentTarget.value)}
+                  />
+                  <Field
+                    label={t("internet.modePassword")}
+                    secret
+                    value={pppPass}
+                    onInput={(e) => setPppPass(e.currentTarget.value)}
+                  />
+                </>
+              )}
+              {wanKind === "static" && (
+                <>
+                  <Field
+                    label={t("internet.modeStaticIp")}
+                    placeholder="198.51.100.10/24"
+                    mono
+                    value={staticAddr}
+                    onInput={(e) => setStaticAddr(e.currentTarget.value)}
+                    error={staticAddr !== "" && !staticNet ? t("internet.modeLanIpBad") : undefined}
+                  />
+                  <Field
+                    label={t("internet.modeStaticGw")}
+                    placeholder="198.51.100.1"
+                    mono
+                    value={staticGw}
+                    onInput={(e) => setStaticGw(e.currentTarget.value)}
+                  />
+                  <Field
+                    label={t("internet.modeStaticDns")}
+                    placeholder="192.0.2.53 198.51.100.53"
+                    mono
+                    value={staticDns}
+                    onInput={(e) => setStaticDns(e.currentTarget.value)}
+                    error={!validIpList(staticDns) ? t("internet.modeDnsBad") : undefined}
+                  />
+                </>
+              )}
               <VlanField
                 value={vlan}
                 onChange={setVlan}
@@ -338,11 +386,32 @@ export function ModeCard() {
                 options={options}
                 use={kindOf}
                 known={ready && options.length > 0}
-                error={vlan !== "" && !vlanValid ? t("sfp.mgmtVlanRequired") : undefined}
+                error={vlan !== "" && !vlanValid ? t("form.vlan") : undefined}
               />
-            </div>
+              {wanKind === "pppoe" && (
+                <Field
+                  label={t("internet.service")}
+                  hint={t("internet.serviceHint")}
+                  value={service}
+                  onInput={(e) => setService(e.currentTarget.value)}
+                  error={!serviceValid ? t("internet.serviceBad") : undefined}
+                />
+              )}
+              <Field
+                label={t("internet.modeMac")}
+                hint={t("internet.modeMacHint")}
+                placeholder="00:00:5E:00:53:01"
+                mono
+                value={wanMac}
+                onInput={(e) => setWanMac(e.currentTarget.value)}
+                error={!macValid ? t("internet.modeMacBad") : undefined}
+              />
+            </section>
 
-            <div className="grid content-start gap-2">
+            <section className="grid content-start gap-4" aria-labelledby="mode-lan">
+              <h3 id="mode-lan" className="border-b border-base-300 pb-2 font-semibold">
+                {t("internet.modeHome")}
+              </h3>
               <Field
                 label={t("internet.modeLanIp")}
                 hint={sameAsMgmt ? t("internet.modeLanSameMgmt") : t("internet.modeLanIpHint")}
@@ -350,91 +419,24 @@ export function ModeCard() {
                 onInput={(e) => setLanAddr(e.currentTarget.value)}
                 error={!lanValid ? t("internet.modeLanIpBad") : undefined}
               />
-            </div>
-
-            <div className="grid content-start gap-2">
-              <span className="text-sm font-semibold">{t("lan.dhcp")}</span>
-              <div className="join">
-                <button
-                  type="button"
-                  className={`btn btn-sm join-item ${dhcp ? "btn-primary" : ""}`}
-                  onClick={() => setDhcp(true)}
-                >
-                  {t("internet.modeOn")}
-                </button>
-                <button
-                  type="button"
-                  className={`btn btn-sm join-item ${!dhcp ? "btn-primary" : ""}`}
-                  onClick={() => setDhcp(false)}
-                >
-                  {t("internet.modeOff")}
-                </button>
+              <div className="grid content-start gap-2">
+                <span className="text-sm font-semibold">{t("lan.dhcp")}</span>
+                <div className="join grid w-40 grid-cols-2">
+                  {[true, false].map((on) => (
+                    <button
+                      key={String(on)}
+                      type="button"
+                      aria-pressed={dhcp === on}
+                      className={`btn btn-sm join-item ${dhcp === on ? "btn-primary" : ""}`}
+                      onClick={() => setDhcp(on)}
+                    >
+                      {t(on ? "internet.modeOn" : "internet.modeOff")}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs text-base-content/70">{t("internet.modeDhcpHint")}</p>
               </div>
-              <p className="text-xs text-base-content/70">{t("internet.modeDhcpHint")}</p>
-            </div>
-          </div>
-
-          {wanKind === "pppoe" && (
-            <div className="grid gap-4 md:grid-cols-2">
-              <Field
-                label={t("internet.user")}
-                value={pppUser}
-                onInput={(e) => setPppUser(e.currentTarget.value)}
-              />
-              <Field
-                label={t("internet.modePassword")}
-                secret
-                value={pppPass}
-                onInput={(e) => setPppPass(e.currentTarget.value)}
-              />
-              <Field
-                label={t("internet.service")}
-                hint={t("internet.serviceHint")}
-                value={service}
-                onInput={(e) => setService(e.currentTarget.value)}
-                error={!serviceValid ? t("internet.serviceBad") : undefined}
-              />
-            </div>
-          )}
-
-          {wanKind === "static" && (
-            <div className="grid gap-4 md:grid-cols-3">
-              <Field
-                label={t("internet.modeStaticIp")}
-                placeholder="198.51.100.10/24"
-                mono
-                value={staticAddr}
-                onInput={(e) => setStaticAddr(e.currentTarget.value)}
-                error={staticAddr !== "" && !staticNet ? t("internet.modeLanIpBad") : undefined}
-              />
-              <Field
-                label={t("internet.modeStaticGw")}
-                placeholder="198.51.100.1"
-                mono
-                value={staticGw}
-                onInput={(e) => setStaticGw(e.currentTarget.value)}
-              />
-              <Field
-                label={t("internet.modeStaticDns")}
-                placeholder="1.1.1.1 8.8.8.8"
-                mono
-                value={staticDns}
-                onInput={(e) => setStaticDns(e.currentTarget.value)}
-                error={!validIpList(staticDns) ? t("internet.modeDnsBad") : undefined}
-              />
-            </div>
-          )}
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <Field
-              label={t("internet.modeMac")}
-              hint={t("internet.modeMacHint")}
-              placeholder="00:00:5E:00:53:01"
-              mono
-              value={wanMac}
-              onInput={(e) => setWanMac(e.currentTarget.value)}
-              error={!macValid ? t("internet.modeMacBad") : undefined}
-            />
+            </section>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -462,11 +464,7 @@ export function ModeCard() {
               ? t("internet.modeRebootRouter", { ip: rebooting.ip })
               : t("internet.modeRebootBridge", { ip: rebooting.ip })}
           </span>
-          <a
-            href={`https://${rebooting.ip}/`}
-            className="btn btn-sm btn-primary"
-            rel="noreferrer"
-          >
+          <a href={`https://${rebooting.ip}/`} className="btn btn-sm btn-primary" rel="noreferrer">
             {`https://${rebooting.ip}`}
             <ExternalLink className="size-3.5" />
           </a>

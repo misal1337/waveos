@@ -106,76 +106,79 @@ function Vlans() {
     <div className="grid min-h-0 flex-1 gap-4">
       <PacketWalk paths={paths} live={live} />
       <Card scroll className="min-h-0">
-      <QueryState reads={[net, bridge]}>
-        <QueryNote reads={omci} aside />
-        <table className={`${TABLE} table-pin-rows`}>
-          <thead>
-            <tr className="[&>th]:align-bottom">
-              <th className="w-40">VLAN</th>
-              <th>{t("switch.vlanUse")}</th>
-              <th className="w-48">
-                {t("switch.hostSide")}
-                <span className="block font-normal">{t("switch.sfpPort")}</span>
-              </th>
-              <th className="w-40">{t("switch.stick")}</th>
-              <th className="w-56">
-                {t("switch.operatorSide")}
-                <span className="block font-normal">{t("switch.fibreSide")}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {paths.map((p) => {
-              const more = carries(p.fibre ?? p.vid);
-              const to = ROLE_PAGE[p.role];
-              return (
-                <tr key={p.vid}>
-                  <td>
-                    <span className="grid gap-0.5">
-                      <span className="tabular font-semibold">{p.vid}</span>
-                      {p.fibre != null && (
-                        <Detail>{t("internet.onFibre", { vid: p.fibre })}</Detail>
-                      )}
-                    </span>
-                  </td>
-                  <td>
-                    <span className="grid gap-0.5">
-                      {to ? (
-                        <Link to={to} className="link link-hover link-primary">
-                          {t(VLAN_ROLE[p.role])}
-                        </Link>
-                      ) : (
-                        <span>{t(VLAN_ROLE[p.role])}</span>
-                      )}
-                      {more.length > 0 && <Detail>{more.join(" · ")}</Detail>}
-                    </span>
-                  </td>
-                  <td>{p.host ? t(HOST[p.host]) : "–"}</td>
-                  <td>
-                    {p.ends
-                      ? t("switch.endsHere")
-                      : p.host && p.gems.length
-                        ? t("switch.passes")
-                        : "–"}
-                  </td>
-                  <td>
-                    {p.gems.length ? (
-                      <Link
-                        to="/operator/channels"
-                        className="link link-hover link-primary tabular"
-                      >
-                        GEM {p.gems.join(", ")}
-                      </Link>
-                    ) : (
-                      "–"
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </QueryState>
+        <QueryState reads={[net, bridge]}>
+          <QueryNote reads={omci} aside />
+          <table className={`${TABLE} table-pin-rows`}>
+            <thead>
+              <tr className="[&>th]:align-bottom">
+                <th className="w-40">VLAN</th>
+                <th>{t("switch.vlanUse")}</th>
+                <th className="w-48">
+                  {t("switch.hostSide")}
+                  <span className="block font-normal">{t("switch.sfpPort")}</span>
+                </th>
+                <th className="w-40">{t("switch.stick")}</th>
+                <th className="w-56">
+                  {t("switch.operatorSide")}
+                  <span className="block font-normal">{t("switch.fibreSide")}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {/* The stick's own mark on its frames (management) is no VLAN of anyone's to set. */}
+              {paths
+                .filter((p) => p.role !== "management")
+                .map((p) => {
+                  const more = carries(p.fibre ?? p.vid);
+                  const to = ROLE_PAGE[p.role];
+                  return (
+                    <tr key={p.vid}>
+                      <td>
+                        <span className="grid gap-0.5">
+                          <span className="tabular font-semibold">{p.vid}</span>
+                          {p.fibre != null && (
+                            <Detail>{t("internet.onFibre", { vid: p.fibre })}</Detail>
+                          )}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="grid gap-0.5">
+                          {to ? (
+                            <Link to={to} className="link link-hover link-primary">
+                              {t(VLAN_ROLE[p.role])}
+                            </Link>
+                          ) : (
+                            <span>{t(VLAN_ROLE[p.role])}</span>
+                          )}
+                          {more.length > 0 && <Detail>{more.join(" · ")}</Detail>}
+                        </span>
+                      </td>
+                      <td>{p.host ? t(HOST[p.host]) : "–"}</td>
+                      <td>
+                        {p.ends
+                          ? t("switch.endsHere")
+                          : p.host && p.gems.length
+                            ? t("switch.passes")
+                            : "–"}
+                      </td>
+                      <td>
+                        {p.gems.length ? (
+                          <Link
+                            to="/operator/channels"
+                            className="link link-hover link-primary tabular"
+                          >
+                            GEM {p.gems.join(", ")}
+                          </Link>
+                        ) : (
+                          "–"
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+            </tbody>
+          </table>
+        </QueryState>
       </Card>
     </div>
   );
@@ -596,12 +599,15 @@ export function VlansPage() {
   const { t } = useI18n();
   return (
     <Page title={t("nav.vlans")} hint={t("vlan.hint")}>
-      <VlanCard />
-      <details className="mt-4">
-        <summary className="cursor-pointer text-sm font-medium">{t("vlan.details")}</summary>
-        <p className="my-3 text-sm text-base-content/70">{t("switch.vlanHint")}</p>
-        <Vlans />
-      </details>
+      {/* As high as it is: the page scrolls, rather than its cards shrink. */}
+      <div className="shrink-0 pb-4">
+        <VlanCard />
+        <details className="mt-4">
+          <summary className="cursor-pointer text-sm font-medium">{t("vlan.details")}</summary>
+          <p className="my-3 text-sm text-base-content/70">{t("switch.vlanHint")}</p>
+          <Vlans />
+        </details>
+      </div>
     </Page>
   );
 }

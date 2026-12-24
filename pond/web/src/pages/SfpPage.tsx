@@ -278,7 +278,7 @@ export function SfpPage() {
             <LaneCard />
           </div>
           <div className="grid content-start">
-            <MgmtCard part="address" />
+            <MgmtCard />
           </div>
         </div>
         <Card title={t("sfp.traffic")} action={<HistoryNote />}>

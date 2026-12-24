@@ -958,6 +958,7 @@ export const es: Dictionary = {
     modeMgmtOnlyHint: "Tras reiniciar en modo Puente, accede al panel en {ip} usando una IP estática en tu PC (sin DHCP en modo Puente).",
     modeBridgeConfirm: "¿Eliminar todas las conexiones WAN y redes locales, cambiar a modo Puente (SFU) y reiniciar?",
     modeWanType: "Conexión WAN",
+    modeHome: "LAN",
     modeStatic: "IP estática",
     modeStaticIp: "IP WAN / subred",
     modeStaticGw: "Puerta de enlace WAN",
@@ -1082,11 +1083,6 @@ export const es: Dictionary = {
     mgmtTitle: "Dirección IP de la ONU",
     mgmtHint:
       "Dónde responden esta página y SSH. Con una puerta de enlace, otras redes también llegan a ellas. Este tráfico nunca sale hacia la fibra.",
-    mgmtAddVlan: "Probar la nueva VLAN",
-    mgmtVlan: "VLAN de gestión",
-    mgmtVlanHint:
-      "La VLAN que separa esta página de la fibra. La ONU la usa por sí sola: cámbiela solo si su operador también usa la {vlan}.",
-    mgmtVlanRequired: "Una VLAN del 1 al 4094",
     mgmtAddress: "Dirección",
     mgmtAddressHint: "Una dirección con su prefijo, p. ej., 192.0.2.2/30.",
     mgmtAddressRule: "Una dirección IPv4 con su prefijo, p. ej., 192.0.2.2/30",
@@ -1102,8 +1098,7 @@ export const es: Dictionary = {
     mgmtConfirm:
       "¿Agregar la nueva configuración de gestión? La actual se mantiene hasta que confirme la nueva desde un panel abierto en la nueva dirección.",
     mgmtPending:
-      "La nueva dirección {address} ({where}) funciona junto a la anterior. Abra el panel en la nueva dirección y confirme el cambio allí; entonces la anterior se eliminará.",
-    mgmtPendingVlan: "en la VLAN {vlan}",
+      "La nueva dirección {address}{where} funciona junto a la anterior. Abra el panel en la nueva dirección y confirme el cambio allí; entonces la anterior se eliminará.",
     mgmtPendingGateway: ", puerta de enlace {gateway}",
     mgmtConfirmHere:
       "Este panel se ejecuta en la nueva dirección, por lo que el cambio funcionó. Confírmelo y la dirección anterior se eliminará.",

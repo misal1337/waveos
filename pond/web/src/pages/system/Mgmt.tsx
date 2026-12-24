@@ -4,9 +4,8 @@
 /*
  * The address the stick is reached on. New settings are added beside the old
  * ones and replace them only when confirmed from a panel opened at the new
- * address, as they can cut the panel off: on the
- * LAN page with its gateway, and under System the VLAN that keeps management
- * away from the fibre, which the stick uses by itself.
+ * address, as they can cut the panel off. The VLAN that keeps management away
+ * from the fibre is the stick's own affair: it goes back as it came.
  */
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -18,7 +17,7 @@ import { QueryNote } from "../../components/Read";
 import { Card, Facts } from "../../components/ui";
 import { useI18n } from "../../i18n";
 import { ip4, net4 } from "../../lib/ipv4";
-import { vlan, z } from "../../lib/schemas";
+import { z } from "../../lib/schemas";
 
 /** Whether @cidr is an IPv4 address with its prefix. */
 const isCidr = (v: string) => {
@@ -40,7 +39,7 @@ function gatewayFits(gateway: string, cidr: string) {
   return n.last - n.first < 2 || (g !== n.first && g !== n.last);
 }
 
-export function MgmtCard({ part }: { part: "address" | "vlan" }) {
+export function MgmtCard() {
   const { t } = useI18n();
   const mgmt = useMgmt();
   const change = useMgmtChange();
@@ -48,12 +47,10 @@ export function MgmtCard({ part }: { part: "address" | "vlan" }) {
   const m = mgmt.data;
   const schema = z
     .object({
-      vlan: vlan(t),
       address: z.string().check(z.trim(), z.refine(isCidr, t("sfp.mgmtAddressRule"))),
       gateway: z.string().check(z.trim()),
     })
     .check(
-      z.refine((v) => v.vlan !== "", { message: t("sfp.mgmtVlanRequired"), path: ["vlan"] }),
       z.refine((v) => v.gateway === "" || !isCidr(v.address) || gatewayFits(v.gateway, v.address), {
         message: t("sfp.mgmtGatewayRule"),
         path: ["gateway"],
@@ -63,7 +60,6 @@ export function MgmtCard({ part }: { part: "address" | "vlan" }) {
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     values: {
-      vlan: m?.vlan != null ? String(m.vlan) : "",
       address: m?.address ?? "",
       gateway: m?.gateway ?? "",
     },
@@ -74,10 +70,10 @@ export function MgmtCard({ part }: { part: "address" | "vlan" }) {
   const onNew = pending && here === pending.address.split("/")[0];
 
   return (
-    <Card title={t(part === "vlan" ? "sfp.mgmtVlan" : "sfp.mgmtTitle")}>
-      <p className="text-sm text-base-content/70">{part === "vlan" ? t("sfp.mgmtVlanHint", { vlan: m?.vlan ?? "" }) : t("sfp.mgmtHint")}</p>
+    <Card title={t("sfp.mgmtTitle")}>
+      <p className="text-sm text-base-content/70">{t("sfp.mgmtHint")}</p>
       <QueryNote reads={mgmt} missing={t("sfp.mgmtUnavailable")} />
-      {m && part === "address" && (
+      {m && (
         <Facts
           rows={[
             [
@@ -114,11 +110,9 @@ export function MgmtCard({ part }: { part: "address" | "vlan" }) {
               ? t("sfp.mgmtConfirmHere")
               : t("sfp.mgmtPending", {
                   address: pending.address,
-                  where:
-                    t("sfp.mgmtPendingVlan", { vlan: pending.vlan }) +
-                    (pending.gateway
-                      ? t("sfp.mgmtPendingGateway", { gateway: pending.gateway })
-                      : ""),
+                  where: pending.gateway
+                    ? t("sfp.mgmtPendingGateway", { gateway: pending.gateway })
+                    : "",
                 })}
           </span>
           <span className="flex flex-wrap gap-2">
@@ -159,47 +153,34 @@ export function MgmtCard({ part }: { part: "address" | "vlan" }) {
         <form
           onSubmit={form.handleSubmit((v) => {
             if (!window.confirm(t("sfp.mgmtConfirm"))) return;
-            change.mutate({ VLAN: v.vlan, ADDRESS: v.address, GATEWAY: v.gateway });
+            change.mutate({ VLAN: String(m?.vlan ?? ""), ADDRESS: v.address, GATEWAY: v.gateway });
           })}
           noValidate
           className="grid gap-3"
         >
-          {part === "vlan" ? (
-            <div className="sm:w-1/2">
-              <Field
-                label={t("sfp.mgmtVlan")}
-                hint=""
-                inputMode="numeric"
-                error={errors.vlan?.message}
-                disabled={!m}
-                {...form.register("vlan")}
-              />
-            </div>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field
-                label={t("sfp.mgmtAddress")}
-                hint={t("sfp.mgmtAddressHint")}
-                error={errors.address?.message}
-                disabled={!m}
-                {...form.register("address")}
-              />
-              <Field
-                label={t("sfp.mgmtGateway")}
-                hint={t("sfp.mgmtGatewayHint")}
-                error={errors.gateway?.message}
-                disabled={!m}
-                {...form.register("gateway")}
-              />
-            </div>
-          )}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field
+              label={t("sfp.mgmtAddress")}
+              hint={t("sfp.mgmtAddressHint")}
+              error={errors.address?.message}
+              disabled={!m}
+              {...form.register("address")}
+            />
+            <Field
+              label={t("sfp.mgmtGateway")}
+              hint={t("sfp.mgmtGatewayHint")}
+              error={errors.gateway?.message}
+              disabled={!m}
+              {...form.register("gateway")}
+            />
+          </div>
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="submit"
               className="btn btn-primary btn-sm"
               disabled={!m || !isDirty || change.isPending}
             >
-              {t(part === "vlan" ? "sfp.mgmtAddVlan" : "sfp.mgmtAdd")}
+              {t("sfp.mgmtAdd")}
             </button>
             <SaveState {...state} />
             <span className="min-w-0 flex-1 basis-64 text-xs text-base-content/70">

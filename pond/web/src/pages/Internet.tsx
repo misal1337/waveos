@@ -8,7 +8,7 @@
  * in to them from the internet (pages/Nat.tsx); and the firewall's rules
  * (pages/Firewall.tsx). On the first, the connections, and at their right,
  * while it is open, the form that adds or changes one (components/SidePanel);
- * with no connection yet it is open from the start. A connection is PPPoE, a
+ * a bridge has none, and shows the operating mode alone. A connection is PPPoE, a
  * static address or DHCP, and runs in a VLAN of the operator's; a VLAN
  * without one goes through the stick as a bridge, to the host.
  *
@@ -27,7 +27,7 @@ import { SidePanel, withPanel } from "../components/SidePanel";
 import { Dot } from "../components/ui";
 import { useI18n } from "../i18n";
 import { takeOltLogin } from "../lib/handoff";
-import { type FibreView, fibre, served } from "../lib/state";
+import { type FibreView, fibre, lans, served } from "../lib/state";
 import { FirewallSection, useFwCount } from "./Firewall";
 import { ConnForm } from "./internet/ConnForm";
 import { ConnList } from "./internet/ConnList";
@@ -91,38 +91,44 @@ function Conns() {
     setEditKey(null);
     setOpen(false);
   };
-  const shown = open || editing != null || list.length === 0;
+  const shown = open || editing != null;
+  /* A bridge has no connections of its own: the router's form makes the first. */
+  const routes = list.length > 0 || lans(live).length > 0 || login != null;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <QueryNote reads={[omci, net]} aside />
       {!l2 && <NoServices fib={fib} />}
-      <ModeCard />
-      <div className={withPanel(shown)}>
-        <div className="min-h-0">
-          <ConnList
-            list={list}
-            services={services}
-            l2={l2}
-            editing={editKey}
-            onEdit={(c: Conn) => show(c.key)}
-            onAdd={room(list) ? () => show(null) : undefined}
-          />
-        </div>
-        {shown && (
-          <SidePanel ref={form} onClose={list.length ? close : undefined}>
-            <ConnForm
-              list={list}
-              kind={kind}
-              onKind={setKind}
-              editing={editing}
-              onEditDone={close}
-              onClose={list.length ? close : undefined}
-              login={login}
-            />
-          </SidePanel>
-        )}
+      <div className="shrink-0">
+        <ModeCard />
       </div>
+      {routes && (
+        <div className={`${withPanel(shown)} shrink-0 xl:h-[40rem] xl:flex-none`}>
+          <div className="min-h-0">
+            <ConnList
+              list={list}
+              services={services}
+              l2={l2}
+              editing={editKey}
+              onEdit={(c: Conn) => show(c.key)}
+              onAdd={room(list) ? () => show(null) : undefined}
+            />
+          </div>
+          {shown && (
+            <SidePanel ref={form} onClose={list.length ? close : undefined}>
+              <ConnForm
+                list={list}
+                kind={kind}
+                onKind={setKind}
+                editing={editing}
+                onEditDone={close}
+                onClose={list.length ? close : undefined}
+                login={login}
+              />
+            </SidePanel>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -140,11 +146,11 @@ export function useInternetCounts(): Record<InternetPage, number | null> {
   const lan = useLanCounts();
   const nat = useNatCount();
   const fw = useFwCount();
-  const lans = served(live, "lans");
+  const nets = served(live, "lans");
   return {
     wan: conns(live).length,
-    lan: lans ? lan.nets : null,
-    clients: lans ? lan.devices : null,
+    lan: nets ? lan.nets : null,
+    clients: nets ? lan.devices : null,
     nat: served(live, "forwards") ? nat : null,
     fw: served(live, "rules") ? fw : null,
     routes: null,

@@ -948,6 +948,7 @@ export const pl: Dictionary = {
     modeMgmtOnlyHint: "Po restarcie w trybie Mostek otwórz panel pod adresem {ip} ze statycznym IP na PC (brak DHCP w trybie Mostek).",
     modeBridgeConfirm: "Usunąć wszystkie połączenia WAN i sieci lokalne, przełączyć w tryb Mostek (SFU) i zrestartować?",
     modeWanType: "Połączenie WAN",
+    modeHome: "LAN",
     modeStatic: "Statyczne IP",
     modeStaticIp: "IP WAN / podsieć",
     modeStaticGw: "Brama WAN",
@@ -1072,11 +1073,6 @@ export const pl: Dictionary = {
     mgmtTitle: "Adres IP wkładki",
     mgmtHint:
       "Gdzie odpowiadają ta strona i SSH. Z bramą dosięgną ich też inne sieci. Ten ruch nigdy nie wychodzi na światłowód.",
-    mgmtAddVlan: "Wypróbuj nowy VLAN",
-    mgmtVlan: "VLAN zarządzania",
-    mgmtVlanHint:
-      "VLAN, który oddziela tę stronę od światłowodu. Wkładka używa go sama: zmień go tylko wtedy, gdy operator też używa {vlan}.",
-    mgmtVlanRequired: "VLAN od 1 do 4094",
     mgmtAddress: "Adres",
     mgmtAddressHint: "Adres z maską, np. 192.0.2.2/30.",
     mgmtAddressRule: "Adres IPv4 z maską, np. 192.0.2.2/30",
@@ -1092,8 +1088,7 @@ export const pl: Dictionary = {
     mgmtConfirm:
       "Dodać nowe ustawienia zarządzania? Obecne zostają, dopóki nie potwierdzisz nowych z panelu otwartego pod nowym adresem.",
     mgmtPending:
-      "Nowy adres {address} ({where}) działa obok starego. Otwórz panel pod nowym adresem i potwierdź tam zmianę; wtedy stary zniknie.",
-    mgmtPendingVlan: "w VLAN-ie {vlan}",
+      "Nowy adres {address}{where} działa obok starego. Otwórz panel pod nowym adresem i potwierdź tam zmianę; wtedy stary zniknie.",
     mgmtPendingGateway: ", brama {gateway}",
     mgmtConfirmHere:
       "Ten panel działa pod nowym adresem, więc zmiana się udała. Potwierdź ją, a stary adres zniknie.",
