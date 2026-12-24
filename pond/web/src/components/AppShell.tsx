@@ -398,7 +398,6 @@ export function AppShell({ children }: { children?: ReactNode }) {
   const navigate = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const live = useLive();
-  const name = live.data?.hostname || live.data?.model;
   const productName = useProductName(t, live.data?.product);
   const product = t("app.product", { name: productName });
   const now = useNow();
@@ -437,9 +436,6 @@ export function AppShell({ children }: { children?: ReactNode }) {
             );
           })}
         </nav>
-        {name && (
-          <span className="hidden truncate text-xs text-base-content/60 lg:inline">{name}</span>
-        )}
         <Busy />
         <LastAnswer now={now} />
         <Clock now={now} />

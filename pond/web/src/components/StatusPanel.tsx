@@ -13,6 +13,7 @@ import { useMgmt } from "../api/config";
 import { useLive, useTraffic } from "../api/live";
 import picture from "../assets/wave-fiber.webp";
 import { useI18n } from "../i18n";
+import { deviceName } from "../lib/deviceName";
 import { bitrate, bytes, dbmText, decimal, duration, percent } from "../lib/format";
 import { type Isp, logoOf, useIsp } from "../lib/isp";
 import { madeOf } from "../lib/kernel";
@@ -91,9 +92,14 @@ export function StatusPanel() {
           className="size-36 transition-transform duration-300 group-hover:scale-105"
         />
       </Link>
-      <p className="-mt-2 text-center text-base-content/60">
-        {live ? t("overview.upFor", { time: duration(live.uptime.up_s, lang) }) : "–"}
-      </p>
+      <div className="-mt-2 grid gap-0.5 text-center">
+        <p className="truncate text-sm font-semibold">
+          {deviceName(live?.hostname || "wave-fiber-onu")}
+        </p>
+        <p className="text-base-content/60">
+          {live ? t("overview.upFor", { time: duration(live.uptime.up_s, lang) }) : "–"}
+        </p>
+      </div>
       <div className="flex justify-around gap-2 rounded-lg bg-base-300/60 px-3 py-2">
         <span className="flex items-center gap-1.5">
           <Dot tone={f.tone} />
