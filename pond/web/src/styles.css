@@ -45,7 +45,10 @@
 .progress::-webkit-progress-value,
 .progress::-moz-progress-bar,
 svg rect {
-  transition: width 450ms ease-out, fill 300ms ease-out, stroke 300ms ease-out;
+  transition:
+    width 450ms ease-out,
+    fill 300ms ease-out,
+    stroke 300ms ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -187,7 +190,15 @@ body {
   border-color: color-mix(in oklab, var(--color-base-content) 30%, transparent);
 }
 
-.btn:not(.btn-primary, .btn-ghost, .btn-outline, .btn-soft, .btn-error, :disabled, :has(:checked)):hover {
+.btn:not(
+  .btn-primary,
+  .btn-ghost,
+  .btn-outline,
+  .btn-soft,
+  .btn-error,
+  :disabled,
+  :has(:checked)
+):hover {
   background: color-mix(in oklab, var(--color-base-content) 20%, var(--color-base-100));
 }
 
@@ -225,6 +236,17 @@ body {
   animation: page-in 180ms ease-out;
 }
 
+/* A value that arrives, such as an address or the provider, fades in. */
+.soft-in {
+  animation: soft-in 450ms ease-out;
+}
+
+@keyframes soft-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @keyframes page-in {
   from {
     opacity: 0;
@@ -233,6 +255,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .soft-in,
   .page-in {
     animation: none;
   }

@@ -7,16 +7,17 @@
  */
 
 import { Link } from "@tanstack/react-router";
-import { ArrowDown, ArrowUp, Globe } from "lucide-react";
+import { ArrowDown, ArrowUp, Globe, Router } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useMgmt } from "../api/config";
 import { useLive, useTraffic } from "../api/live";
 import picture from "../assets/wave-fiber.webp";
 import { useI18n } from "../i18n";
 import { bitrate, bytes, dbmText, decimal, duration, percent } from "../lib/format";
-import { logoOf, useIsp } from "../lib/isp";
+import { type Isp, logoOf, useIsp } from "../lib/isp";
 import { fibre, hostLink, LIGHT_TONE, linkSpeed, memory, session, thermal } from "../lib/state";
 import { conns } from "../pages/internet/conns";
+import { Cables } from "./Cables";
 import { Dot } from "./ui";
 
 function Line({ name, children }: { name: ReactNode; children: ReactNode }) {
@@ -47,27 +48,19 @@ export function UpDown({ up, down }: { up?: number; down?: number }) {
   );
 }
 
-function Provider({ up }: { up: boolean }) {
-  const { t } = useI18n();
-  const isp = useIsp(up);
+/* The provider's logo, or a globe while there is none. */
+function Logo({ isp, className }: { isp: Isp | null; className: string }) {
   const [bad, setBad] = useState(0);
-  return (
-    <div className="flex items-center gap-2" title={isp ? `AS${isp.asn}` : undefined}>
-      {isp && bad !== isp.asn ? (
-        <img
-          src={logoOf(isp)}
-          alt=""
-          referrerPolicy="no-referrer"
-          className="size-6 rounded-md"
-          onError={() => setBad(isp.asn)}
-        />
-      ) : (
-        <Globe className="size-5 text-base-content/60" />
-      )}
-      <span className="min-w-0 truncate text-sm font-semibold">
-        {isp?.name ?? t("overview.isp")}
-      </span>
-    </div>
+  return isp && bad !== isp.asn ? (
+    <img
+      src={logoOf(isp)}
+      alt=""
+      referrerPolicy="no-referrer"
+      className={`soft-in rounded-md ${className}`}
+      onError={() => setBad(isp.asn)}
+    />
+  ) : (
+    <Globe className={`text-base-content/60 ${className}`} />
   );
 }
 
@@ -77,6 +70,7 @@ export function StatusPanel() {
   const now = useTraffic().at(-1);
   const mgmt = useMgmt().data;
   const f = fibre(live);
+  const isp = useIsp(f.connected);
   const s = session(live);
   const link = hostLink(live);
   const mem = memory(live);
@@ -97,19 +91,28 @@ export function StatusPanel() {
           className="transition-transform duration-300 group-hover:scale-105"
         />
       </Link>
-      <p className="-mt-2 text-center text-base-content/60">
+      <div className="-mt-2 w-[280px] max-w-full justify-self-center">
+        <Cables fibre={f.connected} lan={link.up} up={now?.wanUp} down={now?.wanDown} />
+        <div className="mt-1 flex justify-between">
+          <span className="grid w-[52px] justify-items-center gap-1">
+            <Logo isp={isp} className="size-7" />
+            <span className="flex items-center gap-1 whitespace-nowrap">
+              <Dot tone={f.tone} />
+              {t("nav.fibre")}
+            </span>
+          </span>
+          <span className="grid w-[52px] justify-items-center gap-1">
+            <Router className="size-7 text-base-content/60" />
+            <span className="flex items-center gap-1 whitespace-nowrap">
+              <Dot tone={link.up ? "good" : "bad"} />
+              {linkSpeed(link.speedMbit, lang) ?? "LAN"}
+            </span>
+          </span>
+        </div>
+      </div>
+      <p className="text-center text-base-content/60">
         {live ? t("overview.upFor", { time: duration(live.uptime.up_s, lang) }) : "–"}
       </p>
-      <div className="flex justify-around gap-2 rounded-lg bg-base-300/60 px-3 py-2">
-        <span className="flex items-center gap-1.5">
-          <Dot tone={f.tone} />
-          {t("nav.fibre")}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <Dot tone={link.up ? "good" : "bad"} />
-          LAN {linkSpeed(link.speedMbit, lang) ?? ""}
-        </span>
-      </div>
       <Link
         to="/internet/wan"
         className="grid grid-cols-2 rounded-lg border border-base-300 bg-base-200 text-center text-sm transition-colors hover:border-primary"
@@ -122,11 +125,19 @@ export function StatusPanel() {
       <dl className="grid gap-2">
         {s.configured ? (
           <>
-            <Line name="WAN IP">{s.address ?? "–"}</Line>
+            <Line name="WAN IP">
+              <span key={s.address} className="soft-in">
+                {s.address ?? "–"}
+              </span>
+            </Line>
             {s.prefix && <Line name="IPv6">{s.prefix}</Line>}
           </>
         ) : (
-          <Line name="LAN IP">{mgmt?.address?.split("/")[0] ?? "–"}</Line>
+          <Line name="LAN IP">
+            <span key={mgmt?.address} className="soft-in">
+              {mgmt?.address?.split("/")[0] ?? "–"}
+            </span>
+          </Line>
         )}
         <Line name={t("overview.received")}>
           <span className="inline-flex items-center gap-1.5">
@@ -143,7 +154,12 @@ export function StatusPanel() {
         )}
       </dl>
       <hr className="border-base-300" />
-      <Provider up={f.connected} />
+      <div className="flex items-center gap-2" title={isp ? `AS${isp.asn}` : undefined}>
+        <Logo isp={isp} className="size-6" />
+        <span key={isp?.asn} className="soft-in min-w-0 truncate text-sm font-semibold">
+          {isp?.name ?? t("overview.isp")}
+        </span>
+      </div>
       <dl className="grid gap-2">
         <Line name={t("overview.traffic")}>
           <UpDown up={now?.wanUp} down={now?.wanDown} />

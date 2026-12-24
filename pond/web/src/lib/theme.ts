@@ -68,7 +68,10 @@ export function applyTheme(
 export function useTheme(): [Theme, (theme: Theme) => void] {
   const [theme, setState] = useState<Theme>(() => storedTheme());
   const choose = useCallback((next: Theme) => {
-    applyTheme(next);
+    /* From one theme to the other in a soft fade, where the browser can. */
+    if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+      document.startViewTransition(() => applyTheme(next));
+    else applyTheme(next);
     saveTheme(next);
     setState(next);
   }, []);
