@@ -444,3 +444,14 @@ reason = """
 A field of an identity preset in pond's API: the maker of the OLT the preset
 is for. The file is generated from pond/openapi.json.
 """
+
+[[allow]]
+gate = "binaries"
+paths = ["pond/web/src/assets/wave-fiber.webp"]
+provenance = """
+The maker's product picture of the Wave Fiber, scaled down to 360 pixels.
+"""
+reason = """
+The panel shows the device it runs on. The picture stays its owner's; REUSE
+names it apart from the code.
+"""
