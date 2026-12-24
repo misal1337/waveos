@@ -17,6 +17,7 @@ keeps it.
    pppoed up -i IFACE -f FILE -6      # without IPv4
    pppoed up -i IFACE -f FILE -D -P   # the IPv4 address for a host behind
    pppoed discover -i IFACE           # the discovery alone
+   pppoed discover -i IFACE -O        # who answers, without a session
    pppoed sniff -i IFACE              # print frames, send nothing
 
 Building and testing::

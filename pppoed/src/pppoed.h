@@ -80,6 +80,7 @@ static inline void pppoe_put16(uint8_t *p, uint16_t v)
  * @max_payload: the largest PPP packet of the session: %PPPOE_MTU, or more
  *		 when the concentrator agreed to the PPP-Max-Payload asked for
  *		 (RFC 4638); set by pppoe_discover()
+ * @offer_only: pppoe_discover() ends with the PADO, and opens no session
  */
 struct pppoe_session {
 	uint16_t sid;
@@ -91,6 +92,7 @@ struct pppoe_session {
 	char ifname[IFNAMSIZ];
 	uint16_t ifmtu;
 	uint16_t max_payload;
+	bool offer_only;
 };
 
 /**
@@ -105,7 +107,8 @@ int pppoe_disc_open(const char *ifname, struct pppoe_session *s,
 		    bool all_protocols);
 
 /**
- * pppoe_discover() - Run the discovery: PADI, PADO, PADR, PADS.
+ * pppoe_discover() - Run the discovery: PADI, PADO, PADR, PADS; or, with the
+ *	session's @offer_only, PADI and PADO alone.
  * @fd: the discovery socket
  * @s: the session; on success, its identifier and peer
  * @service: the service name to ask for; "" for any

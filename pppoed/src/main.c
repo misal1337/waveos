@@ -87,7 +87,7 @@ static int print_usage(void)
 		"usage: pppoed up -i IFACE (-f FILE | -u USER -p SECRET) [-s SERVICE]\n"
 		"                 [-D] [-P] [-M] [-4 | -6] [-k SECONDS] [-n TRIES] [-t MS] [-v]\n"
 		"                 [-N INTERFACE] [-o DIR] [-w SECONDS]\n"
-		"       pppoed discover -i IFACE [-s SERVICE] [-n TRIES] [-t MS] [-T] [-A] [-v]\n"
+		"       pppoed discover -i IFACE [-s SERVICE] [-n TRIES] [-t MS] [-O] [-T] [-A] [-v]\n"
 		"       pppoed sniff -i IFACE [-t MS] [-e ETHERTYPE]\n"
 		"\n"
 		"  up        open a session: discovery, LCP, authentication, IPCP and\n"
@@ -106,7 +106,8 @@ static int print_usage(void)
 		"            to the files of DIR (ppp, ipv4, ipv6, dns, peer) while it\n"
 		"            lasts; -w waits SECONDS before the discovery.\n"
 		"  discover  run the discovery alone and print the session; -T ends\n"
-		"            the session with a PADT, -A listens to every ethertype.\n"
+		"            the session with a PADT, -A listens to every ethertype;\n"
+		"            -O asks who answers and opens no session.\n"
 		"  sniff     print the frames seen on an interface; nothing is sent.\n"
 		"\n"
 		"As /lib/netifd/proto/pppoed.sh it is netifd's protocol \"pppoed\".\n");
@@ -117,11 +118,11 @@ static int cmd_discover(int argc, char **argv)
 {
 	const char *ifname = NULL, *service = "";
 	unsigned int tries = 3, timeout = 3000;
-	bool terminate = false, all_proto = false;
+	bool offer = false, terminate = false, all_proto = false;
 	struct pppoe_session s;
 	int fd, err, opt;
 
-	while ((opt = getopt(argc, argv, "i:s:n:t:TAv")) != -1) {
+	while ((opt = getopt(argc, argv, "i:s:n:t:OTAv")) != -1) {
 		switch (opt) {
 		case 'i':
 			ifname = optarg;
@@ -134,6 +135,9 @@ static int cmd_discover(int argc, char **argv)
 			break;
 		case 't':
 			timeout = (unsigned int)strtoul(optarg, NULL, 10);
+			break;
+		case 'O':
+			offer = true;
 			break;
 		case 'T':
 			terminate = true;
@@ -162,6 +166,7 @@ static int cmd_discover(int argc, char **argv)
 		     s.ifname, s.ifindex, s.local[0], s.local[1], s.local[2],
 		     s.local[3], s.local[4], s.local[5]);
 
+	s.offer_only = offer;
 	err = pppoe_discover(fd, &s, service, tries, timeout);
 	if (err) {
 		if (err == -ETIMEDOUT)
@@ -172,6 +177,14 @@ static int cmd_discover(int argc, char **argv)
 			PPPOED_ERR("discovery failed: %s", strerror(-err));
 		close(fd);
 		return 1;
+	}
+
+	if (offer) {
+		printf("offer peer %02x:%02x:%02x:%02x:%02x:%02x ac %s\n",
+		       s.peer[0], s.peer[1], s.peer[2], s.peer[3], s.peer[4],
+		       s.peer[5], s.ac_name[0] ? s.ac_name : "-");
+		close(fd);
+		return 0;
 	}
 
 	printf("session %u peer %02x:%02x:%02x:%02x:%02x:%02x ac %s\n", s.sid,

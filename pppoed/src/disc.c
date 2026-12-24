@@ -397,6 +397,8 @@ int pppoe_discover(int fd, struct pppoe_session *s, const char *service,
 			    peer[5],
 			    tags.ac_name[0] ? ", access concentrator " : "",
 			    tags.ac_name);
+		if (s->offer_only)
+			return 0;
 
 		off = frame_start(tx, s->peer, s->local, PPPOE_CODE_PADR, 0);
 		off = tag_put(tx, off, PPPOE_TAG_SERVICE_NAME, service,
