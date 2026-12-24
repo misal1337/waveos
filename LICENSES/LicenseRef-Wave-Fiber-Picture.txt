@@ -1,0 +1,3 @@
+The product picture of the Wave Fiber belongs to Ubiquiti Inc. It is shown to
+identify the device the software runs on, and is not covered by the licence
+of the software.
