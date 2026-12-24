@@ -117,7 +117,7 @@ function ClassList({
   const { t } = useI18n();
   const { mib } = useMib();
   return (
-    <section className="card flex min-h-0 border border-base-300 bg-base-100">
+    <section className="card flex min-h-0 max-md:max-h-80 border border-base-300 bg-base-100">
       <div className="card-body min-h-0 gap-3 p-4">
         <h2 className="card-title text-base">{t("omci.classes")}</h2>
         <Filter value={q} onChange={setQ} placeholder={t("omci.findClass")} className="sm:w-full" />
@@ -746,7 +746,7 @@ function OmciView({ tab, setTab }: { tab: OmciTab; setTab: (t: OmciTab) => void 
   if (tab === "talk")
     return (
       <div
-        className={`grid min-h-0 flex-1 gap-4 ${picked ? "grid-cols-[minmax(0,1fr)_26rem]" : "grid-cols-[minmax(0,1fr)]"}`}
+        className={`grid min-h-0 flex-1 gap-4 ${picked ? "lg:grid-cols-[minmax(0,1fr)_26rem]" : "grid-cols-[minmax(0,1fr)]"}`}
       >
         <Talk
           talk={talk}
@@ -761,7 +761,7 @@ function OmciView({ tab, setTab }: { tab: OmciTab; setTab: (t: OmciTab) => void 
     );
 
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-[16rem_minmax(0,1fr)] gap-4">
+    <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[16rem_minmax(0,1fr)]">
       <ClassList
         classes={classes}
         shownCls={shownCls}

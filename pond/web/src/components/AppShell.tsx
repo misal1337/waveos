@@ -414,6 +414,15 @@ export function AppShell({ children }: { children?: ReactNode }) {
     return () => clearTimeout(id);
   }, [restarts, reset]);
 
+  /* The tab of the page in sight, where the tabs are wider than the window. */
+  const tabBar = useRef<HTMLElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new page has a new tab
+  useEffect(() => {
+    const bar = tabBar.current;
+    const tab = bar?.querySelector<HTMLElement>("[aria-current=page]");
+    if (bar && tab) bar.scrollLeft = tab.offsetLeft - (bar.clientWidth - tab.offsetWidth) / 2;
+  }, [path]);
+
   const here = NAV.find((x) => x.pages.some((p) => p.to === path));
   const router = conns(live.data).length > 0;
   const counts = useInternetCounts();
@@ -421,11 +430,14 @@ export function AppShell({ children }: { children?: ReactNode }) {
 
   return (
     <div className="flex h-dvh flex-col">
-      <header className="z-20 flex h-11 shrink-0 items-center gap-2 border-b border-base-300 bg-base-100 pr-3">
+      <header className="z-20 flex min-h-11 shrink-0 items-center gap-2 border-b border-base-300 bg-base-100 pr-3 max-md:flex-wrap max-md:gap-y-0">
         <Link to="/" className="grid w-13 shrink-0 place-items-center" title={product}>
           <WaveLogo className="size-6 text-primary" />
         </Link>
-        <nav className="flex h-full min-w-0 flex-1 gap-5 overflow-x-auto [scrollbar-width:none]">
+        <nav
+          ref={tabBar}
+          className="flex min-w-0 flex-1 gap-5 self-stretch overflow-x-auto [scrollbar-width:none] max-md:order-last max-md:h-10 max-md:basis-full max-md:border-t max-md:border-base-300 max-md:px-4"
+        >
           {tabs.map((p) => {
             const n =
               router && ROUTER.includes(p)
@@ -448,6 +460,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
             );
           })}
         </nav>
+        <span className="ml-auto" />
         <Busy />
         <LastAnswer now={now} />
         <Clock now={now} />

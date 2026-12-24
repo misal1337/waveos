@@ -267,7 +267,7 @@ function MacTable() {
       className="min-h-0"
       action={
         <>
-          <label className="input input-sm w-72">
+          <label className="input input-sm w-72 max-sm:w-full">
             <Search className="size-4 opacity-50" />
             <input
               type="search"
@@ -277,7 +277,7 @@ function MacTable() {
               onInput={(e) => setQ(e.currentTarget.value)}
             />
           </label>
-          <label className="label cursor-pointer gap-2 text-sm">
+          <label className="label cursor-pointer gap-2 whitespace-normal text-sm">
             <input
               type="checkbox"
               className="toggle toggle-sm"

@@ -222,7 +222,7 @@ function Events({ tv }: { tv: Iptv }) {
           {rows.map((e) => (
             <li
               key={`${e.event}/${e.group ?? ""}/${e.vlan ?? ""}`}
-              className="flex gap-x-2 whitespace-nowrap"
+              className="flex flex-wrap gap-x-2"
             >
               <span className="tabular w-32 shrink-0 whitespace-nowrap text-base-content/70">
                 {t("tv.ago", { t: duration(tv.now_s - e.lastAt, lang) })}

@@ -21,9 +21,18 @@ import { conns } from "../pages/internet/conns";
 import { DeviceLights } from "./DeviceLights";
 import { Dot } from "./ui";
 
-function Line({ name, children }: { name: ReactNode; children: ReactNode }) {
+function Line({
+  name,
+  below,
+  children,
+}: {
+  name: ReactNode;
+  /** Said by a card right below on a phone, which leaves it out here. */
+  below?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div className="flex items-baseline justify-between gap-3">
+    <div className={`flex items-baseline justify-between gap-3 ${below ? "max-sm:hidden" : ""}`}>
       <dt className="shrink-0 text-base-content/60">{name}</dt>
       <dd className="tabular min-w-0 truncate text-right font-medium">{children}</dd>
     </div>
@@ -84,92 +93,98 @@ export function StatusPanel() {
   const made = madeOf(live?.kernel);
 
   return (
-    <aside className="grid grid-cols-[minmax(0,1fr)] content-start gap-4 p-5 text-xs">
-      <Link to="/switch/fibre" className="group mx-auto block">
-        <DeviceLights className="size-36 transition-transform duration-300 group-hover:scale-105" />
-      </Link>
-      <div className="-mt-2 grid gap-0.5 text-center">
-        <p className="truncate text-sm font-semibold">
-          {deviceName(live?.hostname || "wave-fiber-onu")}
-        </p>
-        <p className="text-base-content/60">
-          {live ? t("overview.upFor", { time: duration(live.uptime.up_s, lang) }) : "–"}
-        </p>
-      </div>
-      <div className="flex justify-around gap-2 rounded-lg bg-base-300/60 px-3 py-2">
-        <span className="flex items-center gap-1.5">
-          <Dot tone={f.tone} />
-          {t("nav.fibre")}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <Dot tone={link.up ? "good" : "bad"} />
-          LAN {linkSpeed(link.speedMbit, lang) ?? ""}
-        </span>
-      </div>
-      <Link
-        to="/internet/wan"
-        className="grid grid-cols-2 rounded-lg border border-base-300 bg-base-200 text-center text-sm transition-colors hover:border-primary"
-      >
-        <span className="rounded-lg bg-base-300/60 py-1.5 font-medium">WAN1</span>
-        <span className="py-1.5 text-base-content/70">
-          {s.configured ? kinds.join(", ") : t("overview.bridge")}
-        </span>
-      </Link>
-      <dl className="grid gap-2">
-        {s.configured ? (
-          <>
-            <Line name="WAN IP">
-              <span key={s.address} className="soft-in">
-                {s.address ?? "–"}
-              </span>
-            </Line>
-            {s.prefix && <Line name="IPv6">{s.prefix}</Line>}
-          </>
-        ) : (
-          <Line name="LAN IP">
-            <span key={mgmt?.address} className="soft-in">
-              {mgmt?.address?.split("/")[0] ?? "–"}
-            </span>
-          </Line>
-        )}
-        <Line name={t("overview.received")}>
-          <span className="inline-flex items-center gap-1.5">
-            <Dot tone={LIGHT_TONE[f.quality]} />
-            {dbmText(f.rxDbm, lang)}
+    <aside className="grid grid-cols-[minmax(0,1fr)] content-start gap-4 p-5 text-xs sm:max-lg:mx-auto sm:max-lg:max-w-3xl sm:max-lg:grid-cols-2 sm:max-lg:gap-10">
+      <div className="grid content-start gap-4">
+        <div className="grid gap-4 max-sm:flex max-sm:items-center">
+          <Link to="/switch/fibre" className="group mx-auto block max-sm:mx-0">
+            <DeviceLights className="size-36 max-sm:size-20 transition-transform duration-300 group-hover:scale-105" />
+          </Link>
+          <div className="-mt-2 grid gap-0.5 text-center max-sm:mt-0 max-sm:text-left">
+            <p className="truncate text-sm font-semibold">
+              {deviceName(live?.hostname || "wave-fiber-onu")}
+            </p>
+            <p className="text-base-content/60">
+              {live ? t("overview.upFor", { time: duration(live.uptime.up_s, lang) }) : "–"}
+            </p>
+          </div>
+        </div>
+        <div className="flex justify-around gap-2 rounded-lg bg-base-300/60 px-3 py-2">
+          <span className="flex items-center gap-1.5">
+            <Dot tone={f.tone} />
+            {t("nav.fibre")}
           </span>
-        </Line>
-        <Line name={`${t("overview.cpu")} / ${t("overview.ram")}`}>
-          {cpu == null ? "–" : percent(cpu, lang)}
-          {mem && ` · ${bytes(mem.usedBytes, lang)} / ${bytes(mem.totalBytes, lang)}`}
-        </Line>
-        {th?.dieC != null && (
-          <Line name={t("overview.temp")}>{`${decimal(th.dieC, 0, lang)} °C`}</Line>
-        )}
-      </dl>
-      <hr className="border-base-300" />
-      {s.configured && (
-        <div className="flex items-center gap-2" title={isp ? `AS${isp.asn}` : undefined}>
-          <Logo isp={isp} className="size-6" />
-          <span key={isp?.asn} className="soft-in min-w-0 truncate text-sm font-semibold">
-            {isp?.name ?? t("overview.isp")}
+          <span className="flex items-center gap-1.5">
+            <Dot tone={link.up ? "good" : "bad"} />
+            LAN {linkSpeed(link.speedMbit, lang) ?? ""}
           </span>
         </div>
-      )}
-      <dl className="grid gap-2">
-        <Line name={t("overview.traffic")}>
-          <UpDown up={now?.wanUp} down={now?.wanDown} />
-        </Line>
-      </dl>
-      <hr className="border-base-300" />
-      <Link to="/system/software" className="group">
+        <Link
+          to="/internet/wan"
+          className="grid grid-cols-2 rounded-lg border border-base-300 bg-base-200 text-center text-sm transition-colors hover:border-primary"
+        >
+          <span className="rounded-lg bg-base-300/60 py-1.5 font-medium">WAN1</span>
+          <span className="py-1.5 text-base-content/70">
+            {s.configured ? kinds.join(", ") : t("overview.bridge")}
+          </span>
+        </Link>
+      </div>
+      <div className="grid content-start gap-4">
         <dl className="grid gap-2">
-          <Line name={live?.image?.name?.split(" ")[0] || "WaveOS"}>
-            {live?.image?.version || live?.image?.build || "–"}
+          {s.configured ? (
+            <>
+              <Line name="WAN IP">
+                <span key={s.address} className="soft-in">
+                  {s.address ?? "–"}
+                </span>
+              </Line>
+              {s.prefix && <Line name="IPv6">{s.prefix}</Line>}
+            </>
+          ) : (
+            <Line name="LAN IP">
+              <span key={mgmt?.address} className="soft-in">
+                {mgmt?.address?.split("/")[0] ?? "–"}
+              </span>
+            </Line>
+          )}
+          <Line name={t("overview.received")} below>
+            <span className="inline-flex items-center gap-1.5">
+              <Dot tone={LIGHT_TONE[f.quality]} />
+              {dbmText(f.rxDbm, lang)}
+            </span>
           </Line>
-          <Line name="Linux">{made.linux ?? "–"}</Line>
-          {made.buildroot && <Line name="Buildroot">{made.buildroot}</Line>}
+          <Line name={`${t("overview.cpu")} / ${t("overview.ram")}`} below>
+            {cpu == null ? "–" : percent(cpu, lang)}
+            {mem && ` · ${bytes(mem.usedBytes, lang)} / ${bytes(mem.totalBytes, lang)}`}
+          </Line>
+          {th?.dieC != null && (
+            <Line name={t("overview.temp")} below>{`${decimal(th.dieC, 0, lang)} °C`}</Line>
+          )}
         </dl>
-      </Link>
+        <hr className="border-base-300" />
+        {s.configured && (
+          <div className="flex items-center gap-2" title={isp ? `AS${isp.asn}` : undefined}>
+            <Logo isp={isp} className="size-6" />
+            <span key={isp?.asn} className="soft-in min-w-0 truncate text-sm font-semibold">
+              {isp?.name ?? t("overview.isp")}
+            </span>
+          </div>
+        )}
+        <dl className="grid gap-2">
+          <Line name={t("overview.traffic")}>
+            <UpDown up={now?.wanUp} down={now?.wanDown} />
+          </Line>
+        </dl>
+        <hr className="border-base-300" />
+        <Link to="/system/software" className="group">
+          <dl className="grid gap-2">
+            <Line name={live?.image?.name?.split(" ")[0] || "WaveOS"}>
+              {live?.image?.version || live?.image?.build || "–"}
+            </Line>
+            <Line name="Linux">{made.linux ?? "–"}</Line>
+            {made.buildroot && <Line name="Buildroot">{made.buildroot}</Line>}
+          </dl>
+        </Link>
+      </div>
     </aside>
   );
 }
