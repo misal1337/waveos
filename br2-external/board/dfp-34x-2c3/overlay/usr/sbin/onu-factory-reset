@@ -9,7 +9,8 @@ for l in /sys/class/leds/pon*:*; do
 done
 
 mount -o remount,rw /config 2>/dev/null
-rm -f /config/open-dfp-34x-2c.conf /config/custom.sh
+rm -f /config/open-dfp-34x-2c.conf /config/hwopt.conf /config/custom.sh
+rm -rf /config/init.d
 sync
 mount -o remount,ro /config 2>/dev/null
 

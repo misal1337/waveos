@@ -36,10 +36,9 @@ onu-trial >/run/onu-trial.log 2>&1 &
 
 # The management address is on a VLAN of the host link of its own, 4094,
 # which the switch keeps from the PON both ways and which works whether the
-# link is bridged or not: the one the shipped firmware gave the host link
-# (ponid lan_address), so that its owner finds the panel at the address where
-# they found the shipped firmware's page, or else that firmware's own
-# default. The host link itself has no address of the stick's, as an
+# link is bridged or not. A new ONU, and one after a factory reset, has
+# 192.168.0.1: most routers have 192.168.1.1 on their own network, and would
+# not reach the panel there. The host link itself has no address of the stick's, as an
 # operator's ONT has none on the subscriber's data path: the OLT's services
 # put it in a bridge, where an address of the port would take no traffic. The
 # SFP port's PVID (onu-pvid, ADR 0023) is the management VLAN on a new stick,
@@ -50,7 +49,7 @@ onu-trial >/run/onu-trial.log 2>&1 &
 # (docs/handbook/building.rst), DATA_ADDRESS for one on the host link itself.
 DATA_ADDRESS=
 MGMT_VLAN=4094
-MGMT_ADDRESS=$(ponid lan_address 2>/dev/null) || MGMT_ADDRESS=192.168.1.1/24
+MGMT_ADDRESS=192.168.0.1/24
 [ -r /etc/board.conf ] && . /etc/board.conf
 
 warn() {
@@ -110,8 +109,12 @@ umask 077
 onu-config load || warn "no identity in the configuration store or the factory configuration"
 if grep -q "rst2dfl=1" /proc/cmdline 2>/dev/null; then
 	echo "Ubiquiti Wave Fiber ONU: Boot-time factory reset requested via reset button (rst2dfl=1)" >/dev/console
-	rm -f /config/open-dfp-34x-2c.conf /config/custom.sh
+	rm -f /config/open-dfp-34x-2c.conf /config/hwopt.conf /config/custom.sh
+	rm -rf /config/init.d
 	sync
+	# What the load above read is of before the reset.
+	rm -f /run/onu.conf /run/onu-pppoe[1-9]
+	onu-config load || warn "the defaults are not in force until the next start"
 fi
 onu-config tls || warn "no key for HTTPS: the panel answers over HTTP"
 onu-config ssh || warn "no ssh host key kept: the ssh server makes one of its own"

@@ -108,8 +108,12 @@ umask 077
 onu-config load || warn "no identity in the configuration store or the factory configuration"
 if grep -q "rst2dfl=1" /proc/cmdline 2>/dev/null; then
 	echo "ODI DFP-34X-2C3 SFP: Boot-time factory reset requested (rst2dfl=1)" >/dev/console
-	rm -f /config/open-dfp-34x-2c.conf /config/custom.sh
+	rm -f /config/open-dfp-34x-2c.conf /config/hwopt.conf /config/custom.sh
+	rm -rf /config/init.d
 	sync
+	# What the load above read is of before the reset.
+	rm -f /run/onu.conf /run/onu-pppoe[1-9]
+	onu-config load || warn "the defaults are not in force until the next start"
 fi
 onu-config tls || warn "no key for HTTPS: the panel answers over HTTP"
 onu-config ssh || warn "no ssh host key kept: the ssh server makes one of its own"
@@ -219,10 +223,6 @@ onu-lane apply || warn "the stored setting of the SFP lane was refused"
 onu-nl link set lo up
 onu-nl link set cpu up || warn "the switch's conduit does not come up"
 onu-nl link set eth0 up || warn "no interface eth0"
-
-# Setup clsact and untagged hardware trap on eth0
-onu-nl clsact add eth0 2>/dev/null || true
-onu-nl filter add eth0 pref 3 untagged hw trap 2>/dev/null || true
 
 # Lift switch CPU rx pps rate limiter to prevent web UI stalls and packet drops under load
 onu-nl param cpu_rx_pps 0 2>/dev/null || true
