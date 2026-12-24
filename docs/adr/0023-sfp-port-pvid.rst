@@ -139,6 +139,10 @@ Decision
   address, untagged, at the same time. With the PVID 1 the panel answers in the
   management VLAN alone. Behind a PVID that leads nowhere the untagged ARP is
   trapped rather than dropped, so that the panel answers there as well.
+* **An untagged network of the stick's own has the untagged frames.** While the
+  stick routes to one, the PVID in force is 1 and the switch traps them to the
+  CPU, whatever PVID the store holds, a service's too. A PVID chosen meanwhile
+  is stored, and is in force once the network goes.
 * **The stick finds the PVID itself**, until a person keeps one of their own
   (``SFP_PVID_AUTO``; on without the key while the PVID is the management
   VLAN's). ``onu-pvid follow`` reads the VLANs omcid publishes, without the

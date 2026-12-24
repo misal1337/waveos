@@ -141,7 +141,7 @@ Shared by two components
      - ``onu-apply``
      - ``onu-pvid``, ``omcid``
      - There while a local network of the stick's own is untagged on the host
-       link: with PVID 1, untagged frames then go to the stick.
+       link: the PVID in force is then 1, and untagged frames go to the stick.
    * - ``/run/onu-system``
      - ``onu-config``
      - the boot script, ``onu-run``, ``onu-lane``, ``onu-pvid``, ``omcid``,
