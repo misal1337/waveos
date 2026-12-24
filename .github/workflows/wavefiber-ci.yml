@@ -105,7 +105,7 @@ jobs:
         id: tree
         if: "!startsWith(github.ref, 'refs/tags/')"
         run: |
-          echo "overlay=$(git ls-files 'br2-external/board/*/overlay' | sha256sum | cut -c1-16)" >>"$GITHUB_OUTPUT"
+          echo "overlay=$(git ls-files 'br2-external/board/*/overlay/*' | sha256sum | cut -c1-16)" >>"$GITHUB_OUTPUT"
 
       - name: Cache the build tree
         if: "!startsWith(github.ref, 'refs/tags/')"
