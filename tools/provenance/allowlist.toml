@@ -434,3 +434,13 @@ The default management address of every ONU with this fork's firmware, and
 the one of the original it replaces, which most routers use themselves; and
 the default password, which README.md prints. They identify no unit.
 """
+
+[[allow]]
+gate = "forbidden-words"
+rules = ["narrative"]
+paths = ["pond/web/src/api/gen/model/identityPreset.ts"]
+match = 'vendor'
+reason = """
+A field of an identity preset in pond's API: the maker of the OLT the preset
+is for. The file is generated from pond/openapi.json.
+"""
