@@ -209,10 +209,11 @@ static bool confirmed(struct mg_connection *c, struct mg_http_message *hm,
 	int retry = 0, rc;
 
 	pw[0] = '\0';
+	/* None sent is none given, not the empty one of a stick without a password. */
 	if (h && mg_url_decode(h->buf, h->len, pw, cap, 0) < 0)
-		pw[0] = '\0';
+		h = NULL;
 	mg_snprintf(from, sizeof(from), "%M", mg_print_ip, &c->rem);
-	rc = auth_confirm(pw, from, time(NULL), &retry);
+	rc = auth_confirm(h ? pw : NULL, from, time(NULL), &retry);
 	if (!rc)
 		return true;
 	explicit_bzero(pw, cap);
