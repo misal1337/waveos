@@ -36,6 +36,7 @@ import type {
   GetFirmware200,
   GetGemCounters200,
   GetGemPorts200,
+  GetFakeOk200,
   GetHostname200,
   GetIdentity200,
   GetImage200,
@@ -89,7 +90,9 @@ import type {
   SetForwardBody,
   SetFw200,
   SetFwBody,
+  SetFakeOk200,
   SetHostname200,
+  SetFakeOkBody,
   SetHostnameBody,
   SetIdentity200,
   SetIdentityBody,
@@ -2315,6 +2318,120 @@ export function useGetCpu<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getGetCpuQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetFakeOkUrl = () => {
+  return `/api/get/fake_ok`;
+};
+
+/**
+ * Whether a command of the OLT's that omcid refuses is answered as done
+ * @summary The value fake_ok
+ */
+export const getFakeOk = async (
+  options?: Parameters<typeof pondFetch>[1],
+): Promise<GetFakeOk200> => {
+  return pondFetch<GetFakeOk200>(getGetFakeOkUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetFakeOkQueryKey = () => {
+  return [`/api/get/fake_ok`] as const;
+};
+
+export const getGetFakeOkQueryOptions = <
+  TData = Awaited<ReturnType<typeof getFakeOk>>,
+  TError = UnauthorisedResponse | Error,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getFakeOk>>, TError, TData>>;
+  request?: SecondParameter<typeof pondFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetFakeOkQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getFakeOk>>> = ({ signal }) =>
+    getFakeOk({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getFakeOk>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetFakeOkQueryResult = NonNullable<Awaited<ReturnType<typeof getFakeOk>>>;
+export type GetFakeOkQueryError = UnauthorisedResponse | Error;
+
+export function useGetFakeOk<
+  TData = Awaited<ReturnType<typeof getFakeOk>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getFakeOk>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFakeOk>>,
+          TError,
+          Awaited<ReturnType<typeof getFakeOk>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetFakeOk<
+  TData = Awaited<ReturnType<typeof getFakeOk>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getFakeOk>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFakeOk>>,
+          TError,
+          Awaited<ReturnType<typeof getFakeOk>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetFakeOk<
+  TData = Awaited<ReturnType<typeof getFakeOk>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getFakeOk>>, TError, TData>>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary The value fake_ok
+ */
+
+export function useGetFakeOk<
+  TData = Awaited<ReturnType<typeof getFakeOk>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getFakeOk>>, TError, TData>>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetFakeOkQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
@@ -6190,6 +6307,111 @@ export function useGetPhone<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export const getSetFakeOkUrl = () => {
+  return `/api/set/fake_ok`;
+};
+
+/**
+ * Whether a command of the OLT's that omcid refuses is answered as done
+ * @summary Change fake_ok
+ */
+export const setFakeOk = async (
+  setFakeOkBody: SetFakeOkBody,
+  options?: Parameters<typeof pondFetch>[1],
+): Promise<SetFakeOk200> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return pondFetch<SetFakeOk200>(getSetFakeOkUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "text/plain", ...getHeaders(options?.headers) },
+    body: setFakeOkBody,
+  });
+};
+
+export const getSetFakeOkMutationKey = () => ["setFakeOk"] as const;
+
+export const getSetFakeOkMutationOptions = <
+  TError = Error | UnauthorisedResponse,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setFakeOk>>,
+    TError,
+    SetFakeOkMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof pondFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setFakeOk>>,
+  TError,
+  SetFakeOkMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetFakeOkMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setFakeOk>>,
+    SetFakeOkMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return setFakeOk(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetFakeOkMutationResult = NonNullable<Awaited<ReturnType<typeof setFakeOk>>>;
+export type SetFakeOkMutationBody = SetFakeOkBody;
+export type SetFakeOkMutationError = Error | UnauthorisedResponse;
+export type SetFakeOkMutationVariables = { data: SetFakeOkBody };
+
+/**
+ * @summary Change fake_ok
+ */
+export const useSetFakeOk = <TError = Error | UnauthorisedResponse, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setFakeOk>>,
+      TError,
+      SetFakeOkMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setFakeOk>>,
+  TError,
+  SetFakeOkMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetFakeOkMutationOptions(options), queryClient);
+};
 
 export const getSetHostnameUrl = () => {
   return `/api/set/hostname`;

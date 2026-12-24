@@ -1264,6 +1264,16 @@
                         }
                       ]
                     },
+                    "fake_ok": {
+                      "anyOf": [
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      ]
+                    },
                     "product": {
                       "anyOf": [
                         {
@@ -1800,6 +1810,53 @@
           }
         },
         "operationId": "getHostname"
+      }
+    },
+    "/api/get/fake_ok": {
+      "get": {
+        "tags": [
+          "values"
+        ],
+        "summary": "The value fake_ok",
+        "description": "Whether a command of the OLT's that omcid refuses is answered as done",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "const": "fake_ok"
+                    },
+                    "value": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "500": {
+            "description": "The value cannot be read, or is too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getFakeOk"
       }
     },
     "/api/get/product": {
@@ -3613,6 +3670,89 @@
         "operationId": "setHostname"
       }
     },
+    "/api/set/fake_ok": {
+      "post": {
+        "tags": [
+          "values"
+        ],
+        "summary": "Change fake_ok",
+        "description": "Whether a command of the OLT's that omcid refuses, a Create, a Delete or a Set, is answered as done. omcid reads it at each such answer.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XPond"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "KEY=VALUE lines, one per line",
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "OMCI_FAKE_OK": {
+                    "type": "string",
+                    "enum": [
+                      "on",
+                      "off"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "const": "fake_ok"
+                    },
+                    "ok": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The change is refused, and why",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "403": {
+            "description": "No X-Pond header, or the default password is in force",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "setFakeOk"
+      }
+    },
     "/api/set/product": {
       "post": {
         "tags": [
@@ -3785,7 +3925,7 @@
           "values"
         ],
         "summary": "Change sfp_pvid",
-        "description": "The SFP port's PVID on trial, or the trial kept or taken back: one of the three keys.",
+        "description": "The SFP port's PVID on trial, the trial kept or taken back, or the stick's own search for it: one of the four keys.",
         "parameters": [
           {
             "$ref": "#/components/parameters/XPond"
@@ -3810,6 +3950,14 @@
                   "REVERT": {
                     "type": "string",
                     "description": "1: go back to the PVID before"
+                  },
+                  "AUTO": {
+                    "type": "string",
+                    "enum": [
+                      "on",
+                      "off"
+                    ],
+                    "description": "on: the stick finds the PVID itself"
                   }
                 },
                 "additionalProperties": false
@@ -10356,11 +10504,48 @@
               "previous",
               "until_s"
             ]
+          },
+          "auto": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The stick's own search for the PVID; null while a person chose it.",
+            "properties": {
+              "state": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "none",
+                  "set",
+                  "untagged",
+                  "several",
+                  "tagged",
+                  "paused",
+                  null
+                ],
+                "description": "none, the OLT set up no VLAN; set, its only VLAN is the PVID; untagged, it named none and passes every frame, so the PVID is 1; several, a person has to choose; tagged, the router puts the tag on itself; paused, a change is on trial or the stick routes; null before the first look."
+              },
+              "vlans": {
+                "type": "array",
+                "description": "The VLANs that may be the router's: the voice service's is none.",
+                "items": {
+                  "type": "number"
+                }
+              }
+            },
+            "required": [
+              "state",
+              "vlans"
+            ]
           }
         },
         "required": [
           "pvid",
-          "trial"
+          "trial",
+          "auto"
         ]
       },
       "Crash": {

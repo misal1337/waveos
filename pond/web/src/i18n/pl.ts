@@ -224,6 +224,10 @@ export const pl: Dictionary = {
     regData: "Dane rejestracyjne",
     tabState: "Stan",
     tabConfig: "Konfiguracja",
+    fakeOkTitle: "Odpowiedzi OMCI",
+    fakeOk: "Odpowiadaj OK na każde ustawienie (Fake OK)",
+    fakeOkHint:
+      "Wkładka odpowiada operatorowi OK, nawet gdy nie może wykonać ustawienia. Włącz tylko wtedy, gdy łącze się rejestruje, ale operator nie uruchamia usługi. Działa od razu, bez restartu.",
     regDataHint:
       "Po nich OLT rozpoznaje Twoją linię: numer seryjny albo LOID, i hasło, jeśli operator je podał.",
     stepSync: "Synchronizacja",
@@ -1037,6 +1041,19 @@ export const pl: Dictionary = {
     pvidOtherLabel: "VLAN",
     pvidOtherHint: "Od 1 do 4094. Ramki bez tagu trafią tylko do tego, co jest w tym VLAN-ie.",
     pvidHguManaged: "Zarządzane automatycznie przez tryb Router — panel odpowiada też bez tagu pod adresem {ip} (tagowany VLAN {vlan} pozostaje dostępny).",
+    auto: "Ustawiaj VLAN automatycznie",
+    autoHint:
+      "Wkładka znajduje VLAN internetu operatora, używa go i podąża za nim, gdy operator go zmieni. VLAN-y głosowe nigdy nie są używane. Wybranie VLAN-u poniżej to wyłącza.",
+    autoWait: "Szukanie VLAN-u operatora…",
+    autoNone: "Operator nie ustawił jeszcze żadnego VLAN-u na tej wkładce.",
+    autoSet: "VLAN internetu {vlan} jest w użyciu. Router nie potrzebuje VLAN-u.",
+    autoUntagged:
+      "Operator ustawił to łącze bez VLAN-u, więc żaden znacznik nie jest potrzebny. Jeśli internet nie działa, zapytaj operatora o numer VLAN-u i wybierz go poniżej.",
+    autoSeveral:
+      "Operator ma więcej niż jeden VLAN, który może być internetem: {vlans}. Nic nie zmieniono. Wybierz jeden poniżej albo ustaw go na routerze.",
+    autoTagged:
+      "Router sam dodaje VLAN {vlans}, więc wkładka go nie rusza. Wyłącz VLAN na routerze, a wkładka przejmie to w ciągu około 5\u00a0min.",
+    autoPaused: "Wstrzymane: PVID jest na próbie albo wkładka pracuje jako router.",
     detect: "Wykryj VLAN",
     detecting: "Wykrywanie…",
     detectUse: "Użyj VLAN-u {vlan}",

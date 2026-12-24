@@ -19,6 +19,8 @@ import { Check, CircleAlert, Eye, Minus, Network, X } from "lucide-react";
 import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Controller, type Resolver, useForm } from "react-hook-form";
 import {
+  useFakeOk,
+  useFakeOkChange,
   useIdentity,
   useIdentityChange,
   useOltLogin,
@@ -2696,6 +2698,38 @@ function OltLoginCard() {
   );
 }
 
+/* Whether the ONU says OK to the OMCI settings it cannot carry out. */
+function FakeOkCard() {
+  const { t } = useI18n();
+  const fake = useFakeOk();
+  const change = useFakeOkChange();
+  const state = useChangeState(change);
+  return (
+    <Card title={t("fibre.fakeOkTitle")}>
+      <QueryState reads={fake}>
+        {() => (
+          <label className="flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              className="toggle toggle-primary toggle-sm mt-0.5"
+              checked={fake.data === true}
+              disabled={change.isPending}
+              onChange={(e) =>
+                change.mutate({ OMCI_FAKE_OK: e.currentTarget.checked ? "on" : "off" })
+              }
+            />
+            <span className="grid gap-1">
+              <span className="text-sm font-medium">{t("fibre.fakeOk")}</span>
+              <span className="text-xs text-base-content/70">{t("fibre.fakeOkHint")}</span>
+            </span>
+          </label>
+        )}
+      </QueryState>
+      <SaveState {...state} />
+    </Card>
+  );
+}
+
 export function IdentityPage() {
   const { t } = useI18n();
   return (
@@ -2715,6 +2749,7 @@ export function IdentityPage() {
         </Stack>
         <Stack>
           <UniCard />
+          <FakeOkCard />
           <OltLoginCard />
         </Stack>
       </Columns>

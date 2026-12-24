@@ -13,4 +13,6 @@ export type SetSfpPvidBody = {
   KEEP?: string;
   /** 1: go back to the PVID before */
   REVERT?: string;
+  /** on: the stick finds the PVID itself */
+  AUTO?: "on" | "off";
 };

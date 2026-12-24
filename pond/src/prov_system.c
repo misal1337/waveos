@@ -388,13 +388,37 @@ int prov_mgmt(struct prov_buf *out)
 	return 0;
 }
 
+/* The stick's own search for the PVID: what it does, and the VLANs it chose from. */
+static void pvid_auto(struct prov_buf *out, const char *text)
+{
+	char vlans[192] = "", *save = NULL;
+	bool first = true;
+
+	pv_open(out, '{');
+	pv_key(out, "state");
+	pv_line_str(out, text, "AUTO_STATE");
+	pv_comma(out);
+	pv_key(out, "vlans");
+	pv_open(out, '[');
+	line_of(text, "AUTO_VLANS", vlans, sizeof(vlans));
+	for (char *v = strtok_r(vlans, " ", &save); v; v = strtok_r(NULL, " ", &save)) {
+		if (!first)
+			pv_comma(out);
+		first = false;
+		pv_num(out, atoi(v));
+	}
+	pv_close(out, ']');
+	pv_close(out, '}');
+}
+
 /*
- * The SFP port's PVID (ADR 0023): the one in force, and a change on trial, as
- * onu-pvid says.
+ * The SFP port's PVID (ADR 0023): the one in force, a change on trial, and
+ * the stick's own search for it, null while a person chose it, as onu-pvid
+ * says.
  */
 int prov_sfp_pvid(struct prov_buf *out)
 {
-	char text[256], v[16];
+	char text[512], v[16];
 
 	if (bus_act("pvid_status", NULL, NULL, 0, NULL, text, sizeof(text)))
 		return -EIO;
@@ -417,11 +441,17 @@ int prov_sfp_pvid(struct prov_buf *out)
 	} else {
 		pv_null(out);
 	}
+	pv_comma(out);
+	pv_key(out, "auto");
+	if (line_of(text, "AUTO", v, sizeof(v)) && !strcmp(v, "on"))
+		pvid_auto(out, text);
+	else
+		pv_null(out);
 	pv_close(out, '}');
 	return 0;
 }
 
-/* A change of the PVID: a trial, a keep or a revert. */
+/* A change of the PVID: a trial, a keep or a revert, or who finds it. */
 static struct prov_change g_pvid;
 
 /* What onu-pvid said of a change: 0, or why it was refused. */
@@ -451,7 +481,9 @@ static void pvid_changed(void *ctx, int code, const char *output)
 int prov_sfp_pvid_write(const char *val, char *err, size_t errcap,
 			prov_done done, void *ctx)
 {
-	static const char *const names[] = { "pvid" };
+	static const char *const pvid_names[] = { "pvid" };
+	static const char *const auto_names[] = { "on" };
+	const char *const *names = pvid_names;
 	char pvid[8], v[8];
 	const char *const values[] = { pvid };
 	const char *method;
@@ -463,8 +495,12 @@ int prov_sfp_pvid_write(const char *val, char *err, size_t errcap,
 		method = "pvid_keep";
 	} else if (line_of(val, "REVERT", v, sizeof(v))) {
 		method = "pvid_revert";
+	} else if (line_of(val, "AUTO", pvid, sizeof(pvid)) &&
+		   (!strcmp(pvid, "on") || !strcmp(pvid, "off"))) {
+		method = "pvid_auto";
+		names = auto_names;
 	} else {
-		snprintf(err, errcap, "PVID=1 to 4094, KEEP=1 or REVERT=1");
+		snprintf(err, errcap, "PVID=1 to 4094, KEEP=1, REVERT=1 or AUTO=on or off");
 		return -EINVAL;
 	}
 	rc = prov_change_take(&g_pvid, done, ctx, err, errcap);
@@ -483,6 +519,60 @@ int prov_sfp_pvid_set(const char *val, char *err, size_t errcap)
 	struct prov_wait w = { .err = err, .errcap = errcap };
 
 	return prov_wait(prov_sfp_pvid_write(val, err, errcap, prov_waited, &w), &w);
+}
+
+/*
+ * Whether omcid answers a command of the OLT's that it refuses as done:
+ * OMCI_FAKE_OK of the stick's own settings, which omcid reads itself.
+ */
+int prov_fake_ok(struct prov_buf *out)
+{
+	char text[2048], v[8];
+
+	pv_bool(out, !prov_slurp("/run/onu-system", text, sizeof(text), NULL) &&
+			     line_of(text, "OMCI_FAKE_OK", v, sizeof(v)) && !strcmp(v, "on"));
+	return 0;
+}
+
+static struct prov_change g_fake_ok;
+
+static void fake_ok_stored(void *ctx, int code, const char *output)
+{
+	(void)ctx;
+	(void)output;
+	prov_change_end(&g_fake_ok, code ? -EIO : 0,
+			code ? "the choice was not stored" : "the choice is stored");
+}
+
+int prov_fake_ok_write(const char *val, char *err, size_t errcap,
+		       prov_done done, void *ctx)
+{
+	char v[8], input[32];
+	int rc;
+
+	if (!line_of(val, "OMCI_FAKE_OK", v, sizeof(v)) ||
+	    (strcmp(v, "on") && strcmp(v, "off"))) {
+		snprintf(err, errcap, "OMCI_FAKE_OK: on or off");
+		return -EINVAL;
+	}
+	rc = prov_change_take(&g_fake_ok, done, ctx, err, errcap);
+	if (rc)
+		return rc;
+	snprintf(input, sizeof(input), "OMCI_FAKE_OK=%s\n", v);
+	rc = bus_act_begin("system_store", NULL, NULL, 0, input, fake_ok_stored, NULL);
+	if (rc) {
+		prov_change_drop(&g_fake_ok);
+		snprintf(err, errcap, "the choice was not stored");
+		return -EIO;
+	}
+	return -EINPROGRESS;
+}
+
+int prov_fake_ok_set(const char *val, char *err, size_t errcap)
+{
+	struct prov_wait w = { .err = err, .errcap = errcap };
+
+	return prov_wait(prov_fake_ok_write(val, err, errcap, prov_waited, &w), &w);
 }
 
 /* The removal of the kernel's records of before the last restart. */

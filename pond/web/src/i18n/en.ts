@@ -226,6 +226,10 @@ export const en = {
     regData: "Registration data",
     tabState: "State",
     tabConfig: "Configuration",
+    fakeOkTitle: "OMCI answers",
+    fakeOk: "Answer OK to every setting (Fake OK)",
+    fakeOkHint:
+      "The ONU tells the operator OK even when it cannot carry a setting out. Turn it on only if the line registers but the operator does not start the service. It works at once, with no restart.",
     regDataHint:
       "What the OLT knows your line by: the serial number or the LOID, and a password if the operator gave one.",
     stepSync: "Synchronisation",
@@ -1044,6 +1048,19 @@ export const en = {
     pvidOtherLabel: "VLAN",
     pvidOtherHint: "1 to 4094. Untagged frames reach only what is in this VLAN.",
     pvidHguManaged: "Managed automatically by Router mode — the panel also answers untagged on {ip} (tagged VLAN {vlan} remains available out-of-band).",
+    auto: "Set the VLAN automatically",
+    autoHint:
+      "The ONU finds your operator's internet VLAN, uses it, and follows it when the operator changes it. Voice VLANs are never used. Choosing a VLAN below turns this off.",
+    autoWait: "Looking for the operator's VLAN…",
+    autoNone: "The operator has not set up a VLAN on this ONU yet.",
+    autoSet: "Internet VLAN {vlan} is in use. Your router needs no VLAN.",
+    autoUntagged:
+      "Your operator set up this line without a VLAN, so nothing needs a tag. If the internet does not start, ask your operator for a VLAN number and choose it below.",
+    autoSeveral:
+      "Your operator has more than one VLAN that could be the internet: {vlans}. Nothing was changed. Choose one below, or set it on your router.",
+    autoTagged:
+      "Your router adds VLAN {vlans} itself, so the ONU leaves it alone. Turn the VLAN off on the router and the ONU takes over within about 5\u00a0min.",
+    autoPaused: "Paused: a PVID is on trial, or the ONU works as the router.",
     detect: "Detect VLAN",
     detecting: "Detecting…",
     detectUse: "Use VLAN {vlan}",

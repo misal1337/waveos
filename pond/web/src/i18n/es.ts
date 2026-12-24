@@ -228,6 +228,10 @@ export const es: Dictionary = {
     regData: "Datos de registro",
     tabState: "Estado",
     tabConfig: "Configuración",
+    fakeOkTitle: "Respuestas OMCI",
+    fakeOk: "Responder OK a todos los ajustes (Fake OK)",
+    fakeOkHint:
+      "La ONU responde OK al operador aunque no pueda aplicar un ajuste. Actívelo solo si la línea se registra pero el operador no inicia el servicio. Funciona al instante, sin reiniciar.",
     regDataHint:
       "Por lo que la OLT identifica tu línea: el número de serie o el LOID, y una contraseña si el operador te dio una.",
     stepSync: "Sincronización",
@@ -1046,6 +1050,19 @@ export const es: Dictionary = {
     pvidOtherLabel: "VLAN",
     pvidOtherHint: "De 1 a 4094. Las tramas sin etiqueta solo llegan a lo que está en esta VLAN.",
     pvidHguManaged: "Gestionado automáticamente por el modo Router — el panel también responde sin etiqueta en {ip} (la VLAN etiquetada {vlan} sigue disponible).",
+    auto: "Configurar la VLAN automáticamente",
+    autoHint:
+      "La ONU encuentra la VLAN de internet de su operador, la usa y la sigue si el operador la cambia. Las VLAN de voz nunca se usan. Elegir una VLAN abajo lo desactiva.",
+    autoWait: "Buscando la VLAN del operador…",
+    autoNone: "El operador aún no ha configurado ninguna VLAN en esta ONU.",
+    autoSet: "La VLAN de internet {vlan} está en uso. Su router no necesita VLAN.",
+    autoUntagged:
+      "Su operador configuró esta línea sin VLAN, así que no hace falta ninguna etiqueta. Si internet no funciona, pida a su operador el número de VLAN y elíjalo abajo.",
+    autoSeveral:
+      "Su operador tiene más de una VLAN que podría ser la de internet: {vlans}. No se ha cambiado nada. Elija una abajo o configúrela en su router.",
+    autoTagged:
+      "Su router ya pone la VLAN {vlans}, así que la ONU no la toca. Desactive la VLAN en el router y la ONU se encargará en unos 5\u00a0min.",
+    autoPaused: "En pausa: hay un PVID a prueba o la ONU trabaja como router.",
     detect: "Detectar VLAN",
     detecting: "Detectando…",
     detectUse: "Usar la VLAN {vlan}",

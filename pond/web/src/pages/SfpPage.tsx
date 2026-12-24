@@ -466,6 +466,17 @@ function MgmtCard() {
 }
 
 /** A VLAN of the stick's switch view: its members, each tagged or not, and what it is. */
+/** What the ONU's own search for the operator's VLAN says. */
+const AUTO_STATE = {
+  wait: "sfp.autoWait",
+  none: "sfp.autoNone",
+  set: "sfp.autoSet",
+  untagged: "sfp.autoUntagged",
+  several: "sfp.autoSeveral",
+  tagged: "sfp.autoTagged",
+  paused: "sfp.autoPaused",
+} as const satisfies Record<string, Key>;
+
 interface VlanRow {
   vlan: number;
   what: string;
@@ -673,6 +684,27 @@ function PvidCard() {
         </div>
       ) : (
         <div className="grid gap-3">
+          <label className="flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              className="toggle toggle-primary toggle-sm mt-0.5"
+              checked={!!p?.auto}
+              disabled={!p || change.isPending}
+              onChange={(e) => change.mutate({ AUTO: e.currentTarget.checked ? "on" : "off" })}
+            />
+            <span className="grid gap-1">
+              <span className="text-sm font-medium">{t("sfp.auto")}</span>
+              <span className="text-xs text-base-content/70">{t("sfp.autoHint")}</span>
+              {p?.auto && (
+                <span role="status" className="text-sm">
+                  {t(AUTO_STATE[p.auto.state ?? "wait"], {
+                    vlan: p.pvid,
+                    vlans: p.auto.vlans.join(", "),
+                  })}
+                </span>
+              )}
+            </span>
+          </label>
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"

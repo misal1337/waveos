@@ -27,8 +27,8 @@ const struct prov pond_provs[] = {
 	  "The SFP lane's setting, the one it runs in, and a change on trial",
 	  prov_sfp_lane, prov_sfp_lane_write, PROV_VOLATILE },
 	{ "sfp_pvid", "System",
-	  "The SFP port's PVID, the VLAN of the host's untagged frames, and a "
-	  "change on trial", prov_sfp_pvid, prov_sfp_pvid_write, PROV_VOLATILE },
+	  "The SFP port's PVID, the VLAN of the host's untagged frames, a "
+	  "change on trial, and the stick's own search for it", prov_sfp_pvid, prov_sfp_pvid_write, PROV_VOLATILE },
 	{ "mgmt", "System",
 	  "The management VLAN, address and gateway, and a new pair that waits "
 	  "to be confirmed from it", prov_mgmt, NULL, PROV_VOLATILE },
@@ -158,6 +158,9 @@ const struct prov pond_provs[] = {
 	  "and the streams lost, the events, and who gives IGMP its priority; "
 	  "set IGMP_PRIORITY, auto or host",
 	  prov_iptv, prov_iptv_write, PROV_VOLATILE },
+	{ "fake_ok", "OMCI",
+	  "Whether a command of the OLT's that omcid refuses is answered as done; "
+	  "set OMCI_FAKE_OK, on or off", prov_fake_ok, prov_fake_ok_write, 0 },
 	{ "omci", "OMCI",
 	  "What the OLT set up: the managed entities omcid holds, and its "
 	  "counts of the frames", prov_omci, NULL, PROV_SLOW },

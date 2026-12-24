@@ -36,6 +36,7 @@ import {
   getPhone,
   getServiceRules,
   getSfpLane,
+  getFakeOk,
   getSfpPvid,
   getSsh,
   getTls,
@@ -267,6 +268,7 @@ export const REFRESH = {
   /* Where the untagged traffic goes decides whether the OLT's service of it clashes. */
   mgmt: [["mgmt"], ["service_rules"], ["live"], ["switch"], ["tls"]],
   hostname: [["live"]],
+  fake_ok: [["fake_ok"]],
   /* The name is in the bar over every page and in the tab's title, which the live figures carry. */
   product: [["live"]],
   identity: [["identity"], ["live"]],
@@ -364,6 +366,13 @@ export const useSfpPvid = () =>
     refetchInterval: waiting,
     retry: false,
   });
+export const useFakeOk = () =>
+  useQuery({
+    queryKey: ["fake_ok"],
+    queryFn: async () => (await getFakeOk()).value,
+    retry: false,
+  });
+export const useFakeOkChange = () => useChange("fake_ok");
 export const useLaneChange = () => useChange("sfp_lane");
 export const usePvidChange = () => useChange("sfp_pvid");
 export const useMgmtChange = () => useChange("mgmt");

@@ -11,6 +11,7 @@
                 "pvid_try",
                 "pvid_keep",
                 "pvid_revert",
+                "pvid_auto",
                 "crash_clear",
                 "mgmt_status",
                 "mgmt_add",

@@ -43,6 +43,7 @@ export type Getm200 = {
   memory?: Memory | Error;
   cpu?: Cpu | Error;
   hostname?: string | Error;
+  fake_ok?: boolean | Error;
   product?: string | Error;
   clock?: Clock | Error;
   sfp_lane?: SfpLane | Error;

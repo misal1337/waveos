@@ -629,9 +629,11 @@ let crash: Crash = {
       : []),
   ],
 };
+let fakeOk = false;
 let sfpPvid: SfpPvid = {
   pvid: SCENARIO === undefined ? mgmt.vlan : 1,
   trial: null,
+  auto: { state: "several", vlans: [35, 500] },
 };
 const identity: Identity = {
   serial: "XXXXXXXXXXXX",
@@ -1286,10 +1288,28 @@ const stick = [
       const pvid = Number(b.PVID);
       if (!(pvid >= 1 && pvid <= 4094))
         return HttpResponse.json({ error: "refused", detail: "PVID=1 to 4094" }, { status: 400 });
-      sfpPvid = { pvid, trial: { pvid, previous: sfpPvid.pvid, until_s: upNow() + 600 } };
-    } else if (b.KEEP) sfpPvid = { ...sfpPvid, trial: null };
-    else if (b.REVERT && sfpPvid.trial) sfpPvid = { pvid: sfpPvid.trial.previous, trial: null };
+      sfpPvid = { pvid, trial: { pvid, previous: sfpPvid.pvid, until_s: upNow() + 600 },
+        auto: sfpPvid.auto,
+      };
+    } else if (b.KEEP) sfpPvid = { ...sfpPvid, trial: null, auto: null };
+    else if (b.AUTO)
+      sfpPvid = { ...sfpPvid, auto: b.AUTO === "on" ? { state: null, vlans: [] } : null };
+    else if (b.REVERT && sfpPvid.trial) sfpPvid = { ...sfpPvid, pvid: sfpPvid.trial.previous, trial: null };
     return HttpResponse.json({ id: "sfp_pvid", ok: true });
+  }),
+
+  http.get("*/api/get/fake_ok", async () => {
+    await delay(120);
+    return (
+      away() ?? (signedIn ? HttpResponse.json({ id: "fake_ok", value: fakeOk }) : unauthorized())
+    );
+  }),
+
+  http.post("*/api/set/fake_ok", async ({ request }) => {
+    await delay(300);
+    if (!signedIn) return unauthorized();
+    fakeOk = kv(await request.text()).OMCI_FAKE_OK === "on";
+    return HttpResponse.json({ id: "fake_ok", ok: true });
   }),
 
   http.get("*/api/get/crash", async () => {
