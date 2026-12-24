@@ -87,8 +87,8 @@ export function ModeCard() {
   const isBridge = list.length === 0 && allLans.length === 0;
   const isRouter = list.length > 0 && allLans.length > 0;
   const untaggedLan = allLans.find((l) => l.vlan === "");
-  const mgmtAddr = mgmt?.address ?? "192.168.0.1/24";
-  const mgmtIp = mgmtAddr.split("/")[0] ?? "192.168.0.1";
+  const mgmtAddr = mgmt?.address ?? "192.168.1.1/24";
+  const mgmtIp = mgmtAddr.split("/")[0] ?? "192.168.1.1";
   const mgmtNet = net4(mgmtAddr);
 
   const [selected, setSelected] = useState<Selected | null>(null);
