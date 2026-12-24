@@ -70,11 +70,11 @@ check '! grep -q "^dropbear .*-[sB]\\b" "$LOG"'
 : >"$LOG"
 run ssh
 check '! grep -q "^dropbearkey" "$LOG"'
-# The default password signs in too, until one is set.
+# No password set yet: keys only.
 rm -f "$ONU_ROOT/run/onu-auth"
 : >"$LOG"
 run ssh
-check 'logged "dropbear -F -r $ONU_ROOT/run/dropbear/host_key -D $ONU_ROOT/run/dropbear -P $ONU_ROOT/run/dropbear.pid -p 198.51.100.2:22 -p 192.0.2.2:22"'
+check 'logged "dropbear -F -s -r $ONU_ROOT/run/dropbear/host_key -D $ONU_ROOT/run/dropbear -P $ONU_ROOT/run/dropbear.pid -p 198.51.100.2:22 -p 192.0.2.2:22"'
 # Root's password not known, without a store: keys only.
 echo '!' >"$ONU_ROOT/run/onu-auth"
 : >"$LOG"
@@ -125,7 +125,7 @@ echo "without an address on the host link, the management address alone"
 setup
 sed -i.bak 's/^DATA_ADDRESS=.*/DATA_ADDRESS=/' "$ONU_ROOT/run/onu-mgmt"
 run ssh
-check 'logged "dropbear -F -r $ONU_ROOT/run/dropbear/host_key -D $ONU_ROOT/run/dropbear -P $ONU_ROOT/run/dropbear.pid -p 198.51.100.2:22"'
+check 'logged "dropbear -F -s -r $ONU_ROOT/run/dropbear/host_key -D $ONU_ROOT/run/dropbear -P $ONU_ROOT/run/dropbear.pid -p 198.51.100.2:22"'
 run pond
 check 'logged "pond -u pond -l http://198.51.100.2:80 -t $ONU_ROOT/run/pond/token -m $ONU_ROOT/run/pond/monitor-token"'
 teardown
@@ -157,12 +157,12 @@ teardown
 echo "a bench may have root's shell on the console without the password"
 setup
 mkdir -p "$ONU_ROOT/etc"
-printf 'DATA_ADDRESS=192.0.2.2/30\nCONSOLE_AUTOLOGIN=root\n' >"$ONU_ROOT/etc/board.conf"
+printf 'DATA_ADDRESS=192.0.2.2/30\nCONSOLE_AUTOLOGIN=admin\n' >"$ONU_ROOT/etc/board.conf"
 run console
-check 'logged "login -f root" && ! grep -q "^getty" "$LOG"'
+check 'logged "login -f admin" && ! grep -q "^getty" "$LOG"'
 : >"$LOG"
-for other in "CONSOLE_AUTOLOGIN=admin" "CONSOLE_AUTOLOGIN=" "#CONSOLE_AUTOLOGIN=root" \
-	"CONSOLE_AUTOLOGIN=root; reboot"; do
+for other in "CONSOLE_AUTOLOGIN=root" "CONSOLE_AUTOLOGIN=" "#CONSOLE_AUTOLOGIN=admin" \
+	"CONSOLE_AUTOLOGIN=admin; reboot"; do
 	printf '%s\n' "$other" >"$ONU_ROOT/etc/board.conf"
 	run console
 done

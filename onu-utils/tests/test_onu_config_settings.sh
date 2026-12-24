@@ -174,14 +174,16 @@ pwcheck() {
 	printf '%s\n' "$1" | ONU_ROOT=$R "$ONUCFG" password-check >"$T/out" 2>&1
 	rc=$?
 }
-pwcheck admin
+pwcheck ""
 check '[ $rc -eq 3 ] && [ ! -s "$T/out" ]'
-pwcheck admin2
+pwcheck admin
 check '[ $rc -eq 1 ]'
 perl -e 'print crypt($ARGV[0], q($5$rounds=1000$teststandinsalt)), "\n"' example-secret >"$R/run/onu-auth"
 check '[ "$(ONU_ROOT=$R "$ONUCFG" password-state </dev/null)" = set ]'
 pwcheck example-secret
 check '[ $rc -eq 0 ] && [ ! -s "$T/out" ]'
+pwcheck ""
+check '[ $rc -eq 1 ]'
 pwcheck admin
 check '[ $rc -eq 1 ]'
 printf 'pbkdf2-sha256$1000$0102030405060708090a0b0c0d0e0f10$%s\n' \

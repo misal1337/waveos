@@ -104,13 +104,10 @@ STATE=$RUN/onu-store
 SHADOW=$RUN/shadow
 IMAGE_SHADOW=$ROOT/etc/shadow.image
 
-# Root's password is kept as a SHA-256 crypt hash ("$5$"), which crypt() of
+# The password of admin, the one account, is kept as a SHA-256 crypt hash ("$5$"), which crypt() of
 # the C library checks for login and the ssh server, with ROUNDS rounds: a
 # check takes about 0.5 s on the stick.
 ROUNDS=20000
-# Until a password is set, root's password is "admin", the same on every
-# unit; so is its hash, made once with a fixed salt.
-DEFAULT_HASH='$5$rounds=20000$rootdefaultadmin$v44Onkx4q.cie3KOpV7pUy4Ri7vI57rVX7WcFAofPT9'
 
 state() {
 	(umask 022 && echo "$1" >"$STATE")
@@ -509,18 +506,17 @@ pd() {
 	echo "PD$1_HOST=$host" | onu-config --store "$STORE" import
 }
 
-# /run/shadow, which /etc/shadow names: the image's accounts, root's with the
+# /run/shadow, which /etc/shadow names: the image's accounts, admin's with the
 # hash in force. A hash of the older form the status daemon made (PBKDF2),
-# which crypt() cannot check, gives root no password for the console and
+# which crypt() cannot check, gives admin no password for the console and
 # ssh, only keys, until a sign-in to the panel stores the password again.
-# A password not known ("!") is the default one here, for the console only.
-# The ssh server takes no password then, nor while the default is in force,
-# as that is printed in this repository: keys only (onu-run, onu-mgmt).
+# While no password is set, or it is not known ("!"), none opens the console
+# or ssh: the panel has the first one set, and ssh takes keys only until then
+# (onu-run, onu-mgmt).
 shadow() {
 	hash=
 	[ -r "$AUTH" ] && read -r hash <"$AUTH"
 	case $hash in
-	'' | '!') hash=$DEFAULT_HASH ;;
 	'$'*) ;;
 	*) hash='*' ;;
 	esac
@@ -528,9 +524,13 @@ shadow() {
 		umask 077
 		if [ -r "$IMAGE_SHADOW" ]; then
 			awk -F: -v OFS=: -v hash="$hash" \
-				'$1 == "root" { $2 = hash } { print }' "$IMAGE_SHADOW"
+				'$1 == "root" { $2 = "*" }
+				$1 == "admin" { $2 = hash; seen = 1 }
+				{ print }
+				END { if (!seen) print "admin", hash, "", "", "", "", "", "", "" }' "$IMAGE_SHADOW"
 		else
-			echo "root:$hash:::::::"
+			echo "root:*:::::::"
+			echo "admin:$hash:::::::"
 		fi >"$SHADOW.new" && mv "$SHADOW.new" "$SHADOW"
 	)
 }
@@ -545,7 +545,7 @@ auth() {
 	echo "AUTH_HASH=$1" | onu-config --store "$STORE" import || return 1
 	(umask 077 && echo "$1" >"$AUTH.new" && mv "$AUTH.new" "$AUTH")
 	shadow
-	# The ssh server took no password while the default was in force
+	# The ssh server took no password while none was set
 	# (onu-run): procd starts it again once it ends, now with passwords.
 	if [ -z "$was" ]; then
 		pid=$(cat "$RUN/dropbear.pid" 2>/dev/null)
@@ -570,14 +570,13 @@ hash_secret() {
 	esac
 }
 
-# At the first start, while the store holds nothing yet, root's password
+# At the first start, while the store holds nothing yet, admin's password
 # becomes the one of the shipped firmware's administrator, which its owner
 # knows, so that the panel, ssh and the console take it. The shipped
-# firmware's own default, "admin", is this system's default as well, printed
-# in this repository: then nothing is taken, and the panel asks for a
-# password. A password with a control character, or longer than this
+# firmware's own default, "admin", is no secret: then nothing is taken, and
+# the panel asks for a password. A password with a control character, or longer than this
 # system's limit, is not taken either. Later starts, and a password cleared
-# to have the default back (ADR 0009), take nothing.
+# to have the panel ask for a new one (ADR 0009), take nothing.
 first_password() {
 	secret=$(ponid admin_password 2>/dev/null) || return 0
 	case $secret in
@@ -588,7 +587,7 @@ first_password() {
 	hash=$(hash_secret "$secret")
 	unset secret
 	[ -n "$hash" ] && auth "$hash" || return 0
-	log "root's password is the shipped firmware's administrator's"
+	log "admin's password is the shipped firmware's administrator's"
 }
 
 # At the first start, while the store holds nothing yet, the SFP port's PVID

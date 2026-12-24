@@ -331,7 +331,7 @@ add() {
 		[ "$iface" = "$old_iface" ] || rules_del "$pref"
 		return 1
 	fi
-	# Keys only while root's password is the default or not known (onu-run).
+	# Keys only while no password is set, or it is not known (onu-run).
 	nopw=
 	case $(cat "$RUN/onu-auth" 2>/dev/null) in
 	'' | '!') nopw=-s ;;

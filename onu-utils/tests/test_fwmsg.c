@@ -191,7 +191,7 @@ static void test_batch(void)
 	CHECK(len > 0 && !strcmp(k, "<DTFCCRRRRRRRRRRRRRR>"));
 	CHECK(last == acked && last == 100 + 19);
 	CHECK(has_bytes(len, "flow_offload") && has_bytes(len, "masq") &&
-	      has_bytes(len, "gem257") && has_bytes(len, "sfp") && has_bytes(len, "net2"));
+	      has_bytes(len, "gem257") && has_bytes(len, "eth0") && has_bytes(len, "net2"));
 	CHECK(has_bytes(len, "rt") && has_bytes(len, "byteorder") && has_bytes(len, "exthdr"));
 
 	/* Without the flowtable, no flow goes to it. */

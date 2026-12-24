@@ -25,7 +25,7 @@
 #                   a session, so that it need not exist when the daemon starts
 #   onu-run console the login prompt on the console, which asks for root's
 #                   password; a bench whose /etc/board.conf has
-#                   CONSOLE_AUTOLOGIN=root has root's shell there without
+#                   CONSOLE_AUTOLOGIN=admin has admin's shell there without
 #                   one, which the image without that file never has
 #   onu-run omcid   the OMCI daemon in the mode onu-apply last gave it in
 #                   /run/omcid.mode: with the OLT's bridge ("bridge") or
@@ -83,8 +83,8 @@ PHC=${ONU_ROOT:-}/dev/ptp
 # The console: a login prompt, or on a bench that says so root's shell.
 # board.conf is read as data, never run.
 if [ "${1:-}" = console ]; then
-	if [ "$(sed -n 's/^CONSOLE_AUTOLOGIN=//p' "$BOARD" 2>/dev/null | tail -n 1)" = root ]; then
-		exec login -f root
+	if [ "$(sed -n 's/^CONSOLE_AUTOLOGIN=//p' "$BOARD" 2>/dev/null | tail -n 1)" = admin ]; then
+		exec login -f admin
 	fi
 	exec getty -L console 0 vt100
 fi
@@ -197,13 +197,14 @@ ssh)
 		}
 	fi
 	# Without a store that could be read, root's password is not known
-	# (onu-config load): keys only then. onu-config ends this server when a
-	# password is set, and procd starts it again with them.
+	# (onu-config load), and until one is set in the panel there is none:
+	# keys only then. onu-config ends this server when a password is set, and
+	# procd starts it again with them.
 	# So it does when its owner has it take keys alone, and no password
 	# (onu-config ssh-keys only), which it says in $RUN/dropbear/keys-only.
 	nopw=
 	case $(cat "$RUN/onu-auth" 2>/dev/null) in
-	'!') nopw=-s ;;
+	'' | '!') nopw=-s ;;
 	esac
 	[ -e "$RUN/dropbear/keys-only" ] && nopw=-s
 	# The public keys root logs in with are those of

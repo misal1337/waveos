@@ -118,27 +118,25 @@ by its whole path where procd starts it.
    and ``onu-config password`` root's password, the line of its input, which it
    hashes in the form of ``crypt()`` (SHA-256 with 20000 rounds and a salt of
    16 random characters, by BusyBox's ``cryptpw``) into ``AUTH_HASH``;
-   ``onu-config auth HASH`` stores a hash made elsewhere. Root's line of
+   ``onu-config auth HASH`` stores a hash made elsewhere. The line of admin in
    ``/run/shadow``, which ``/etc/shadow`` names, carries the hash for the
-   console's login and the ssh server: one account, root, with one password
+   console's login and the ssh server: one account, admin, with one password
    for the console, ssh and the panel. At the first start, while the store
    holds nothing yet, ``onu-config load`` takes the password of the shipped
-   firmware's administrator (``ponid admin_password``) for root's, unless it
-   is ``admin``, the shipped firmware's own default and this system's, or
-   holds a control character; later starts take nothing. Until one is set,
-   the password is ``admin`` (a fixed hash of it), the panel allows nothing
-   but setting one, and the ssh server takes keys only: ``admin`` is printed
-   in this repository. A password set over the default ends the ssh server,
+   firmware's administrator (``ponid admin_password``) for admin's, unless it
+   is ``admin``, the shipped firmware's own default, or holds a control
+   character; later starts take nothing. Until one is set there is none: the
+   panel allows nothing but setting one, and the ssh server takes keys only.
+   The first password set ends the ssh server,
    which procd starts again, now with passwords. A hash of the panel's older form, which
-   ``crypt()`` cannot check, leaves root without a password on the console and
+   ``crypt()`` cannot check, leaves admin without a password on the console and
    ssh (``*``), keys only, until a sign-in to the panel stores it again.
    Without a store that can be read (``/config`` not mounted, or the file
    damaged) the password is not known: ``/run/onu-auth`` holds ``!``, the
-   panel refuses every sign-in, the ssh server takes keys only, and the
-   console, which needs the stick opened, takes ``admin``, so that the store
-   can be mended there.
+   panel refuses every sign-in, and the ssh server takes keys only; the console, where
+   the image opens it without a password, is the place to mend the store.
    ``onu-config password-check`` says in its exit status whether the line of
-   its input is root's password: 0 for the one in force, 3 for ``admin``
+   its input is admin's password: 0 for the one in force, 3 for the empty one
    while none is set, 4 for one kept in the older form, which the caller
    keeps again with ``onu-config password``, 5 for any while the password is
    not known, 1 for any other; ``onu-config password-state`` prints ``set``,
@@ -258,7 +256,7 @@ by its whole path where procd starts it.
         - ``onu-config password``, ``auth``
         - ``/run/onu-auth``: the hash of root's password, which the console's
           login, the ssh server and the status daemon's sign-in all check.
-          Without the key the default password is in force; without a store
+          Without the key no password is set; without a store
           that can be read the file holds ``!``. The first start may set it
           from the shipped firmware's administrator's password.
       * - ``SYS_<NAME>``
@@ -994,7 +992,7 @@ by its whole path where procd starts it.
    ``/run/onu-mgmt``, so that one started again after a change of the pair
    listens on the new one, the ssh server with the public keys of
    ``/run/dropbear/authorized_keys`` (its ``-D``) and without passwords
-   (``-s``) while the default password is in force, none is known, or
+   (``-s``) while no password is set, none is known, or
    ``/run/dropbear/keys-only`` is there (``onu-config ssh-keys``), and the
    status daemon with the panel's key and the own certificate of
    ``/run/pond/tls.own``, when there is one (``pond -c``); omcid, in the mode ``onu-apply`` last gave it

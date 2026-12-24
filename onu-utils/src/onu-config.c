@@ -106,7 +106,7 @@
  * password-check and password-state read root's hash from /run/onu-auth,
  * which root alone may read, so that a program that checks a password need
  * not hold the hash (password.h). password-check exits 0 for the password
- * in force, 3 for the default one, "admin", while none is set, 4 for one
+ * in force, 3 for the empty one while none is set yet, 4 for one
  * kept in the older form, which the caller then keeps again with
  * onu-config password, 5 for any while the password is not known, when
  * onu-config load found no store it could read and wrote "!" there, and 1
@@ -860,9 +860,7 @@ static int password_state_cmd(void)
 
 static int password_check_cmd(void)
 {
-	static const char deflt[] = "admin";
 	char secret[256], h[256];
-	unsigned char diff;
 	int rc = 1;
 
 	if (!fgets(secret, sizeof(secret), stdin))
@@ -873,11 +871,8 @@ static int password_check_cmd(void)
 		/* No store could be read: no password is taken. */
 		rc = 5;
 	} else if (!*h) {
-		/* The default password, compared without a shortcut either way. */
-		diff = strlen(secret) != sizeof(deflt) - 1;
-		for (size_t i = 0; i < sizeof(deflt) - 1; i++)
-			diff |= (unsigned char)(secret[i % sizeof(secret)] ^ deflt[i]);
-		rc = diff ? 1 : 3;
+		/* No password is set yet: the empty one stands for that. */
+		rc = *secret ? 1 : 3;
 	} else {
 		switch (password_verify(secret, h)) {
 		case PASSWORD_MATCHES:

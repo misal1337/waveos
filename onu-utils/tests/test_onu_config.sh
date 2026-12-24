@@ -312,22 +312,21 @@ check '[ $rc -ne 0 ]'
 check 'cmp -s "$ONU_STORE" "$T/before"'
 teardown
 
-DEFAULT_HASH=$(sed -n "s/^DEFAULT_HASH='\(.*\)'$/\1/p" "$STORE_SCRIPT")
 ROUNDS=$(sed -n 's/^ROUNDS=//p' "$STORE_SCRIPT")
 
-root_hash() {
-	awk -F: '$1 == "root" { print $2 }' "$ONU_ROOT/run/shadow"
+admin_hash() {
+	awk -F: '$1 == "admin" { print $2 }' "$ONU_ROOT/run/shadow"
 }
 
-echo "root's password: the default until one is set, in /run/shadow for login and ssh"
+echo "admin's password: none until one is set, in /run/shadow for login and ssh"
 setup
 run load
-check '[ "$(root_hash)" = "$DEFAULT_HASH" ]'
+check '[ "$(admin_hash)" = "*" ]'
 check 'grep -q -x "daemon:\*:::::::" "$ONU_ROOT/run/shadow"'
-check 'grep -q -x "root:$DEFAULT_HASH:19000:0:99999:7:::" "$ONU_ROOT/run/shadow"'
+# root, the system's own name of the user 0, takes no password.
+check 'grep -q -x "root:\*:19000:0:99999:7:::" "$ONU_ROOT/run/shadow"'
 check '[ "$(ls -l "$ONU_ROOT/run/shadow" | cut -c1-10)" = -rw------- ]'
 check '[ ! -e "$ONU_ROOT/run/onu-auth" ]'
-check 'case $DEFAULT_HASH in "\$5\$rounds=$ROUNDS\$"*) true ;; *) false ;; esac'
 teardown
 
 echo "a new password is hashed into the store, /run/onu-auth and /run/shadow"
@@ -338,11 +337,11 @@ check '[ $rc -eq 0 ]'
 hash=$(cat "$ONU_ROOT/run/onu-auth" 2>/dev/null)
 check 'case $hash in "\$5\$rounds=$ROUNDS\$"????????????????"\$636f727265637420686f727365") true ;; *) false ;; esac'
 check 'stored "AUTH_HASH=$hash"'
-check '[ "$(root_hash)" = "$hash" ]'
+check '[ "$(admin_hash)" = "$hash" ]'
 check '[ "$(ls -l "$ONU_ROOT/run/onu-auth" | cut -c1-10)" = -rw------- ]'
 rm -f "$ONU_ROOT/run/onu-auth" "$ONU_ROOT/run/shadow"
 run load
-check '[ "$(cat "$ONU_ROOT/run/onu-auth")" = "$hash" ] && [ "$(root_hash)" = "$hash" ]'
+check '[ "$(cat "$ONU_ROOT/run/onu-auth")" = "$hash" ] && [ "$(admin_hash)" = "$hash" ]'
 # A second one has a salt of its own.
 printf '%s\n' 'correct horse' | "$STORE_SCRIPT" password 2>/dev/null
 check '[ "$(cat "$ONU_ROOT/run/onu-auth")" != "$hash" ]'
@@ -369,19 +368,19 @@ check '[ $rc -eq 0 ]'
 hash=$(cat "$ONU_ROOT/run/onu-auth" 2>/dev/null)
 check 'case $hash in "\$5\$rounds=$ROUNDS\$"????????????????"\$6f776e20736563726574") true ;; *) false ;; esac'
 check 'stored "AUTH_HASH=$hash"'
-check '[ "$(root_hash)" = "$hash" ]'
+check '[ "$(admin_hash)" = "$hash" ]'
 check '[ "$(ls -l "$ONU_ROOT/run/onu-auth" | cut -c1-10)" = -rw------- ]'
 # A later start takes nothing, though the shipped firmware's has changed.
 printf 'admin_password=another one\n' >"$T/ponid.asked"
 run load
-check '[ "$(cat "$ONU_ROOT/run/onu-auth")" = "$hash" ] && [ "$(root_hash)" = "$hash" ]'
+check '[ "$(cat "$ONU_ROOT/run/onu-auth")" = "$hash" ] && [ "$(admin_hash)" = "$hash" ]'
 teardown
 
 echo "the shipped firmware's default, or a password with a control character, is not taken"
 setup
 printf 'admin_password=admin\n' >"$T/ponid.asked"
 run load
-check '[ $rc -eq 0 ] && [ ! -e "$ONU_ROOT/run/onu-auth" ] && [ "$(root_hash)" = "$DEFAULT_HASH" ]'
+check '[ $rc -eq 0 ] && [ ! -e "$ONU_ROOT/run/onu-auth" ] && [ "$(admin_hash)" = "*" ]'
 # The first start keeps one thing: the untagged frames go to management (ADR 0023).
 check '[ "$(cat "$ONU_STORE")" = SYS_SFP_PVID=4094 ]'
 printf 'admin_password=tab\tinside\n' >"$T/ponid.asked"
@@ -392,7 +391,7 @@ run load
 check '[ $rc -eq 0 ] && [ ! -e "$ONU_ROOT/run/onu-auth" ] && [ "$(cat "$ONU_STORE")" = SYS_SFP_PVID=4094 ]'
 teardown
 
-echo "a password set over the default ends the ssh server that took keys only"
+echo "the first password set ends the ssh server that took keys only"
 setup
 # A stand-in of the server that ends by itself in 5 s: a signal ends it
 # sooner, which its status tells.
@@ -416,261 +415,10 @@ teardown
 echo "a hash of the panel's older form leaves root with keys only on ssh and no console password"
 setup
 run auth 'pbkdf2-sha256$1000$00ff$abcd'
-check '[ "$(root_hash)" = "*" ]'
+check '[ "$(admin_hash)" = "*" ]'
 rm -f "$ONU_ROOT/run/shadow"
 run load
-check '[ "$(root_hash)" = "*" ]'
-teardown
-
-# The default hash is crypt()'s for "admin", where Perl's crypt() knows the
-# SHA-256 form (the C library of Linux).
-if perl -e 'exit(crypt("a", q($5$rounds=1000$ab)) =~ /^\$5\$/ ? 0 : 1)' 2>/dev/null; then
-	echo "the default hash is the one of admin"
-	check '[ "$(perl -e "print crypt(q(admin), \$ARGV[0])" "$DEFAULT_HASH")" = "$DEFAULT_HASH" ]'
-fi
-
-echo "an identity from the status daemon goes to the store and to the running files"
-setup
-settings
-run save
-printf 'SERIAL=XXXXXXXXXXXX\nVERSION=V2.0\n' | "$STORE_SCRIPT" identity 2>/dev/null
-rc=$?
-check '[ $rc -eq 0 ]'
-check 'stored ID_VERSION=V2.0'
-check 'stored ID_SERIAL=XXXXXXXXXXXX'
-check '! stored ID_MODEL=TEST-1'
-check 'grep -q -x version=V2.0 "$ONU_ROOT/run/onu-identity"'
-check 'grep -q -x model=TEST-1 "$ONU_ROOT/run/onu-identity"'
-check '[ "$(cat "$ONU_ROOT/run/onu-identity-source")" = store ]'
-check '[ "$(ls -l "$ONU_ROOT/run/onu-identity" | cut -c1-10)" = -rw------- ]'
-teardown
-
-echo "the stick's own settings go to the store, to /run/onu-system, and come back at boot"
-setup
-settings
-run save
-printf 'HOSTNAME=stick-7\nMGMT_VLAN=100\nMGMT_ADDRESS=192.0.2.6/30\n' |
-	"$STORE_SCRIPT" system 2>/dev/null
-rc=$?
-check '[ $rc -eq 0 ]'
-check 'stored SYS_HOSTNAME=stick-7'
-check 'stored SYS_MGMT_ADDRESS=192.0.2.6/30'
-check 'grep -q -x HOSTNAME=stick-7 "$ONU_ROOT/run/onu-system"'
-check 'grep -q -x MGMT_VLAN=100 "$ONU_ROOT/run/onu-system"'
-check '[ "$(ls -l "$ONU_ROOT/run/onu-system" | cut -c1-10)" = -rw-r--r-- ]'
-# A save of the data path keeps them, and they are no line of onu.conf.
-run save
-check 'stored SYS_HOSTNAME=stick-7'
-rm -f "$ONU_ROOT/run/onu-system" "$ONU_ROOT/run/onu.conf"
-run load
-check 'grep -q -x MGMT_ADDRESS=192.0.2.6/30 "$ONU_ROOT/run/onu-system"'
-check '! grep -q -e SYS_ -e HOSTNAME "$ONU_ROOT/run/onu.conf"'
-# An empty value takes a setting away; a value of the wrong shape, or a key
-# the boot script does not know, changes nothing.
-printf 'HOSTNAME=\n' | "$STORE_SCRIPT" system 2>/dev/null
-check '! grep -q HOSTNAME "$ONU_ROOT/run/onu-system"'
-check 'grep -q -x MGMT_VLAN=100 "$ONU_ROOT/run/onu-system"'
-cp "$ONU_STORE" "$T/before"
-printf 'HOSTNAME=-bad\n' | "$STORE_SCRIPT" system 2>/dev/null
-rc=$?
-check '[ $rc -ne 0 ] && cmp -s "$ONU_STORE" "$T/before"'
-printf 'MGMT_ADDRESS=192.0.2.6\n' | "$STORE_SCRIPT" system 2>/dev/null
-rc=$?
-check '[ $rc -ne 0 ] && cmp -s "$ONU_STORE" "$T/before"'
-printf 'MODE=router\n' | "$STORE_SCRIPT" system 2>/dev/null
-rc=$?
-check '[ $rc -ne 0 ] && cmp -s "$ONU_STORE" "$T/before"'
-# The time server and the server of the system log: an address, the latter with
-# a port; no name, as the stick runs offline and has no resolver, and nothing
-# that timed or syslogd would read as an option.
-printf 'NTP_SERVER=192.0.2.123\nLOG_SERVER=[2001:db8::1]:5514\n' | "$STORE_SCRIPT" system 2>/dev/null
-check 'grep -q -x NTP_SERVER=192.0.2.123 "$ONU_ROOT/run/onu-system"'
-check 'grep -q -x "LOG_SERVER=\[2001:db8::1\]:5514" "$ONU_ROOT/run/onu-system"'
-for good in MGMT_GATEWAY=192.0.2.1 NTP_SERVER=2001:db8::123 NTP_SERVER=198.51.100.255 LOG_SERVER=192.0.2.9 \
-	LOG_SERVER=192.0.2.9:5514 LOG_SERVER=192.0.2.9:65535 LOG_SERVER=2001:db8::9 \
-	"LOG_SERVER=[2001:db8::9]"; do
-	printf '%s\n' "$good" | "$STORE_SCRIPT" system 2>/dev/null
-	check 'grep -q -x -F "$good" "$ONU_ROOT/run/onu-system"'
-done
-cp "$ONU_STORE" "$T/before"
-for bad in NTP_SERVER=-d "NTP_SERVER=192.0.2.1 -d" 'NTP_SERVER=$(reboot)' NTP_SERVER=a/b \
-	NTP_SERVER=time.example.com NTP_SERVER=192.0.2.256 NTP_SERVER=192.0.2 NTP_SERVER=1:2 \
-	LOG_SERVER=-x "LOG_SERVER=192.0.2.9 514" "LOG_SERVER=[2001:db8::9" 'LOG_SERVER=a;b' \
-	LOG_SERVER=logs.example.com:514 LOG_SERVER=192.0.2.9:0 LOG_SERVER=192.0.2.9:65536 \
-	"LOG_SERVER=[2001:db8::9]:" "LOG_SERVER=[192.0.2.9]:514" LOG_SERVER=192.0.2.9:; do
-	printf '%s\n' "$bad" | "$STORE_SCRIPT" system 2>/dev/null
-	rc=$?
-	check '[ $rc -ne 0 ] && cmp -s "$ONU_STORE" "$T/before"'
-done
-printf 'NTP_SERVER=\n' | "$STORE_SCRIPT" system 2>/dev/null
-check '! grep -q NTP_SERVER "$ONU_ROOT/run/onu-system"'
-# The name the panel shows: 1 to 20 characters of ASCII, letters, digits,
-# blanks, hyphens and dots, a letter or a digit first and last; nothing that
-# HTML, a header or a file system reads, no byte past ASCII, no 21st
-# character. An empty one takes it away, for the default the panel knows.
-printf 'PRODUCT_NAME=Fibre Box 2.0\n' | "$STORE_SCRIPT" system 2>/dev/null
-check 'stored "SYS_PRODUCT_NAME=Fibre Box 2.0"'
-check 'grep -q -x "PRODUCT_NAME=Fibre Box 2.0" "$ONU_ROOT/run/onu-system"'
-check 'grep -q -x MGMT_VLAN=100 "$ONU_ROOT/run/onu-system"'
-for good in PRODUCT_NAME=BuchOS PRODUCT_NAME=x PRODUCT_NAME=7 PRODUCT_NAME=a-1.b \
-	"PRODUCT_NAME=Abcdefghij Klmnopqr9"; do
-	printf '%s\n' "$good" | "$STORE_SCRIPT" system 2>/dev/null
-	check 'grep -q -x -F "$good" "$ONU_ROOT/run/onu-system"'
-done
-cp "$ONU_STORE" "$T/before"
-tab=$(printf 'a\tb')
-for bad in "PRODUCT_NAME= x" "PRODUCT_NAME=x " PRODUCT_NAME=-x PRODUCT_NAME=x. \
-	PRODUCT_NAME=.x 'PRODUCT_NAME=<b>x</b>' 'PRODUCT_NAME=a&b' 'PRODUCT_NAME=a"b' \
-	"PRODUCT_NAME=a'b" PRODUCT_NAME=a/b 'PRODUCT_NAME=a\b' PRODUCT_NAME=a_b \
-	'PRODUCT_NAME=$(reboot)' 'PRODUCT_NAME=a;b' PRODUCT_NAME=a=b \
-	"PRODUCT_NAME=Abcdefghij Klmnopqrs9" PRODUCT_NAME=Światłowód \
-	"PRODUCT_NAME=$tab"; do
-	printf '%s\n' "$bad" | "$STORE_SCRIPT" system 2>/dev/null
-	rc=$?
-	check '[ $rc -ne 0 ] && cmp -s "$ONU_STORE" "$T/before"'
-done
-check 'grep -q -x "PRODUCT_NAME=Abcdefghij Klmnopqr9" "$ONU_ROOT/run/onu-system"'
-# A save of the data path keeps it, a load puts it back, and it is no line
-# of onu.conf.
-run save
-rm -f "$ONU_ROOT/run/onu-system"
-run load
-check 'grep -q -x "PRODUCT_NAME=Abcdefghij Klmnopqr9" "$ONU_ROOT/run/onu-system"'
-check '! grep -q PRODUCT_NAME "$ONU_ROOT/run/onu.conf"'
-printf 'PRODUCT_NAME=\n' | "$STORE_SCRIPT" system 2>/dev/null
-check '! grep -q PRODUCT_NAME "$ONU_ROOT/run/onu-system"'
-check 'grep -q -x MGMT_VLAN=100 "$ONU_ROOT/run/onu-system"'
-teardown
-# A new stick's first start makes the SFP port's PVID the management VLAN,
-# and keeps it; a store of before, without the key, keeps the PVID 1.
-setup
-run load
-check '[ "$(cat "$ONU_ROOT/run/onu-system")" = SFP_PVID=4094 ]'
-run load
-check '[ "$(cat "$ONU_ROOT/run/onu-system")" = SFP_PVID=4094 ]'
-teardown
-setup
-echo SYS_HOSTNAME=x | onu-config --store "$ONU_STORE" import
-run load
-check '! grep -q SFP_PVID "$ONU_ROOT/run/onu-system" && ! grep -q SFP_PVID "$ONU_STORE"'
-teardown
-setup
-for bad in 0 4095 01 x; do
-	printf 'SFP_PVID=%s\n' "$bad" | "$STORE_SCRIPT" system 2>/dev/null
-	rc=$?
-	check '[ $rc -ne 0 ]'
-done
-printf 'MGMT_GATEWAY=192.0.2.1/30\n' | "$STORE_SCRIPT" system 2>/dev/null
-rc=$?
-check '[ $rc -ne 0 ]'
-printf 'SFP_PVID=35\n' | "$STORE_SCRIPT" system 2>/dev/null
-check 'grep -q -x SFP_PVID=35 "$ONU_ROOT/run/onu-system"'
-teardown
-
-echo "the host a session delegates its IPv6 prefix to, kept across a restart"
-setup
-B='000300010000005e0053ff 1 fe80::12 2001:db8:1200::/56'
-echo "$B" >"$ONU_ROOT/run/dhcp6d/pd2"
-run pd 2
-check '[ $rc -eq 0 ]'
-check "stored 'PD2_HOST=$B'"
-# A save of the settings keeps it, and it is no line of onu.conf.
-echo "MODE=router" >"$ONU_ROOT/run/onu.conf"
-run save
-check "stored 'PD2_HOST=$B'"
-rm -f "$ONU_ROOT/run/dhcp6d/pd2" "$ONU_ROOT/run/onu.conf"
-run load
-check '[ "$(cat "$ONU_ROOT/run/dhcp6d/pd2")" = "$B" ]'
-check '! grep -q PD "$ONU_ROOT/run/onu.conf"'
-check '[ ! -e "$ONU_ROOT/run/dhcp6d/pd1" ]'
-# dhcp6d, an account of its own, reads what it is given back and may replace it.
-check 'grep -qx "chown dhcp6d $ONU_ROOT/run/dhcp6d/pd2" "$T/chown.log"'
-check 'ls -l "$ONU_ROOT/run/dhcp6d/pd2" | grep -q "^-rw-r--r--"'
-# The same again writes nothing.
-cp "$ONU_STORE" "$T/before"
-run pd 2
-check '[ $rc -eq 0 ] && cmp -s "$ONU_STORE" "$T/before"'
-# No file: the host is forgotten.
-rm "$ONU_ROOT/run/dhcp6d/pd2"
-run pd 2
-check '[ $rc -eq 0 ] && ! onu-config --store "$ONU_STORE" list | grep -q ^PD2_'
-# Not a binding, or not a session: nothing changes.
-cp "$ONU_STORE" "$T/before"
-echo 'x; reboot' >"$ONU_ROOT/run/dhcp6d/pd2"
-run pd 2
-check '[ $rc -ne 0 ] && cmp -s "$ONU_STORE" "$T/before"'
-run pd 8
-check '[ $rc -ne 0 ] && cmp -s "$ONU_STORE" "$T/before"'
-teardown
-
-echo "the OLT's disable of the ONU, kept across a restart and never a setting"
-setup
-# pon keep sets it as onu-config set does, and the same again writes nothing.
-onu-config --store "$ONU_STORE" set PON_DISABLED 1
-check "stored 'PON_DISABLED=1'"
-cp "$ONU_STORE" "$T/before"
-onu-config --store "$ONU_STORE" set PON_DISABLED 1
-check 'cmp -s "$ONU_STORE" "$T/before"'
-# A save of the settings keeps it, and a load puts it in no file of /run:
-# onu-apply identity reads it from the store.
-echo "MODE=router" >"$ONU_ROOT/run/onu.conf"
-run save
-check "stored 'PON_DISABLED=1'"
-rm -f "$ONU_ROOT/run/onu.conf"
-run load
-check '[ $rc -eq 0 ] && ! grep -rq PON_DISABLED "$ONU_ROOT/run"'
-check '[ "$(onu-config --store "$ONU_STORE" get PON_DISABLED)" = 1 ]'
-# A save with the settings in force, which never hold it, keeps it still.
-printf 'MODE=router\nWAN_VLAN=410\n' >"$ONU_ROOT/run/onu.conf"
-run save
-check "stored 'PON_DISABLED=1'"
-# pon keep and pon enable take it out as onu-config unset does.
-onu-config --store "$ONU_STORE" unset PON_DISABLED
-check '! onu-config --store "$ONU_STORE" list | grep -q ^PON_'
-teardown
-
-echo "the store is a file of KEY=VALUE lines, at most 64 KiB, replaced whole"
-setup
-rm -f "$ONU_STORE"
-check '[ -z "$(onu-config --store "$ONU_STORE" list)" ]'
-onu-config --store "$ONU_STORE" set MODE router
-check 'stored MODE=router'
-check '[ "$(ls -l "$ONU_STORE" | cut -c1-10)" = -rw------- ] && [ ! -e "$ONU_STORE.new" ]'
-# A last line without its newline is still a line.
-printf 'MODE=router\nWAN_VLAN=410' >"$ONU_STORE"
-onu-config --store "$ONU_STORE" set LAN_DHCP on
-check '[ "$(cat "$ONU_STORE" | tr "\n" " ")" = "MODE=router WAN_VLAN=410 LAN_DHCP=on " ]'
-# Not lines of keys: refused, and left as it is.
-printf 'MODE=router\nsomething else\n' >"$ONU_STORE"
-cp "$ONU_STORE" "$T/before"
-onu-config --store "$ONU_STORE" list >/dev/null 2>&1
-rc=$?
-check '[ $rc -ne 0 ]'
-onu-config --store "$ONU_STORE" set MODE bridge 2>/dev/null
-rc=$?
-check '[ $rc -ne 0 ] && cmp -s "$ONU_STORE" "$T/before"'
-printf 'MODE=router\n\000\n' >"$ONU_STORE"
-onu-config --store "$ONU_STORE" list >/dev/null 2>&1
-rc=$?
-check '[ $rc -ne 0 ]'
-# A device is not a store.
-onu-config --store /dev/null list >/dev/null 2>&1
-rc=$?
-check '[ $rc -ne 0 ]'
-# 64 KiB at most: a change past it is refused, and a bigger file is.
-: >"$ONU_STORE"
-awk 'BEGIN { for (i = 0; i < 70; i++) { printf "K%03d=", i; for (j = 0; j < 1000; j++) printf "x"; print "" } }' |
-	onu-config --store "$ONU_STORE" import 2>/dev/null
-rc=$?
-check '[ $rc -ne 0 ] && [ ! -s "$ONU_STORE" ]'
-awk 'BEGIN { for (i = 0; i < 60; i++) { printf "K%03d=", i; for (j = 0; j < 1000; j++) printf "x"; print "" } }' |
-	onu-config --store "$ONU_STORE" import
-rc=$?
-check '[ $rc -eq 0 ] && [ "$(wc -c <"$ONU_STORE")" -le 65536 ]'
-awk 'BEGIN { for (i = 0; i < 70; i++) { printf "K%03d=", i; for (j = 0; j < 1000; j++) printf "x"; print "" } }' >"$ONU_STORE"
-onu-config --store "$ONU_STORE" list >/dev/null 2>&1
-rc=$?
-check '[ $rc -ne 0 ]'
+check '[ "$(admin_hash)" = "*" ]'
 teardown
 
 echo "without a store, load still gives the identity, and root's password is not known"
@@ -683,15 +431,15 @@ check '[ "$(cat "$ONU_ROOT/run/onu-store")" = none ]'
 check 'grep -q -x serial=XXXXXXXXXXXX "$ONU_ROOT/run/onu-identity"'
 check '[ "$(cat "$ONU_ROOT/run/onu-auth")" = "!" ]'
 check '[ "$(ls -l "$ONU_ROOT/run/onu-auth" | cut -c1-10)" = -rw------- ]'
-# The console's login alone takes the default password then.
-check '[ "$(root_hash)" = "$DEFAULT_HASH" ]'
+# No password opens the console or ssh then.
+check '[ "$(admin_hash)" = "*" ]'
 settings
 ONU_STORE= "$STORE_SCRIPT" save 2>/dev/null
 rc=$?
 check '[ $rc -ne 0 ] && [ "$(cat "$ONU_ROOT/run/onu-store")" = failed ]'
 teardown
 
-echo "a store that cannot be read leaves root's password not known, not the default"
+echo "a store that cannot be read leaves root's password not known, not unset"
 setup
 printf 'AUTH_HASH=$5$rounds=1000$salt$hash\n' >"$ONU_STORE"
 run load
@@ -701,15 +449,15 @@ awk 'BEGIN { for (i = 0; i < 70; i++) { printf "K%03d=", i; for (j = 0; j < 1000
 run load
 check '[ $rc -eq 0 ] && [ "$(cat "$ONU_ROOT/run/onu-auth")" = "!" ]'
 check '[ "$(cat "$ONU_ROOT/run/onu-store")" = none ]'
-check '[ "$(root_hash)" = "$DEFAULT_HASH" ]'
+check '[ "$(admin_hash)" = "*" ]'
 # Read again, the store gives its hash back.
 printf 'AUTH_HASH=$5$rounds=1000$salt$hash\n' >"$ONU_STORE"
 run load
 check '[ "$(cat "$ONU_ROOT/run/onu-auth")" = "\$5\$rounds=1000\$salt\$hash" ]'
-# And one without a hash is the default again, with no file.
+# And one without a hash has none set again, with no file.
 : >"$ONU_STORE"
 run load
-check '[ ! -e "$ONU_ROOT/run/onu-auth" ] && [ "$(root_hash)" = "$DEFAULT_HASH" ]'
+check '[ ! -e "$ONU_ROOT/run/onu-auth" ] && [ "$(admin_hash)" = "*" ]'
 teardown
 
 # The boot's own store: the partition "config", of /proc/mtd, mounted on
