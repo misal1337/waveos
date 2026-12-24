@@ -5,7 +5,7 @@
 The kernel series and the kernel under it
 =========================================
 
-``linux/`` is Linux 6.18.64 with this project's commits on top, kept to
+``linux/`` is Linux 6.18.70 with this project's commits on top, kept to
 mainline's rules, though the project does not submit them (ADR 0015). This
 page says what those commits change in code
 that the kernel owns, and why, so that a maintainer who is offered one of them
@@ -20,7 +20,9 @@ From the bottom:
 #. The release: Linux 6.18.48 by the import "linux: import Linux 6.18.48",
    6.18.57 by the subtree merge "linux: Update to Linux 6.18.57", 6.18.63 by
    "linux: Update to Linux 6.18.63" and 6.18.64 by "linux: Update to Linux
-   6.18.64", whose squash commits hold the releases as they are.
+   6.18.64", whose squash commits hold the releases as they are. 6.18.70 came
+   as one commit of its own, so the check takes that release from the kernel's
+   repository (``KERNEL_SERIES_RELEASE``).
 #. The platform: the Lexra LX5281 core and the RTL9602C SoC, its device-tree
    bindings, and the small changes to the Otto drivers (timer, GPIO, SPI,
    watchdog) that the SoC shares with the RTL838x family.
@@ -165,6 +167,9 @@ The hooks of new code
      - Change and reason
    * - ``drivers/net/Kconfig``, ``drivers/net/Makefile``
      - The PON class directory.
+   * - ``drivers/net/phy/realtek/realtek_main.c``
+     - The LEDs of the RTL8221B on the Ubiquiti Wave Fiber ONU, set up again
+       at each new link, and its registers read and written over Clause 45.
    * - ``drivers/net/dsa/realtek/Kconfig``, ``drivers/net/dsa/realtek/Makefile``
      - The RTL9602C switch driver, beside upstream's Realtek switch drivers.
    * - ``drivers/net/ethernet/realtek/Kconfig``,

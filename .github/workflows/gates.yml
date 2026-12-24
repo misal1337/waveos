@@ -62,8 +62,13 @@ jobs:
           fi
       - name: The kernel series' page
         # The series is what linux/ holds over the release of the newest
-        # subtree import, which only the whole history shows.
-        run: tools/kernel-series/kernel-series check
+        # subtree import, which only the whole history shows. The release is
+        # the one linux/Makefile names, without its files' contents.
+        run: |
+          v=$(awk '/^(VERSION|PATCHLEVEL|SUBLEVEL) =/ { printf "%s%s", n++ ? "." : "", $3 }' linux/Makefile)
+          git remote add kernel https://github.com/gregkh/linux
+          git fetch -q --depth=1 --no-tags --filter=blob:none kernel "refs/tags/v$v"
+          KERNEL_SERIES_RELEASE=FETCH_HEAD tools/kernel-series/kernel-series check
 
   equivalence-tools:
     runs-on: ubuntu-24.04

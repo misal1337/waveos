@@ -135,7 +135,7 @@ Decision
   PVID's VLAN and so hears the ARP requests, and in software both get the
   management VLAN's tag, which its frames lose on ``sfp``'s egress. Measured on
   an operator's line whose OLT provisions a VLAN filter, 2026-12-24 (M): with
-  the PVID 744 the router got its lease untagged and the panel answered at its
+  the service's PVID the router got its lease untagged and the panel answered at its
   address, untagged, at the same time. With the PVID 1 the panel answers in the
   management VLAN alone. Behind a PVID that leads nowhere the untagged ARP is
   trapped rather than dropped, so that the panel answers there as well.
