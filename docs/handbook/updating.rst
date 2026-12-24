@@ -187,6 +187,8 @@ multicast listener off (``mupgrade_en``). When they do not hold within 300
 seconds it restarts the stick, and forces the restart when procd has not
 carried it out in 30 s.
 What it found is in ``/run/onu-trial`` and its log in ``/run/onu-trial.log``.
+Before it goes back it writes why to ``/config/onu-trial-failed``, which the
+other bank's system can read.
 
 The environment as this system uses it
 ======================================
