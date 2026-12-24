@@ -106,7 +106,8 @@ func main() {
 	_, key, _ := ed25519.GenerateKey(rand.Reader)
 	signer, _ := ssh.NewSignerFromKey(key)
 	cfg := &ssh.ServerConfig{PasswordCallback: func(c ssh.ConnMetadata, p []byte) (*ssh.Permissions, error) {
-		if string(p) == "ub nt\"1" {
+		only, err := os.ReadFile(r + "/only-user") // the one name this ONU signs in
+		if string(p) == "ub nt\"1" && (err != nil || strings.TrimSpace(string(only)) == c.User()) {
 			return nil, nil
 		}
 		return nil, fmt.Errorf("no")

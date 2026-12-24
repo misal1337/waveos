@@ -87,6 +87,9 @@ BANK=0 t reef-save save 0 OK "Backed up and checked: ReefOS" "$reef" reef 'untou
 t reef-to-stock start 0 OK "restarting into Ubiquiti" "$reef" reef 'grep -qx sw_commit=1 env && grep -qx sw_tryactive=2 env && [ -e rebooted ]'
 t reef-trial-to-stock start 0 OK "restarting into Ubiquiti" "$reef; sed -i s/^sw_commit=.*/sw_commit=1/ env" reef 'grep -qx sw_commit=1 env && [ -e rebooted ]'
 t reef-to-stock-refused start 0 FAILED "Not switched" "$reef; touch fail-env" reef '[ ! -e rebooted ]'
+USR=admin t admin-on-original check 0 OK "(running)" "$reef; echo root > only-user" reef untouched
+USR=root t root-on-ours check 0 OK "(running)" "$reef; echo admin > only-user" reef untouched
+USR=root ARGS=--keep t keep-other-name check 0 OK "is kept" "$reef; echo admin > only-user; sed -i s/^sw_commit=.*/sw_commit=1/ env" reef 'bank0same && grep -qx sw_commit=0 env'
 export USR=ubnt
 PW=wrong t wrong-password flash 1 FAILED "refused the username or password" "" all untouched
 wait

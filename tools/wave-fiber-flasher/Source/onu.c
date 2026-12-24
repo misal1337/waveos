@@ -39,10 +39,10 @@ typedef struct {
     int op, port, webPort, target;                               // target: the bank to save, flash or start
     wchar_t file[MAX_PATH];
     wchar_t host[128], user[64], pw[128];
-    BOOL forgetKey, noOpen;
+    BOOL forgetKey, noOpen, otherUser;                           // otherUser: the other ReefOS name is being tried
     BOOL keep;                                                   // in: ReefOS was just started on trial; out: it waits for its password
     // results
-    BOOL err, keyChanged, gone;                                  // gone: ReefOS went back before it was kept
+    BOOL err, keyChanged, talked, gone;                                  // talked: the ONU took a command; gone: ReefOS went back before it was kept
     wchar_t msg[1000], folder[MAX_PATH];
     // what the ONU said
     BOOL known, reef, settled, trial, unsignedImg;               // settled: the running bank is the one the boot loader starts
@@ -194,13 +194,25 @@ static BOOL ssh(Job* j, const wchar_t* remote, const void* in, size_t inLen, DWO
     const char* e = res->err;
     if (res->code == -1) return fail(j, L"Couldn't start Windows' SSH client.");
     if (res->code == -2) return fail(j, L"%s stopped answering.", host);
-    if (res->code != 255) return TRUE;                           // the remote command's own code
+    if (res->code != 255) return j->talked = TRUE;                           // the remote command's own code
     if (strstr(e, "IDENTIFICATION HAS CHANGED") || strstr(e, "Host key verification failed")) {
         j->keyChanged = TRUE;
-        return fail(j, L"%s has a different SSH key than last time. That is normal for another ONU at the same address, or after new firmware. If you expected it, click again to trust the new key.", host);
+        return fail(j, L"%s has a different SSH key than last time. That is normal for another ONU, or after new firmware.", host);
     }
-    if (strstr(e, "Permission denied") && j->keep) return fail(j, L"ReefOS refused that password. If you haven't set your own yet: open https://%s in Edge, sign in as root / admin and set one. Then type it here and click Keep ReefOS.", host);
-    if (strstr(e, "Permission denied")) return fail(j, L"The ONU refused the username or password.\nUbiquiti firmware: usually ubnt / ubnt. ReefOS: root, with the password you set on its web page. It takes none here until you have set one.");
+    // this repository's firmware signs in as admin, the original ReefOS as root: whichever was typed, try the other
+    if (strstr(e, "Permission denied") && !j->otherUser && (!wcscmp(j->user, L"admin") || !wcscmp(j->user, L"root"))) {
+        wchar_t typed[64];
+        wcscpy(typed, j->user);
+        wcscpy(j->user, !wcscmp(typed, L"admin") ? L"root" : L"admin");
+        j->otherUser = TRUE;
+        resFree(res);
+        BOOL ok = ssh(j, remote, in, inLen, timeoutMs, res);
+        j->otherUser = FALSE;
+        if (!ok) wcscpy(j->user, typed);
+        return ok;
+    }
+    if (strstr(e, "Permission denied") && j->keep) return fail(j, L"ReefOS refused that password. If you haven't set your own yet: open https://%s in Edge and set one (original ReefOS: sign in there as root / admin first). Then type it here and click Keep ReefOS.", host);
+    if (strstr(e, "Permission denied")) return fail(j, L"The ONU refused the username or password.\nUbiquiti firmware: usually ubnt / ubnt. ReefOS: admin (original ReefOS: root), with the password you set on its web page. It takes none here until you have set one.");
     if (strstr(e, "refused")) return fail(j, L"%s does not accept SSH. Turn SSH on in the ONU's settings.", host);
     if (strstr(e, "timed out") || strstr(e, "No route") || strstr(e, "unreachable") || strstr(e, "resolve"))
         return fail(j, L"Couldn't reach %s. Check the address and the cable.", host);
@@ -672,7 +684,7 @@ static BOOL restartReef(Job* j, const char* ver) {
     ft.dwLowDateTime = (DWORD)by; ft.dwHighDateTime = (DWORD)(by >> 32);
     FileTimeToSystemTime(&ft, &st);
     swprintf(j->msg, 1000, L"ReefOS %hs is running, on trial. To keep it, type your ReefOS password above and click Keep ReefOS before %02d:%02d.\n"
-             L"First time? Sign in at https://%s in Edge as root / admin and set your own password first.%s", ver, st.wHour, st.wMinute, host, kept);
+             L"First time? Open https://%s in Edge and set your password first (original ReefOS: sign in there as root / admin).%s", ver, st.wHour, st.wMinute, host, kept);
     return TRUE;
 }
 

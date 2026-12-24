@@ -50,7 +50,7 @@ static int dp(double dip) { return (int)lround(dip * g_dpi / 96.0); }
 #include "onu.c"
 
 // ---------- state ----------
-enum { W_NONE = 0, W_F0, W_F1, W_F2, W_SAVE0, W_SAVE1, W_BOOT0, W_BOOT1, W_BROWSE, W_CHECK, W_FLASH, W_COUNT };
+enum { W_NONE = 0, W_F0, W_F1, W_F2, W_SAVE0, W_SAVE1, W_BOOT0, W_BOOT1, W_BROWSE, W_CHECK, W_FLASH, W_ACCEPT, W_REJECT, W_COUNT };
 enum { F_HOST, F_USER, F_PW, NF };
 static const wchar_t* const g_label[NF] = { L"ONU address", L"SSH username", L"SSH password" };
 static const wchar_t* const g_hint[NF] = { L"192.168.0.1", L"ubnt", L"Password" };
@@ -67,6 +67,9 @@ static int g_statusTop, g_statusBottom;
 static Font g_fTitle;
 // from the last check; forgotten when the address changes or the ONU restarts
 static BOOL g_known;
+static BOOL g_ask;                                               // the dialog about a changed SSH key is open
+static int g_askOp, g_askBank;                                   // what goes on when it is accepted
+static RECT g_dlg;
 static BOOL g_keep;                                              // ReefOS runs on trial and waits for its password: Check is Keep ReefOS
 static Field g_oldUser;                                          // the username before that
 static int g_run;
@@ -230,10 +233,15 @@ static void layout(void) {
     int by = dp(CH - 20 - 32);
     g_statusBottom = by - dp(14);
     SetRect(&g_rc[W_FLASH], x0, by, x1, by + dp(32));
+    int dx = dp((CW - 400) / 2), dy = dp((CH - 176) / 2), db = dy + dp(176 - 20), dm = dp(CW / 2);
+    SetRect(&g_dlg, dx, dy, dx + dp(400), dy + dp(176));
+    SetRect(&g_rc[W_ACCEPT], dx + dp(24), db - dp(32), dm - dp(4), db);
+    SetRect(&g_rc[W_REJECT], dm + dp(4), db - dp(32), dx + dp(400 - 24), db);
 }
 static BOOL ready(void) { return g_f[F_HOST].len && g_f[F_USER].len && g_f[F_PW].len; }
 static BOOL enabled(int id) {
     if (g_busy) return FALSE;
+    if (id >= W_ACCEPT) return g_ask;
     if (id == W_CHECK) return ready();
     if (isField(id) || id == W_BROWSE) return TRUE;
     if (!ready() || !g_known) return FALSE;
@@ -243,7 +251,7 @@ static BOOL enabled(int id) {
 }
 static int hitTest(int x, int y) {
     POINT p = { x, y };
-    for (int id = 1; id < W_COUNT; id++) if (PtInRect(&g_rc[id], p) && enabled(id)) return id;
+    for (int id = g_ask ? W_ACCEPT : 1; id < W_COUNT; id++) if (PtInRect(&g_rc[id], p) && enabled(id)) return id;
     return W_NONE;
 }
 
@@ -344,6 +352,21 @@ static void drawBank(int b) {
     drawButton(W_BOOT0 + b, run ? L"Running" : g_arm == W_BOOT0 + b ? L"Click to confirm" : L"Boot this bank", FALSE);
 }
 
+// the dialog about a changed SSH key, over the dimmed window
+static void drawAsk(RECT rc) {
+    fillRect(0, 0, rc.right, rc.bottom, mkc(0, 0, 0, 0.45));
+    fillRoundRect(g_dlg.left, g_dlg.top, g_dlg.right, g_dlg.bottom, dp(8), colOf(flyoutRGB(), 1));
+    strokeRoundRect(g_dlg.left, g_dlg.top, g_dlg.right, g_dlg.bottom, dp(8), 1, flyoutStroke());
+    RECT t = { g_dlg.left + dp(24), g_dlg.top + dp(20), g_dlg.right - dp(24), g_dlg.top + dp(46) };
+    drawText(&g_fTitle, L"Accept the new SSH key?", t, textRGB(), DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+    wchar_t s[300];
+    swprintf(s, 300, L"%s has a different SSH key than last time. That is normal for another ONU, or after new firmware.", g_f[F_HOST].buf);
+    t.top = t.bottom + dp(6); t.bottom = g_rc[W_ACCEPT].top - dp(10);
+    drawText(&g_fBody, s, t, mutedRGB(), DT_LEFT | DT_WORDBREAK);
+    drawButton(W_ACCEPT, L"Accept", TRUE);
+    drawButton(W_REJECT, L"Reject", FALSE);
+}
+
 static void renderMain(void) {
     RECT rc;
     GetClientRect(g_hwnd, &rc);
@@ -381,10 +404,14 @@ static void renderMain(void) {
     drawText(&g_fBody, g_status, st, g_err ? textRGB() : mutedRGB(), DT_LEFT | DT_WORDBREAK | DT_END_ELLIPSIS);
 
     wchar_t l[60];
+    int hot = g_hot;
+    if (g_ask) g_hot = W_NONE;                                   // the dialog alone answers the mouse
     drawButton(W_CHECK, g_keep ? L"Keep ReefOS" : L"Check", !g_known);
     drawButton(W_BROWSE, L"Browse…", FALSE);
     swprintf(l, 60, g_known ? L"Flash image to Bank %d" : L"Flash image", 1 - g_run);
     drawButton(W_FLASH, g_busy ? L"Working…" : g_arm == W_FLASH ? L"Click to confirm" : l, g_known);
+    g_hot = hot;
+    if (g_ask) drawAsk(rc);
 
     if (g_needFrame) SetTimer(g_hwnd, TIMER_ANIM, 16, NULL);
     else KillTimer(g_hwnd, TIMER_ANIM);
@@ -442,6 +469,7 @@ static void browse(void) {
     if (GetOpenFileNameW(&o)) chooseFile(p);
 }
 
+static void launch(int op, int bank);
 static void start(int op, int bank) {
     int btn = op == OP_CHECK ? W_CHECK : op == OP_SAVE ? W_SAVE0 + bank : op == OP_START ? W_BOOT0 + bank : W_FLASH;
     if (!enabled(btn)) return;
@@ -464,6 +492,10 @@ static void start(int op, int bank) {
     g_arm = 0;
     KillTimer(g_hwnd, TIMER_ARM);
     savePrefs();
+    launch(op, bank);
+}
+
+static void launch(int op, int bank) {
     Job* j = (Job*)calloc(1, sizeof(Job));
     j->op = op;
     j->target = bank;
@@ -488,7 +520,13 @@ static void start(int op, int bank) {
 static void onDone(Job* j) {
     g_busy = FALSE;
     g_err = j->err;
-    g_keyChanged = j->keyChanged;
+    g_keyChanged = FALSE;
+    if (j->keyChanged) {                                         // ask, then go on; a job the ONU already worked on is not run twice
+        g_ask = TRUE;
+        g_askOp = j->talked ? OP_CHECK : j->op;
+        g_askBank = j->target;
+        g_press = g_hot = W_NONE;
+    }
     if (j->known || j->op != OP_CHECK || !j->err) {
         g_known = j->known;
         g_run = j->run;
@@ -497,8 +535,8 @@ static void onDone(Job* j) {
     wcscpy(g_status, j->msg);
     if (j->keep && !g_keep) {                                    // ReefOS has its own login, and its own SSH key
         g_oldUser = g_f[F_USER];
-        wcscpy(g_f[F_USER].buf, L"root");
-        g_f[F_USER].len = g_f[F_USER].caret = g_f[F_USER].anchor = 4;
+        wcscpy(g_f[F_USER].buf, L"admin");
+        g_f[F_USER].len = g_f[F_USER].caret = g_f[F_USER].anchor = 5;
         SecureZeroMemory(&g_f[F_PW], sizeof g_f[F_PW]);
         g_focus = F_PW;
         g_keyChanged = TRUE;
@@ -514,7 +552,17 @@ static void onDone(Job* j) {
     redraw();
 }
 
+static void answer(BOOL accept) {
+    g_ask = FALSE;
+    g_press = g_hot = W_NONE;
+    if (accept) { g_keyChanged = TRUE; launch(g_askOp, g_askBank); return; }
+    g_err = TRUE;
+    wcscpy(g_status, L"The new SSH key was rejected. Nothing was changed on the ONU.");
+    redraw();
+}
+
 static void clicked(int id) {
+    if (id == W_ACCEPT || id == W_REJECT) { answer(id == W_ACCEPT); return; }
     if (id == W_CHECK) start(OP_CHECK, 0);
     else if (id == W_SAVE0 || id == W_SAVE1) start(OP_SAVE, id - W_SAVE0);
     else if (id == W_BOOT0 || id == W_BOOT1) start(OP_START, id - W_BOOT0);
@@ -678,6 +726,7 @@ static LRESULT CALLBACK wndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         if (g_press) { g_press = W_NONE; redraw(); }
         return 0;
     case WM_KEYDOWN: {
+        if (g_ask) { if ((wp == VK_RETURN || wp == VK_ESCAPE) && !(lp & 1 << 30)) answer(wp == VK_RETURN); return 0; }
         if (wp == VK_ESCAPE) { PostMessageW(h, WM_CLOSE, 0, 0); return 0; }
         if (wp == VK_RETURN) { start(OP_CHECK, 0); return 0; }
         if (wp == VK_TAB) {
@@ -713,7 +762,7 @@ static LRESULT CALLBACK wndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     }
     case WM_CHAR: {
-        if (g_busy) return 0;
+        if (g_busy || g_ask) return 0;
         Field* f = &g_f[g_focus];
         wchar_t c = (wchar_t)wp;
         if (c == 1) fieldSelAll(g_focus);
@@ -735,7 +784,7 @@ static LRESULT CALLBACK wndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     }
     case WM_DROPFILES: {
         wchar_t p[MAX_PATH];
-        if (!g_busy && DragQueryFileW((HDROP)wp, 0, p, MAX_PATH)) chooseFile(p);
+        if (!g_busy && !g_ask && DragQueryFileW((HDROP)wp, 0, p, MAX_PATH)) chooseFile(p);
         DragFinish((HDROP)wp);
         return 0;
     }
@@ -904,10 +953,11 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, LPWSTR cmd, int show) {
             wcscpy(g_f[F_PW].buf, L"password"); g_f[F_PW].len = 8;
             if (argVal(argc, argv, L"--file")) chooseFile(argVal(argc, argv, L"--file"));
             defaultStatus();
+            g_ask = argFlag(argc, argv, L"--ask");
             if (argFlag(argc, argv, L"--keep")) {                    // as after ReefOS started on trial
                 Job* j = (Job*)calloc(1, sizeof(Job));
                 j->keep = TRUE; j->op = OP_FLASH;
-                wcscpy(j->msg, L"ReefOS v1.12.3 is running, on trial. To keep it, type your ReefOS password above and click Keep ReefOS before 10:11.\nFirst time? Sign in at https://192.168.0.1 in Edge as root / admin and set your own password first.\nBackup: C:\\Users\\Me\\Desktop\\Wave Fiber Flasher\\Full backup UBNT00000001 2026-12-24 092021");
+                wcscpy(j->msg, L"ReefOS v1.12.3 is running, on trial. To keep it, type your ReefOS password above and click Keep ReefOS before 10:11.\nFirst time? Open https://192.168.0.1 in Edge and set your password first (original ReefOS: sign in there as root / admin).\nBackup: C:\\Users\\Me\\Desktop\\Wave Fiber Flasher\\Full backup UBNT00000001 2026-12-24 092021");
                 onDone(j);
             }
         }

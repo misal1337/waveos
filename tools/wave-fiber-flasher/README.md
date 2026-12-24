@@ -4,7 +4,7 @@ Shows, saves, flashes and starts the two firmware banks of a Ubiquiti Wave Fiber
 
 ## Use
 
-1. Enter the ONU's address, SSH username and password, and click **Check**. Ubiquiti's default is `ubnt` / `ubnt`. ReefOS uses `root` with the password you set on its web page; until you set one, it takes no password over SSH.
+1. Enter the ONU's address, SSH username and password, and click **Check**. Ubiquiti's default is `ubnt` / `ubnt`. The firmware of this repository uses `admin`, the original ReefOS `root`, with the password you set on its web page; the app tries both. Until you set one, it takes no password over SSH. When an address answers with another SSH key than last time, as another ONU or new firmware does, the app asks whether to accept it, and goes on.
 2. Each bank shows its firmware and has its own **Back up** and **Boot this bank** buttons.
 3. To flash, choose an image: a ReefOS release's `reefos-v…-update-signed.bin` (not the `dfp34x` one), or a file this app saved.
 
@@ -14,7 +14,7 @@ Shows, saves, flashes and starts the two firmware banks of a Ubiquiti Wave Fiber
 | Boot this bank | Checks the firmware in the other bank and restarts the ONU into it |
 | Flash image to Bank | Backs up the whole ONU, writes the image to the bank that isn't running, and starts ReefOS on trial |
 
-ReefOS starts on trial. When it runs, type your ReefOS password in the app and click **Keep ReefOS**: the app logs in over SSH and waits until ReefOS made its bank the one that starts. The first time, set your password on its web page first (`root` / `admin`; use Edge, Firefox has trouble with it). From a ReefOS that already runs, the app does this by itself. It needs the fiber to be online (O5). A sign-in on the web page alone was not enough on a Wave Fiber (v1.12.3). Otherwise the ONU goes back to the other bank after about 5 minutes. The Ubiquiti firmware has no trial: Boot this bank switches to it for good.
+ReefOS starts on trial. When it runs, type your ReefOS password in the app and click **Keep ReefOS**: the app logs in over SSH and waits until ReefOS made its bank the one that starts. The first time, set your password on its web page first (the original ReefOS: sign in there as `root` / `admin`; use Edge, Firefox has trouble with it). From a ReefOS that already runs, the app does this by itself. It needs the fiber to be online (O5). A sign-in on the web page alone was not enough on a Wave Fiber (v1.12.3). Otherwise the ONU goes back to the other bank after about 5 minutes. The Ubiquiti firmware has no trial: Boot this bank switches to it for good.
 
 ## What it writes
 
