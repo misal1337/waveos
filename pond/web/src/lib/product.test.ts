@@ -75,7 +75,7 @@ describe("a product name", () => {
     expect(productSlug("Fibre Box 2.0")).toBe("fibre-box-2-0");
     expect(productSlug("A - . B")).toBe("a-b");
     expect(productSlug("Abcdefghij Klmnopqr9")).toBe("abcdefghij-klmnopqr9");
-    expect(productSlug("<b>x</b>")).toBe("reefos");
+    expect(productSlug("<b>x</b>")).toBe("waveos");
   });
 
   it("is checked in the field trimmed, and may be empty there, for BuchOS", () => {

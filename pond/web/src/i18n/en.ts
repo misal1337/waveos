@@ -22,7 +22,7 @@ export const en = {
     routes: "Routes",
     sfp: "LAN (2.5GbE)",
     switch: "Switch",
-    vlans: "VLANs",
+    vlans: "VLAN",
     mac: "MAC table",
     operator: "Operator",
     services: "Services",
@@ -989,6 +989,50 @@ export const en = {
     vlanTaken: "{name} is here already, and a VLAN has one Static IP or DHCP connection at most",
     and: " and ",
   },
+  vlan: {
+    title: "Internet VLAN",
+    hint:
+      "Most operators send the internet in a VLAN, a number. Either the ONU handles it or your router does, never both.",
+    own: "Manual",
+    ownHint: "The ONU adds the number you give. Your router needs no VLAN.",
+    ownNow: "The ONU adds VLAN {vlan}, as you set it. Your router needs no VLAN.",
+    noneNow: "No VLAN is added: your router's traffic goes to the operator as it is.",
+    router: "Passthrough",
+    routerHint:
+      "The ONU adds nothing and passes every VLAN through. Set your operator's VLAN on the router.",
+    routerNow: "The ONU adds no VLAN. Set your operator's VLAN on your router.",
+    routerNowFound:
+      "The ONU adds no VLAN. Set it on your router. Your operator has set up: {vlans}.",
+    rule: "A number from 2 to 4094, but not {own}, which the ONU uses itself",
+    save: "Save",
+    voice:
+      "Voice: if your operator's phone service has its own VLAN, set that one on your router. The ONU passes it through.",
+    details: "Technical details",
+    auto: "Auto",
+    autoHint:
+      "The ONU finds your operator's internet VLAN, adds it, and follows it when the operator changes it. Voice VLANs are never used.",
+    autoWait: "Looking for the operator's VLAN…",
+    autoNone: "The operator has not set up a VLAN on this ONU yet.",
+    autoSet: "Internet VLAN {vlan} is in use. Your router needs no VLAN.",
+    autoUntagged:
+      "Your operator set up this line without a VLAN, so nothing needs a tag. If the internet does not start, ask your operator for a VLAN number and choose it below.",
+    autoSeveral:
+      "Your operator has more than one VLAN that could be the internet: {vlans}. Nothing was changed. Choose Manual and one of them, or set it on your router.",
+    autoTagged:
+      "Your router adds VLAN {vlans} itself, so the ONU leaves it alone. Turn the VLAN off on the router and the ONU takes over within about 5\u00a0min.",
+    autoPaused: "Paused: a change is on trial, or the ONU works as the router.",
+    detect: "Detect VLAN",
+    detecting: "Detecting…",
+    detectHint: "Reads the VLAN your operator has set up on this ONU.",
+    detectNone:
+      "Your operator has not set up a VLAN on this ONU. Check that the fiber is connected, then try again.",
+    detectFailed: "The ONU's service list could not be read. Try again.",
+    foundInternet: "VLAN {vlan} (internet)",
+    foundVoice: "VLAN {vlan} (voice, set it on your router)",
+    foundTv: "VLAN {vlan} (TV)",
+    foundInUse: "VLAN {vlan} (in use)",
+    detectFound: "Every VLAN your operator has set up on this ONU.",
+  },
   sfp: {
     modeNow: "LAN link mode now",
     foundByAuto: "chosen automatically",
@@ -1024,76 +1068,15 @@ export const en = {
       "The LAN link runs in {mode} on trial. The ONU goes back to the previous mode in {left}\u00a0s unless you keep the change.",
     keep: "Keep this mode",
     revert: "Go back now",
-    vlansTitle: "VLANs and PVID",
-    vlansHint:
-      "The ONU works as an 802.1Q switch: the LAN (2.5GbE) port to the router, the PON port to the operator, and the ONU itself. An untagged frame gets the VLAN of its port's PVID, and the frames of that VLAN leave by that port untagged.",
-    vlansPort: "Port",
-    portSfp: "LAN (2.5GbE)",
-    portPon: "PON (operator)",
-    vlansStick: "ONU",
-    vlansWhat: "What it is",
-    vlansLegend:
-      "U = untagged, T = tagged, – = not a member. LAN PVID 1: VLAN 1 untagged on both sides, the router's untagged traffic goes to the operator as it is. LAN PVID = the management VLAN: untagged traffic reaches the panel.",
-    vlanOperatorUntagged: "the operator's untagged traffic",
-    vlanMgmt: "management",
-    vlanOltUntagged: "the operator's service set up without a tag",
-    vlanVia: "{what} (VLAN {fiber} on the fiber)",
-    vlanNothing: "nothing behind it",
-    pvidOnTrial: "{pvid} (on trial)",
-    pvidKeep: "Keep this PVID",
-    pvidLabel: "The LAN port's PVID",
-    pvidWhatService: "operator's service",
-    pvidWhatTv: "operator's television",
-    pvidOtherChoice: "another number…",
-    pvidOtherLabel: "VLAN",
-    pvidOtherHint: "1 to 4094. Untagged frames reach only what is in this VLAN.",
-    pvidHguManaged: "Managed automatically by Router mode — the panel also answers untagged on {ip} (tagged VLAN {vlan} remains available out-of-band).",
-    auto: "Set the VLAN automatically",
-    autoHint:
-      "The ONU finds your operator's internet VLAN, uses it, and follows it when the operator changes it. Voice VLANs are never used. Choosing a VLAN below turns this off.",
-    autoWait: "Looking for the operator's VLAN…",
-    autoNone: "The operator has not set up a VLAN on this ONU yet.",
-    autoSet: "Internet VLAN {vlan} is in use. Your router needs no VLAN.",
-    autoUntagged:
-      "Your operator set up this line without a VLAN, so nothing needs a tag. If the internet does not start, ask your operator for a VLAN number and choose it below.",
-    autoSeveral:
-      "Your operator has more than one VLAN that could be the internet: {vlans}. Nothing was changed. Choose one below, or set it on your router.",
-    autoTagged:
-      "Your router adds VLAN {vlans} itself, so the ONU leaves it alone. Turn the VLAN off on the router and the ONU takes over within about 5\u00a0min.",
-    autoPaused: "Paused: a PVID is on trial, or the ONU works as the router.",
-    detect: "Detect VLAN",
-    detecting: "Detecting…",
-    detectUse: "Use VLAN {vlan}",
-    detectInUse: "VLAN {vlan} is in use",
-    detectHint: "Reads the VLAN your operator has set up on this ONU.",
-    detectFound: "This is what your operator has set up. Choose it, then press “{try}”.",
-    detectNone: "Your operator has not set up a VLAN on this ONU. Check that the fiber is connected, then try again.",
-    detectFailed: "The ONU's service list could not be read. Try again.",
-    pvidKeepsPanel: "The ONU then adds VLAN {vlan} itself: turn the VLAN off on your router. The panel stays at {ip}, untagged.",
-    pvidTaggedOnly:
-      "The panel and ssh then answer only in VLAN {vlan}, tagged: set it on the router first.",
-    pvidTry: "Set on trial",
-    pvidConfirm:
-      "Set the PVID on trial? Keep it within 10\u00a0min, or the ONU goes back to the present one.",
-    pvidConfirmTagged:
-      "Set the PVID on trial? The panel then answers only in VLAN {vlan}, tagged: keep the change from a panel opened that way within 10\u00a0min, or the ONU goes back to the present PVID.",
-    pvidTrial:
-      "PVID {now} is on trial (before: {before}). The ONU goes back to the earlier one in {left}\u00a0s unless you keep the change.",
-    pvidSafety:
-      "The change runs at once, on trial: it stays only when you keep it from the panel within 10\u00a0min. You cannot lock yourself out.",
-    pvidOltService:
-      "The operator set up a service without a tag; towards the router it is VLAN {vlan}. Your router can send it tagged with VLAN {vlan}, or set the LAN PVID to {vlan}: the ONU then adds the tag, and the panel still answers untagged.",
-    pvidOltBridged:
-      "The operator's network takes untagged traffic (VLAN 1 on the PON). If your router sends anything to the operator untagged, set the LAN PVID to 1: the panel then answers only in VLAN {mgmt}, tagged.",
-    mgmtTitle: "Managing the ONU",
+    mgmtTitle: "The ONU's IP address",
     mgmtHint:
-      "Where the panel and ssh answer: without a VLAN tag, as a new ONU starts, or in a VLAN of their own; at an address and, if you give one, behind a gateway. Management traffic never goes out to the fiber.",
+      "Where this page and SSH answer. Behind a gateway, other networks can reach them too. This traffic never goes out to the fiber.",
+    mgmtAddVlan: "Try the new VLAN",
     mgmtVlan: "Management VLAN",
     mgmtVlanHint:
-      "A number from 1 to 4094. This VLAN belongs to management alone and never crosses to the fiber.",
-    mgmtVlanAndUntagged: "{vlan}, and untagged (PVID)",
+      "The VLAN that keeps this page apart from the fiber. The ONU uses it by itself: change it only if your operator uses {vlan} too.",
     mgmtVlanRequired: "A VLAN from 1 to 4094",
-    mgmtAddress: "Management address",
+    mgmtAddress: "Address",
     mgmtAddressHint: "An address with its prefix, e.g. 192.0.2.2/30.",
     mgmtAddressRule: "An IPv4 address with its prefix, e.g. 192.0.2.2/30",
     mgmtGateway: "Gateway (optional)",
@@ -1314,7 +1297,7 @@ export const en = {
       "This ONU cannot change its name from the panel yet (it needs a software update).",
     product: "Product name",
     productHint:
-      "The name of this system in the panel's title and the browser's tab; the names of the files downloaded from the ONU begin with {slug}-gpon-. Empty brings back ReefOS.",
+      "The name of this system in the panel's title and the browser's tab; the names of the files downloaded from the ONU begin with {slug}-gpon-. Empty brings back WaveOS.",
     productRule:
       "Up to {max} characters: letters A–Z, digits, spaces, hyphens and dots, with a letter or a digit first and last",
     productUnavailable:
@@ -2129,12 +2112,12 @@ export const en = {
   about: {
     community: "Community Edition",
     intro1:
-      "ReefOS is a 100% open-source BuchOS-based GPON firmware engineered for Realtek RTL9601D (Lexra LX5281 MIPS32) hardware, including the Ubiquiti Wave Fiber ONU and ODI / Luleey DFP-34X-2C2/2C3 SFP sticks.",
+      "WaveOS is open-source GPON firmware for the Ubiquiti Wave Fiber ONU, with a Realtek RTL9601D (Lexra LX5281 MIPS32). It is built on ReefOS, which is based on BuchOS.",
     intro2:
       "It provides an independent, zero-blob firmware alternative featuring modern Linux 6.18 LTS, a hardware-offloaded GPON stack with OMCI management, open-source GPL-2.0 optical drivers (RTL8290C BOSA & GN25L95 SFP) with per-unit factory calibration loading, full 1GbE/2.5GbE wire-speed switching, and fail-safe dual-bank (A/B) firmware lifecycle management.",
-    whyTitle: "Why ReefOS?",
+    whyTitle: "What WaveOS adds:",
     whyBody:
-      "Named after the Belize Barrier Reef — home to the project's maintainer — ReefOS pairs Belizean coastal heritage with open-source fiber-optic engineering.",
+      "the ONU finds your operator's internet VLAN and adds it itself, this page stays open at one address, and one password covers the page and SSH.",
     firmware: "Firmware",
     platform: "Platform",
     processor: "Processor",
@@ -2142,7 +2125,7 @@ export const en = {
     baseSystem: "Base system",
     license: "License",
     creditsTitle: "Upstream Attributions & Credits",
-    creditsIntro: "ReefOS stands on the shoulders of remarkable open-source engineering:",
+    creditsIntro: "WaveOS stands on the shoulders of remarkable open-source engineering:",
     sourceTitle: "Source Code & Updates",
     sourceIntro:
       "Firmware source code, release downloads, signed update packages, and issue tracking are hosted publicly on GitHub:",

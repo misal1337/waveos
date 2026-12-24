@@ -4669,6 +4669,10 @@
                     "type": "string",
                     "description": "1 to 4094: the PVID on trial"
                   },
+                  "SET": {
+                    "type": "string",
+                    "description": "1 to 4094: the PVID at once and in the store, with no trial; the stick's own search ends"
+                  },
                   "KEEP": {
                     "type": "string",
                     "description": "1: keep the PVID on trial"
@@ -11275,12 +11279,37 @@
               "state",
               "vlans"
             ]
+          },
+          "found": {
+            "type": "array",
+            "description": "The VLANs the OLT set up, whoever chose the PVID, and what each is for; 1 stands for a line without a VLAN.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "vlan": {
+                  "type": "number"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "internet",
+                    "voice",
+                    "tv"
+                  ]
+                }
+              },
+              "required": [
+                "vlan",
+                "kind"
+              ]
+            }
           }
         },
         "required": [
           "pvid",
           "trial",
-          "auto"
+          "auto",
+          "found"
         ]
       },
       "Crash": {

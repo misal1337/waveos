@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { BRIDGE, LIVE, NETWORK } from "../mocks/fixture";
-import { linkRole, vlanMatrix, vlanPaths } from "./vlans";
+import { linkRole, vlanMatrix, vlanPaths, tagMode } from "./vlans";
 
 describe("the VLANs on the ports", () => {
   const m = vlanMatrix(NETWORK, BRIDGE, LIVE, [
@@ -136,5 +136,13 @@ describe("the ways of the VLANs through the stick", () => {
       ends: true,
     });
     expect(path(4094)?.gems).toEqual([]);
+  });
+});
+
+describe("who puts the operator's VLAN on", () => {
+  it("is the stick by itself, the router, or the stick as a person set it", () => {
+    expect(tagMode({ pvid: 744, auto: {} }, 4094)).toBe("auto");
+    expect(tagMode({ pvid: 4094, auto: null }, 4094)).toBe("router");
+    expect(tagMode({ pvid: 744, auto: null }, 4094)).toBe("own");
   });
 });

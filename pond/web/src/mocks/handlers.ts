@@ -634,6 +634,11 @@ let sfpPvid: SfpPvid = {
   pvid: SCENARIO === undefined ? mgmt.vlan : 1,
   trial: null,
   auto: { state: "several", vlans: [35, 500] },
+  found: [
+    { vlan: 35, kind: "internet" },
+    { vlan: 500, kind: "internet" },
+    { vlan: 660, kind: "voice" },
+  ],
 };
 const identity: Identity = {
   serial: "XXXXXXXXXXXX",
@@ -1288,10 +1293,10 @@ const stick = [
       const pvid = Number(b.PVID);
       if (!(pvid >= 1 && pvid <= 4094))
         return HttpResponse.json({ error: "refused", detail: "PVID=1 to 4094" }, { status: 400 });
-      sfpPvid = { pvid, trial: { pvid, previous: sfpPvid.pvid, until_s: upNow() + 600 },
-        auto: sfpPvid.auto,
-      };
-    } else if (b.KEEP) sfpPvid = { ...sfpPvid, trial: null, auto: null };
+      const trial = { pvid, previous: sfpPvid.pvid, until_s: upNow() + 600 };
+      sfpPvid = { ...sfpPvid, pvid, trial };
+    } else if (b.SET) sfpPvid = { ...sfpPvid, pvid: Number(b.SET), trial: null, auto: null };
+    else if (b.KEEP) sfpPvid = { ...sfpPvid, trial: null, auto: null };
     else if (b.AUTO)
       sfpPvid = { ...sfpPvid, auto: b.AUTO === "on" ? { state: null, vlans: [] } : null };
     else if (b.REVERT && sfpPvid.trial) sfpPvid = { ...sfpPvid, pvid: sfpPvid.trial.previous, trial: null };

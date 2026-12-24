@@ -53,15 +53,15 @@ describe("the mock stick's product name", () => {
   it("is BuchOS, takes another, and names the files after it, as pond does", async () => {
     await send("/api/auth/login", JSON.stringify({ user: "admin", secret: "" }));
     try {
-      expect(await shown()).toBe("ReefOS");
-      expect(await file()).toContain('filename="reefos-gpon-');
+      expect(await shown()).toBe("WaveOS");
+      expect(await file()).toContain('filename="waveos-gpon-');
       expect((await send("/api/set/product", "PRODUCT_NAME=Fibre Box 2.0\n"))?.status).toBe(200);
       expect(await shown()).toBe("Fibre Box 2.0");
       expect(await file()).toContain('filename="fibre-box-2-0-gpon-');
       expect((await send("/api/set/product", "PRODUCT_NAME=<b>x</b>\n"))?.status).toBe(400);
       expect(await shown()).toBe("Fibre Box 2.0");
       expect((await send("/api/set/product", "PRODUCT_NAME=\n"))?.status).toBe(200);
-      expect(await shown()).toBe("ReefOS");
+      expect(await shown()).toBe("WaveOS");
     } finally {
       await send("/api/auth/logout", "");
     }

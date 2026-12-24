@@ -240,7 +240,7 @@ export function HardwareCutaway({
             y={33}
             className="fill-current text-[11px] font-bold tracking-wider uppercase opacity-80"
           >
-            {live?.model ?? "ReefOS GPON ONU"} · {isSfp ? "GPON SFP 2.5G" : "GPON 2.5GbE"}
+            {live?.model ?? "WaveOS GPON ONU"} · {isSfp ? "GPON SFP 2.5G" : "GPON 2.5GbE"}
           </text>
 
           {/* Physical Wave Fiber ONU LEDs (LAN · PON · PWR); SFP sticks have no chassis LEDs */}

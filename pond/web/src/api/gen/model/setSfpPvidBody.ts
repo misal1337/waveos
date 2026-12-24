@@ -10,6 +10,8 @@ import type { SetSfpPvidBodyAUTO } from "./setSfpPvidBodyAUTO.ts";
 export type SetSfpPvidBody = {
   /** 1 to 4094: the PVID on trial */
   PVID?: string;
+  /** 1 to 4094: the PVID at once and in the store, with no trial; the stick's own search ends */
+  SET?: string;
   /** 1: keep the PVID on trial */
   KEEP?: string;
   /** 1: go back to the PVID before */

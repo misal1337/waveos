@@ -982,6 +982,51 @@ export const pl: Dictionary = {
       "jest tu już {name}, a w jednym VLAN-ie może być jedno połączenie Static IP albo DHCP",
     and: " i ",
   },
+  vlan: {
+    title: "VLAN internetu",
+    hint:
+      "Większość operatorów podaje internet w VLAN-ie, czyli pod numerem. Obsługuje go wkładka albo router, nigdy oba naraz.",
+    own: "Ręcznie",
+    ownHint: "Wkładka dodaje podany numer. Router nie potrzebuje VLAN-u.",
+    ownNow:
+      "Wkładka dodaje VLAN {vlan}, zgodnie z Twoim ustawieniem. Router nie potrzebuje VLAN-u.",
+    noneNow: "Żaden VLAN nie jest dodawany: ruch routera trafia do operatora bez zmian.",
+    router: "Przepuszczanie",
+    routerHint:
+      "Wkładka niczego nie dodaje i przepuszcza każdy VLAN. Ustaw VLAN operatora na routerze.",
+    routerNow: "Wkładka nie dodaje VLAN-u. Ustaw VLAN operatora na routerze.",
+    routerNowFound:
+      "Wkładka nie dodaje VLAN-u. Ustaw go na routerze. Operator ustawił: {vlans}.",
+    rule: "Liczba od 2 do 4094, ale nie {own}, którego używa sama wkładka",
+    save: "Zapisz",
+    voice:
+      "Telefon: jeśli usługa telefoniczna operatora ma własny VLAN, ustaw go na routerze. Wkładka go przepuszcza.",
+    details: "Szczegóły techniczne",
+    auto: "Automatycznie",
+    autoHint:
+      "Wkładka znajduje VLAN internetu operatora, dodaje go i podąża za nim, gdy operator go zmieni. VLAN-y głosowe nigdy nie są używane.",
+    autoWait: "Szukanie VLAN-u operatora…",
+    autoNone: "Operator nie ustawił jeszcze żadnego VLAN-u na tej wkładce.",
+    autoSet: "VLAN internetu {vlan} jest w użyciu. Router nie potrzebuje VLAN-u.",
+    autoUntagged:
+      "Operator ustawił to łącze bez VLAN-u, więc żaden znacznik nie jest potrzebny. Jeśli internet nie działa, zapytaj operatora o numer VLAN-u i wybierz go poniżej.",
+    autoSeveral:
+      "Operator ma więcej niż jeden VLAN, który może być internetem: {vlans}. Nic nie zmieniono. Wybierz jeden poniżej albo ustaw go na routerze.",
+    autoTagged:
+      "Router sam dodaje VLAN {vlans}, więc wkładka go nie rusza. Wyłącz VLAN na routerze, a wkładka przejmie to w ciągu około 5\u00a0min.",
+    autoPaused: "Wstrzymane: zmiana jest na próbie albo wkładka pracuje jako router.",
+    detect: "Wykryj VLAN",
+    detecting: "Wykrywanie…",
+    detectHint: "Odczytuje VLAN, który operator ustawił na tej wkładce.",
+    detectNone:
+      "Operator nie ustawił żadnego VLAN-u na tej wkładce. Sprawdź, czy światłowód jest podłączony, i spróbuj ponownie.",
+    detectFailed: "Nie udało się odczytać listy usług wkładki. Spróbuj ponownie.",
+    foundInternet: "VLAN {vlan} (internet)",
+    foundVoice: "VLAN {vlan} (telefon, ustaw go na routerze)",
+    foundTv: "VLAN {vlan} (TV)",
+    foundInUse: "VLAN {vlan} (w użyciu)",
+    detectFound: "Wszystkie VLAN-y, które operator ustawił na tej wkładce.",
+  },
   sfp: {
     modeNow: "Tryb linii teraz",
     foundByAuto: "wybrany automatycznie",
@@ -1017,76 +1062,15 @@ export const pl: Dictionary = {
       "Linia działa na próbę w trybie {mode}. Wkładka wróci do poprzedniego za {left}\u00a0s, jeśli nie zostawisz zmiany.",
     keep: "Zostaw ten tryb",
     revert: "Wróć teraz",
-    vlansTitle: "VLAN-y i PVID",
-    vlansHint:
-      "Wkładka działa jak switch 802.1Q: port SFP do routera, port PON do operatora i sama wkładka. Ramka bez tagu dostaje VLAN równy PVID portu, a ramki tego VLAN-u wychodzą przez ten port bez tagu.",
-    vlansPort: "Port",
-    portSfp: "SFP (router)",
-    portPon: "PON (operator)",
-    vlansStick: "Wkładka",
-    vlansWhat: "Co to",
-    vlansLegend:
-      "U = bez tagu, T = z tagiem, – = nie należy. PVID SFP = 1: VLAN 1 bez tagu po obu stronach, ruch bez tagu idzie do operatora taki, jaki jest. PVID SFP = VLAN zarządzania: ruch bez tagu trafia do panelu.",
-    vlanOperatorUntagged: "ruch bez tagu operatora",
-    vlanMgmt: "zarządzanie",
-    vlanOltUntagged: "usługa operatora ustawiona bez tagu",
-    vlanVia: "{what} (na światłowodzie VLAN {fibre})",
-    vlanNothing: "nic pod nim nie ma",
-    pvidOnTrial: "{pvid} (na próbę)",
-    pvidKeep: "Zostaw ten PVID",
-    pvidLabel: "PVID portu SFP",
-    pvidWhatService: "usługa operatora",
-    pvidWhatTv: "telewizja operatora",
-    pvidOtherChoice: "inny numer…",
-    pvidOtherLabel: "VLAN",
-    pvidOtherHint: "Od 1 do 4094. Ramki bez tagu trafią tylko do tego, co jest w tym VLAN-ie.",
-    pvidHguManaged: "Zarządzane automatycznie przez tryb Router — panel odpowiada też bez tagu pod adresem {ip} (tagowany VLAN {vlan} pozostaje dostępny).",
-    auto: "Ustawiaj VLAN automatycznie",
-    autoHint:
-      "Wkładka znajduje VLAN internetu operatora, używa go i podąża za nim, gdy operator go zmieni. VLAN-y głosowe nigdy nie są używane. Wybranie VLAN-u poniżej to wyłącza.",
-    autoWait: "Szukanie VLAN-u operatora…",
-    autoNone: "Operator nie ustawił jeszcze żadnego VLAN-u na tej wkładce.",
-    autoSet: "VLAN internetu {vlan} jest w użyciu. Router nie potrzebuje VLAN-u.",
-    autoUntagged:
-      "Operator ustawił to łącze bez VLAN-u, więc żaden znacznik nie jest potrzebny. Jeśli internet nie działa, zapytaj operatora o numer VLAN-u i wybierz go poniżej.",
-    autoSeveral:
-      "Operator ma więcej niż jeden VLAN, który może być internetem: {vlans}. Nic nie zmieniono. Wybierz jeden poniżej albo ustaw go na routerze.",
-    autoTagged:
-      "Router sam dodaje VLAN {vlans}, więc wkładka go nie rusza. Wyłącz VLAN na routerze, a wkładka przejmie to w ciągu około 5\u00a0min.",
-    autoPaused: "Wstrzymane: PVID jest na próbie albo wkładka pracuje jako router.",
-    detect: "Wykryj VLAN",
-    detecting: "Wykrywanie…",
-    detectUse: "Użyj VLAN-u {vlan}",
-    detectInUse: "VLAN {vlan} jest w użyciu",
-    detectHint: "Odczytuje VLAN, który operator ustawił na tej wkładce.",
-    detectFound: "To ustawił Twój operator. Wybierz go i naciśnij „{try}”.",
-    detectNone: "Operator nie ustawił żadnego VLAN-u na tej wkładce. Sprawdź, czy światłowód jest podłączony, i spróbuj ponownie.",
-    detectFailed: "Nie udało się odczytać listy usług wkładki. Spróbuj ponownie.",
-    pvidKeepsPanel: "Wkładka sama dodaje wtedy VLAN {vlan}: wyłącz VLAN na routerze. Panel pozostaje pod {ip}, bez tagu.",
-    pvidTaggedOnly:
-      "Panel i ssh odpowiadają wtedy tylko w VLAN-ie {vlan}, z tagiem: najpierw ustaw go na routerze.",
-    pvidTry: "Ustaw na próbę",
-    pvidConfirm:
-      "Ustawić PVID na próbę? Zatwierdź go w ciągu 10\u00a0min, inaczej wkładka wróci do obecnego.",
-    pvidConfirmTagged:
-      "Ustawić PVID na próbę? Panel będzie wtedy działał tylko w VLAN-ie {vlan}, z tagiem: zatwierdź zmianę z panelu otwartego w ten sposób w ciągu 10\u00a0min, inaczej wkładka wróci do obecnego PVID.",
-    pvidTrial:
-      "PVID {now} działa na próbę (wcześniej {before}). Wkładka wróci do poprzedniego za {left}\u00a0s, jeśli nie zostawisz zmiany.",
-    pvidSafety:
-      "Zmiana działa od razu, na próbę: zostaje tylko wtedy, gdy zatwierdzisz ją z panelu w ciągu 10\u00a0min. Nie da się odciąć od wkładki.",
-    pvidOltService:
-      "Operator ustawił usługę bez tagu; w stronę routera to VLAN {vlan}. Router może wysyłać ją z tagiem {vlan}, albo ustaw PVID SFP = {vlan}: wkładka doda wtedy tag, a panel nadal odpowiada bez tagu.",
-    pvidOltBridged:
-      "Sieć operatora przyjmuje ruch bez tagu (VLAN 1 na PON). Jeśli Twój router wysyła coś do operatora bez tagu, ustaw PVID SFP = 1: panel będzie wtedy działał tylko w VLAN-ie {mgmt}, z tagiem.",
-    mgmtTitle: "Zarządzanie wkładką",
+    mgmtTitle: "Adres IP wkładki",
     mgmtHint:
-      "Gdzie odpowiadają panel i ssh: bez tagu VLAN, tak jak startuje nowa wkładka, albo we własnym VLAN-ie; pod adresem i, jeśli ją podasz, za bramą. Ruch zarządzania nigdy nie wychodzi na światłowód.",
+      "Gdzie odpowiadają ta strona i SSH. Z bramą dosięgną ich też inne sieci. Ten ruch nigdy nie wychodzi na światłowód.",
+    mgmtAddVlan: "Wypróbuj nowy VLAN",
     mgmtVlan: "VLAN zarządzania",
     mgmtVlanHint:
-      "Liczba od 1 do 4094. Ten VLAN należy tylko do zarządzania i nigdy nie przechodzi na światłowód.",
-    mgmtVlanAndUntagged: "{vlan} oraz bez tagu (PVID)",
+      "VLAN, który oddziela tę stronę od światłowodu. Wkładka używa go sama: zmień go tylko wtedy, gdy operator też używa {vlan}.",
     mgmtVlanRequired: "VLAN od 1 do 4094",
-    mgmtAddress: "Adres zarządzania",
+    mgmtAddress: "Adres",
     mgmtAddressHint: "Adres z maską, np. 192.0.2.2/30.",
     mgmtAddressRule: "Adres IPv4 z maską, np. 192.0.2.2/30",
     mgmtGateway: "Brama (opcjonalnie)",
@@ -1305,7 +1289,7 @@ export const pl: Dictionary = {
       "Ta wkładka nie pozwala jeszcze zmieniać nazwy z panelu (wymaga aktualizacji oprogramowania).",
     product: "Nazwa produktu",
     productHint:
-      "Nazwa tego systemu w tytule panelu i na karcie przeglądarki; nazwy plików pobieranych z wkładki zaczynają się od {slug}-gpon-. Puste pole przywraca ReefOS.",
+      "Nazwa tego systemu w tytule panelu i na karcie przeglądarki; nazwy plików pobieranych z wkładki zaczynają się od {slug}-gpon-. Puste pole przywraca WaveOS.",
     productRule:
       "Do {max} znaków: litery A–Z (bez ą, ę, ł…), cyfry, spacje, myślniki i kropki; pierwszy i ostatni znak to litera lub cyfra",
     productUnavailable:
@@ -2115,12 +2099,12 @@ export const pl: Dictionary = {
   about: {
     community: "Edycja Społecznościowa",
     intro1:
-      "ReefOS to w 100% otwartoźródłowe oprogramowanie GPON oparte na BuchOS, stworzone dla sprzętu Realtek RTL9601D (MIPS32 Lexra LX5281), w tym Ubiquiti Wave Fiber ONU oraz modułów SFP ODI / Luleey DFP-34X-2C2/2C3.",
+      "WaveOS to otwartoźródłowe oprogramowanie GPON dla Ubiquiti Wave Fiber ONU z układem Realtek RTL9601D (MIPS32 Lexra LX5281). Powstało na bazie ReefOS, opartego na BuchOS.",
     intro2:
       "Zapewnia niezależną alternatywę bez zamkniętych binariów z nowoczesnym jądrem Linux 6.18 LTS, sprzętowo akcelerowanym stosem GPON z obsługą OMCI, otwartymi sterownikami optycznymi GPL-2.0 (RTL8290C BOSA i GN25L95 SFP) ładującymi fabryczną kalibrację, przełączaniem 1GbE/2.5GbE z pełną prędkością oraz bezpiecznymi aktualizacjami dwubankowymi (A/B).",
-    whyTitle: "Dlaczego ReefOS?",
+    whyTitle: "Co dodaje WaveOS:",
     whyBody:
-      "Nazwany na cześć Rafy Koralowej Belize — domu opiekuna projektu — ReefOS łączy dziedzictwo wybrzeża Belize z otwartoźródłową inżynierią światłowodową.",
+      "wkładka sama znajduje i dodaje VLAN internetu operatora, ta strona pozostaje pod jednym adresem, a jedno hasło służy do strony i SSH.",
     firmware: "Oprogramowanie",
     platform: "Platforma",
     processor: "Procesor",
@@ -2128,7 +2112,7 @@ export const pl: Dictionary = {
     baseSystem: "System bazowy",
     license: "Licencja",
     creditsTitle: "Podziękowania i Źródła",
-    creditsIntro: "ReefOS opiera się na dorobku znakomitej społeczności otwartego oprogramowania:",
+    creditsIntro: "WaveOS opiera się na dorobku znakomitej społeczności otwartego oprogramowania:",
     sourceTitle: "Kod Źródłowy i Aktualizacje",
     sourceIntro:
       "Kod źródłowy oprogramowania, wydania, podpisane pakiety aktualizacji i zgłoszenia błędów są dostępne publicznie na GitHubie:",

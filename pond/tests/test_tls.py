@@ -833,7 +833,7 @@ def limits(pond, key):
 
 def downloads(pond, workdir, token):
     """A file the daemon hands out is named after the product name of the
-    stick's own settings, ReefOS without one or with one that is no name,
+    stick's own settings, WaveOS without one or with one that is no name,
     and the running bank's version."""
     print("the names of the files handed out")
     update = os.path.join(workdir, "onu-update")
@@ -851,10 +851,10 @@ def downloads(pond, workdir, token):
         if not started(proc, HTTP):
             check(False, "the daemon listens")
             return
-        for line, name in ((None, "reefos-gpon-2026.10.20-0130.bin"),
+        for line, name in ((None, "waveos-gpon-2026.10.20-0130.bin"),
                            ("PRODUCT_NAME=Fibre Box 2.0",
                             "fibre-box-2-0-gpon-2026.10.20-0130.bin"),
-                           ("PRODUCT_NAME=<b>x</b>", "reefos-gpon-2026.10.20-0130.bin")):
+                           ("PRODUCT_NAME=<b>x</b>", "waveos-gpon-2026.10.20-0130.bin")):
             if line is None:
                 if os.path.exists(system):
                     os.unlink(system)

@@ -262,6 +262,8 @@ export * from "./sfpLaneTrial.ts";
 export * from "./sfpPvid.ts";
 export * from "./sfpPvidAuto.ts";
 export * from "./sfpPvidAutoState.ts";
+export * from "./sfpPvidFoundItem.ts";
+export * from "./sfpPvidFoundItemKind.ts";
 export * from "./sfpPvidTrial.ts";
 export * from "./ssh.ts";
 export * from "./sshHostKey.ts";

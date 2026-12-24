@@ -22,7 +22,7 @@
 import { useEffect, useState } from "react";
 import { z } from "./schemas";
 
-export const DEFAULT_PRODUCT = "ReefOS";
+export const DEFAULT_PRODUCT = "WaveOS";
 export const PRODUCT_MAX = 20;
 const RULE = /^[A-Za-z0-9]([A-Za-z0-9 .-]*[A-Za-z0-9])?$/;
 

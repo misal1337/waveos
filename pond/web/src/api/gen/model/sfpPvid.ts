@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1
  */
 import type { SfpPvidAuto } from "./sfpPvidAuto.ts";
+import type { SfpPvidFoundItem } from "./sfpPvidFoundItem.ts";
 import type { SfpPvidTrial } from "./sfpPvidTrial.ts";
 
 /**
@@ -24,4 +25,6 @@ export interface SfpPvid {
    * @nullable
    */
   auto: SfpPvidAuto;
+  /** The VLANs the OLT set up, whoever chose the PVID, and what each is for; 1 stands for a line without a VLAN. */
+  found: SfpPvidFoundItem[];
 }

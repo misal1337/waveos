@@ -388,37 +388,63 @@ int prov_mgmt(struct prov_buf *out)
 	return 0;
 }
 
+/* What a VLAN of onu-pvid's lists is for: VID, VID:voice or VID:tv. */
+static const char *pvid_kind(const char *v)
+{
+	const char *colon = strchr(v, ':');
+
+	if (!colon)
+		return "internet";
+	return strcmp(colon, ":voice") ? "tv" : "voice";
+}
+
+/* The VLANs of the line @key of @text, a list; each with its use when @kinds. */
+static void pvid_vlans(struct prov_buf *out, const char *text, const char *key, bool kinds)
+{
+	char vlans[256] = "", *save = NULL;
+	bool first = true;
+
+	pv_open(out, '[');
+	line_of(text, key, vlans, sizeof(vlans));
+	for (char *v = strtok_r(vlans, " ", &save); v; v = strtok_r(NULL, " ", &save)) {
+		if (!first)
+			pv_comma(out);
+		first = false;
+		if (!kinds) {
+			pv_num(out, atoi(v));
+			continue;
+		}
+		pv_open(out, '{');
+		pv_key(out, "vlan");
+		pv_num(out, atoi(v));
+		pv_comma(out);
+		pv_key(out, "kind");
+		pv_str(out, pvid_kind(v));
+		pv_close(out, '}');
+	}
+	pv_close(out, ']');
+}
+
 /* The stick's own search for the PVID: what it does, and the VLANs it chose from. */
 static void pvid_auto(struct prov_buf *out, const char *text)
 {
-	char vlans[192] = "", *save = NULL;
-	bool first = true;
-
 	pv_open(out, '{');
 	pv_key(out, "state");
 	pv_line_str(out, text, "AUTO_STATE");
 	pv_comma(out);
 	pv_key(out, "vlans");
-	pv_open(out, '[');
-	line_of(text, "AUTO_VLANS", vlans, sizeof(vlans));
-	for (char *v = strtok_r(vlans, " ", &save); v; v = strtok_r(NULL, " ", &save)) {
-		if (!first)
-			pv_comma(out);
-		first = false;
-		pv_num(out, atoi(v));
-	}
-	pv_close(out, ']');
+	pvid_vlans(out, text, "AUTO_VLANS", false);
 	pv_close(out, '}');
 }
 
 /*
- * The SFP port's PVID (ADR 0023): the one in force, a change on trial, and
- * the stick's own search for it, null while a person chose it, as onu-pvid
- * says.
+ * The SFP port's PVID (ADR 0023): the one in force, a change on trial, the
+ * stick's own search for it, null while a person chose it, and the VLANs the
+ * OLT set up with what each is for, as onu-pvid says.
  */
 int prov_sfp_pvid(struct prov_buf *out)
 {
-	char text[512], v[16];
+	char text[1024], v[16];
 
 	if (bus_act("pvid_status", NULL, NULL, 0, NULL, text, sizeof(text)))
 		return -EIO;
@@ -447,6 +473,9 @@ int prov_sfp_pvid(struct prov_buf *out)
 		pvid_auto(out, text);
 	else
 		pv_null(out);
+	pv_comma(out);
+	pv_key(out, "found");
+	pvid_vlans(out, text, "FOUND", true);
 	pv_close(out, '}');
 	return 0;
 }
@@ -491,6 +520,8 @@ int prov_sfp_pvid_write(const char *val, char *err, size_t errcap,
 
 	if (line_of(val, "PVID", pvid, sizeof(pvid))) {
 		method = "pvid_try";
+	} else if (line_of(val, "SET", pvid, sizeof(pvid))) {
+		method = "pvid_choose";
 	} else if (line_of(val, "KEEP", v, sizeof(v))) {
 		method = "pvid_keep";
 	} else if (line_of(val, "REVERT", v, sizeof(v))) {
@@ -500,7 +531,7 @@ int prov_sfp_pvid_write(const char *val, char *err, size_t errcap,
 		method = "pvid_auto";
 		names = auto_names;
 	} else {
-		snprintf(err, errcap, "PVID=1 to 4094, KEEP=1, REVERT=1 or AUTO=on or off");
+		snprintf(err, errcap, "PVID or SET=1 to 4094, KEEP=1, REVERT=1 or AUTO=on or off");
 		return -EINVAL;
 	}
 	rc = prov_change_take(&g_pvid, done, ctx, err, errcap);

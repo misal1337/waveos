@@ -34,14 +34,14 @@ export const LIVE: Live = {
   kernel:
     "Linux version 6.18.48 (buildroot@buildroot) (mips-buildroot-linux-uclibc-gcc.br_real (Buildroot 2025.02.18) 14.4.0, GNU ld (GNU Binutils) 2.44) Thu Sep 10 19:15:00 UTC 2026",
   image: {
-    name: "ReefOS (Open-Wave-Fiber for Ubiquiti Wave Fiber ONU)",
+    name: "WaveOS (for the Ubiquiti Wave Fiber ONU)",
     version: "",
     build: "0123456789ab",
     variant: "",
   },
   model: "Ubiquiti Wave Fiber ONU",
   hostname: "wave-fiber",
-  product: "ReefOS",
+  product: "WaveOS",
   cpu: {
     ticks: {
       user: 5209,

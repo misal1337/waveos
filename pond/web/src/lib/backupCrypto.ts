@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Allan & Contributors
 
 /*
- * Open, client-side authenticated encryption for ReefOS configuration backups.
+ * Open, client-side authenticated encryption for WaveOS configuration backups.
  *
- * Binary envelope (.reefos):
+ * Binary envelope (.waveos, and ReefOS's .reefos):
  *   bytes  0..7   ASCII magic "REEFOS01"
  *   bytes  8..23  16-byte random PBKDF2 salt
  *   bytes 24..35  12-byte random AES-GCM IV / nonce
@@ -67,11 +67,11 @@ export async function encryptBackup(plain: ArrayBuffer, passphrase: string): Pro
 
 export async function decryptBackup(data: ArrayBuffer, passphrase: string): Promise<Uint8Array> {
   if (!hasWebCrypto()) {
-    throw new Error("Decrypting .reefos backups requires HTTPS.");
+    throw new Error("Decrypting backups requires HTTPS.");
   }
   const bytes = new Uint8Array(data);
   if (!isEncryptedBackup(bytes)) {
-    throw new Error("File is not a valid REEFOS01 encrypted backup.");
+    throw new Error("File is not a valid encrypted backup.");
   }
   const salt = bytes.slice(MAGIC.length, MAGIC.length + SALT_LEN);
   const iv = bytes.slice(MAGIC.length + SALT_LEN, HEADER_LEN);
@@ -81,6 +81,6 @@ export async function decryptBackup(data: ArrayBuffer, passphrase: string): Prom
     const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, cipher);
     return new Uint8Array(plain);
   } catch {
-    throw new Error("Wrong passphrase or corrupted .reefos backup.");
+    throw new Error("Wrong passphrase or corrupted backup.");
   }
 }

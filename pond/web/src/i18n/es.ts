@@ -24,7 +24,7 @@ export const es: Dictionary = {
     routes: "Rutas",
     sfp: "LAN (2.5GbE)",
     switch: "Switch",
-    vlans: "VLANs",
+    vlans: "VLAN",
     mac: "Tabla MAC",
     operator: "Operador",
     services: "Servicios",
@@ -991,6 +991,52 @@ export const es: Dictionary = {
     vlanTaken: "{name} ya está aquí, y una VLAN admite como máximo una conexión de IP estática o DHCP",
     and: " y ",
   },
+  vlan: {
+    title: "VLAN de internet",
+    hint:
+      "La mayoría de los operadores envían internet en una VLAN, un número. La gestiona la ONU o su router, nunca los dos.",
+    own: "Manual",
+    ownHint: "La ONU añade el número que indique. Su router no necesita VLAN.",
+    ownNow:
+      "La ONU añade la VLAN {vlan}, como usted la configuró. Su router no necesita VLAN.",
+    noneNow: "No se añade ninguna VLAN: el tráfico de su router va al operador tal cual.",
+    router: "Transparente",
+    routerHint:
+      "La ONU no añade nada y deja pasar todas las VLAN. Configure la VLAN de su operador en el router.",
+    routerNow:
+      "La ONU no añade ninguna VLAN. Configure la VLAN de su operador en su router.",
+    routerNowFound:
+      "La ONU no añade ninguna VLAN. Configúrela en su router. Su operador ha configurado: {vlans}.",
+    rule: "Un número de 2 a 4094, salvo {own}, que usa la propia ONU",
+    save: "Guardar",
+    voice:
+      "Voz: si el teléfono de su operador tiene su propia VLAN, configúrela en su router. La ONU la deja pasar.",
+    details: "Detalles técnicos",
+    auto: "Automático",
+    autoHint:
+      "La ONU encuentra la VLAN de internet de su operador, la añade y la sigue si el operador la cambia. Las VLAN de voz nunca se usan.",
+    autoWait: "Buscando la VLAN del operador…",
+    autoNone: "El operador aún no ha configurado ninguna VLAN en esta ONU.",
+    autoSet: "La VLAN de internet {vlan} está en uso. Su router no necesita VLAN.",
+    autoUntagged:
+      "Su operador configuró esta línea sin VLAN, así que no hace falta ninguna etiqueta. Si internet no funciona, pida a su operador el número de VLAN y elíjalo abajo.",
+    autoSeveral:
+      "Su operador tiene más de una VLAN que podría ser la de internet: {vlans}. No se ha cambiado nada. Elija una abajo o configúrela en su router.",
+    autoTagged:
+      "Su router ya pone la VLAN {vlans}, así que la ONU no la toca. Desactive la VLAN en el router y la ONU se encargará en unos 5\u00a0min.",
+    autoPaused: "En pausa: hay un cambio a prueba o la ONU trabaja como router.",
+    detect: "Detectar VLAN",
+    detecting: "Detectando…",
+    detectHint: "Lee la VLAN que su operador configuró en esta ONU.",
+    detectNone:
+      "Su operador no ha configurado ninguna VLAN en esta ONU. Compruebe que la fibra está conectada e inténtelo de nuevo.",
+    detectFailed: "No se pudo leer la lista de servicios de la ONU. Inténtelo de nuevo.",
+    foundInternet: "VLAN {vlan} (internet)",
+    foundVoice: "VLAN {vlan} (voz, configúrela en su router)",
+    foundTv: "VLAN {vlan} (TV)",
+    foundInUse: "VLAN {vlan} (en uso)",
+    detectFound: "Todas las VLAN que su operador configuró en esta ONU.",
+  },
   sfp: {
     modeNow: "Modo actual del enlace LAN",
     foundByAuto: "elegido automáticamente",
@@ -1026,76 +1072,15 @@ export const es: Dictionary = {
       "El enlace LAN funciona en {mode} a prueba. La ONU volverá al modo anterior en {left}\u00a0s a menos que conserve el cambio.",
     keep: "Conservar este modo",
     revert: "Volver ahora",
-    vlansTitle: "VLANs y PVID",
-    vlansHint:
-      "La ONU funciona como un switch 802.1Q: el puerto LAN (2.5GbE) hacia el router, el puerto PON hacia el operador y la propia ONU. Una trama sin etiqueta recibe la VLAN del PVID de su puerto, y las tramas de esa VLAN salen por ese puerto sin etiqueta.",
-    vlansPort: "Puerto",
-    portSfp: "LAN (2.5GbE)",
-    portPon: "PON (operador)",
-    vlansStick: "ONU",
-    vlansWhat: "Qué es",
-    vlansLegend:
-      "U = sin etiqueta, T = etiquetada, – = no pertenece. PVID LAN 1: VLAN 1 sin etiqueta en ambos lados; el tráfico sin etiqueta del router pasa al operador tal cual. PVID LAN = la VLAN de gestión: el tráfico sin etiqueta llega al panel.",
-    vlanOperatorUntagged: "el tráfico sin etiqueta del operador",
-    vlanMgmt: "gestión",
-    vlanOltUntagged: "el servicio del operador configurado sin etiqueta",
-    vlanVia: "{what} (VLAN {fiber} en la fibra)",
-    vlanNothing: "nada detrás",
-    pvidOnTrial: "{pvid} (a prueba)",
-    pvidKeep: "Conservar este PVID",
-    pvidLabel: "PVID del puerto LAN",
-    pvidWhatService: "servicio del operador",
-    pvidWhatTv: "televisión del operador",
-    pvidOtherChoice: "otro número…",
-    pvidOtherLabel: "VLAN",
-    pvidOtherHint: "De 1 a 4094. Las tramas sin etiqueta solo llegan a lo que está en esta VLAN.",
-    pvidHguManaged: "Gestionado automáticamente por el modo Router — el panel también responde sin etiqueta en {ip} (la VLAN etiquetada {vlan} sigue disponible).",
-    auto: "Configurar la VLAN automáticamente",
-    autoHint:
-      "La ONU encuentra la VLAN de internet de su operador, la usa y la sigue si el operador la cambia. Las VLAN de voz nunca se usan. Elegir una VLAN abajo lo desactiva.",
-    autoWait: "Buscando la VLAN del operador…",
-    autoNone: "El operador aún no ha configurado ninguna VLAN en esta ONU.",
-    autoSet: "La VLAN de internet {vlan} está en uso. Su router no necesita VLAN.",
-    autoUntagged:
-      "Su operador configuró esta línea sin VLAN, así que no hace falta ninguna etiqueta. Si internet no funciona, pida a su operador el número de VLAN y elíjalo abajo.",
-    autoSeveral:
-      "Su operador tiene más de una VLAN que podría ser la de internet: {vlans}. No se ha cambiado nada. Elija una abajo o configúrela en su router.",
-    autoTagged:
-      "Su router ya pone la VLAN {vlans}, así que la ONU no la toca. Desactive la VLAN en el router y la ONU se encargará en unos 5\u00a0min.",
-    autoPaused: "En pausa: hay un PVID a prueba o la ONU trabaja como router.",
-    detect: "Detectar VLAN",
-    detecting: "Detectando…",
-    detectUse: "Usar la VLAN {vlan}",
-    detectInUse: "La VLAN {vlan} está en uso",
-    detectHint: "Lee la VLAN que su operador configuró en esta ONU.",
-    detectFound: "Esto es lo que configuró su operador. Elíjala y pulse «{try}».",
-    detectNone: "Su operador no ha configurado ninguna VLAN en esta ONU. Compruebe que la fibra está conectada e inténtelo de nuevo.",
-    detectFailed: "No se pudo leer la lista de servicios de la ONU. Inténtelo de nuevo.",
-    pvidKeepsPanel: "La ONU añade entonces la VLAN {vlan}: desactive la VLAN en su router. El panel sigue en {ip}, sin etiqueta.",
-    pvidTaggedOnly:
-      "Entonces el panel y ssh responderán solo en la VLAN {vlan}, etiquetada: configúrela primero en el router.",
-    pvidTry: "Aplicar a prueba",
-    pvidConfirm:
-      "¿Aplicar el PVID a prueba? Consérvelo dentro de 10\u00a0min, o la ONU volverá al actual.",
-    pvidConfirmTagged:
-      "¿Aplicar el PVID a prueba? El panel responderá entonces solo en la VLAN {vlan}, etiquetada: conserve el cambio desde un panel abierto de esa forma dentro de 10\u00a0min, o la ONU volverá al PVID actual.",
-    pvidTrial:
-      "El PVID {now} está a prueba (antes: {before}). La ONU volverá al anterior en {left}\u00a0s a menos que conserve el cambio.",
-    pvidSafety:
-      "El cambio se aplica de inmediato, a prueba: solo permanece si lo conserva desde el panel dentro de 10\u00a0min. No puede quedarse sin acceso.",
-    pvidOltService:
-      "El operador configuró un servicio sin etiqueta; hacia el router es la VLAN {vlan}. Su router puede enviarlo etiquetado con la VLAN {vlan}, o fijar el PVID LAN en {vlan}: entonces la ONU añade la etiqueta y el panel sigue respondiendo sin etiqueta.",
-    pvidOltBridged:
-      "La red del operador acepta tráfico sin etiqueta (VLAN 1 en la PON). Si su router envía tráfico sin etiqueta al operador, fije el PVID LAN en 1: entonces el panel responderá solo en la VLAN {mgmt}, etiquetada.",
-    mgmtTitle: "Gestión de la ONU",
+    mgmtTitle: "Dirección IP de la ONU",
     mgmtHint:
-      "Dónde responden el panel y ssh: sin etiqueta VLAN, como inicia una ONU nueva, o en su propia VLAN; en una dirección y, si indica una, detrás de una puerta de enlace. El tráfico de gestión nunca sale hacia la fibra.",
+      "Dónde responden esta página y SSH. Con una puerta de enlace, otras redes también llegan a ellas. Este tráfico nunca sale hacia la fibra.",
+    mgmtAddVlan: "Probar la nueva VLAN",
     mgmtVlan: "VLAN de gestión",
     mgmtVlanHint:
-      "Un número del 1 al 4094. Esta VLAN pertenece solo a gestión y nunca pasa a la fibra.",
-    mgmtVlanAndUntagged: "{vlan}, y sin etiqueta (PVID)",
+      "La VLAN que separa esta página de la fibra. La ONU la usa por sí sola: cámbiela solo si su operador también usa la {vlan}.",
     mgmtVlanRequired: "Una VLAN del 1 al 4094",
-    mgmtAddress: "Dirección de gestión",
+    mgmtAddress: "Dirección",
     mgmtAddressHint: "Una dirección con su prefijo, p. ej., 192.0.2.2/30.",
     mgmtAddressRule: "Una dirección IPv4 con su prefijo, p. ej., 192.0.2.2/30",
     mgmtGateway: "Puerta de enlace (opcional)",
@@ -1316,7 +1301,7 @@ export const es: Dictionary = {
       "Esta ONU aún no puede cambiar su nombre desde el panel (necesita una actualización de software).",
     product: "Nombre del producto",
     productHint:
-      "El nombre de este sistema en el título del panel y la pestaña del navegador; los nombres de los archivos descargados de la ONU empiezan por {slug}-gpon-. Si se deja vacío, vuelve ReefOS.",
+      "El nombre de este sistema en el título del panel y la pestaña del navegador; los nombres de los archivos descargados de la ONU empiezan por {slug}-gpon-. Si se deja vacío, vuelve WaveOS.",
     productRule:
       "Hasta {max} caracteres: letras A–Z, dígitos, espacios, guiones y puntos, empezando y terminando con letra o dígito",
     productUnavailable:
@@ -2131,12 +2116,12 @@ export const es: Dictionary = {
   about: {
     community: "Edición Comunitaria",
     intro1:
-      "ReefOS es un firmware GPON 100 % de código abierto basado en BuchOS diseñado para hardware Realtek RTL9601D (MIPS32 Lexra LX5281), incluyendo la ONU Ubiquiti Wave Fiber y los módulos SFP ODI / Luleey DFP-34X-2C2/2C3.",
+      "WaveOS es un firmware GPON de código abierto para la ONU Ubiquiti Wave Fiber, con un Realtek RTL9601D (MIPS32 Lexra LX5281). Está construido sobre ReefOS, basado en BuchOS.",
     intro2:
       "Ofrece una alternativa de firmware independiente y sin binarios propietarios con Linux 6.18 LTS moderno, pila GPON acelerada por hardware con gestión OMCI, controladores ópticos GPL-2.0 (RTL8290C BOSA y GN25L95 SFP) con carga de calibración de fábrica, conmutación 1GbE/2.5GbE a velocidad de línea y gestión de firmware de doble banco (A/B) a prueba de fallos.",
-    whyTitle: "¿Por qué ReefOS?",
+    whyTitle: "Qué añade WaveOS:",
     whyBody:
-      "Nombrado en honor a la Barrera de Coral de Belice —hogar del mantenedor del proyecto—, ReefOS combina la herencia costera beliceña con la ingeniería de fibra óptica de código abierto.",
+      "la ONU encuentra la VLAN de internet de su operador y la añade ella misma, esta página sigue abierta en una sola dirección y una única contraseña sirve para la página y SSH.",
     firmware: "Firmware",
     platform: "Plataforma",
     processor: "Procesador",
@@ -2144,7 +2129,7 @@ export const es: Dictionary = {
     baseSystem: "Sistema base",
     license: "Licencia",
     creditsTitle: "Atribuciones y Créditos",
-    creditsIntro: "ReefOS se apoya en el trabajo de una extraordinaria comunidad de código abierto:",
+    creditsIntro: "WaveOS se apoya en el trabajo de una extraordinaria comunidad de código abierto:",
     sourceTitle: "Código Fuente y Actualizaciones",
     sourceIntro:
       "El código fuente del firmware, las descargas de versiones, los paquetes firmados y el seguimiento de incidencias están alojados públicamente en GitHub:",

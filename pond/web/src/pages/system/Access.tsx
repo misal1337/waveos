@@ -76,6 +76,7 @@ import {
 } from "../../lib/keys";
 import type { z } from "../../lib/schemas";
 import { passwordFailure, passwordSchema } from "../SignIn";
+import { MgmtCard } from "./Mgmt";
 import { Columns, Hint, Mono, Pair, Stack } from "./shared";
 
 const KEY_PROBLEM: Record<KeyProblem, Key> = {
@@ -986,7 +987,7 @@ function OwnCertificate({ onChanged }: { onChanged: () => void }) {
 
 function buildAgentPrompt(origin: string, token: string): string {
   return [
-    `You have API access to my ReefOS ONU at ${origin}.`,
+    `You have API access to my WaveOS ONU at ${origin}.`,
     `Authenticate every request with:`,
     `  Authorization: Bearer ${token}`,
     `(Use curl -sk for the ONU's self-signed HTTPS certificate.)`,
@@ -1139,7 +1140,7 @@ function MonitoringExamples({ origin, keyValue }: { origin: string; keyValue: st
     ``,
     `# prometheus.yml`,
     `scrape_configs:`,
-    `  - job_name: reefos_onu`,
+    `  - job_name: waveos_onu`,
     `    scrape_interval: 60s`,
     `    scheme: https`,
     `    metrics_path: /api/metrics`,
@@ -1313,6 +1314,7 @@ export function PanelAccessPage() {
           <SessionsCard />
           <TokenCard />
           <MonitoringCard />
+          <MgmtCard part="vlan" />
         </Stack>
       </Columns>
     </Page>

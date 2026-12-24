@@ -153,3 +153,10 @@ export function vlanPaths(
   for (const p of out) p.gems.sort((a, z) => a - z);
   return out;
 }
+
+/** Who puts the operator's VLAN on: the stick by itself, the stick as a person set it, the router. */
+export type TagMode = "auto" | "own" | "router";
+
+/** Who does now, by the SFP port's PVID and the management VLAN @mgmt. */
+export const tagMode = (p: { pvid: number; auto: unknown }, mgmt: number): TagMode =>
+  p.auto ? "auto" : p.pvid === mgmt ? "router" : "own";

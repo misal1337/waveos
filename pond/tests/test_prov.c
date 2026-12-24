@@ -3283,6 +3283,7 @@ static const char pvid_stub[] =
 	"status) echo PVID=4094\n"
 	"  [ -e \"$POND_ROOT/pvid.auto\" ] &&"
 	" printf 'AUTO=on\\nAUTO_STATE=set\\nAUTO_VLANS=100 660\\n' || echo AUTO=off\n"
+	"  echo 'FOUND=100 660:voice 700:tv'\n"
 	"  [ -e \"$POND_ROOT/pvid.trial\" ] &&"
 	" printf 'TRIAL_PVID=35\\nTRIAL_PREVIOUS=4094\\nTRIAL_UNTIL=1600\\n' ;;\n"
 	"try) [ \"$2\" = 0 ] && exit 2 ;;\n"
@@ -3419,10 +3420,13 @@ static void test_system(void)
 	put("/pvid-stub", pvid_stub, 0755);
 	setenv("POND_ONU_PVID", prov_path("/pvid-stub", stub, sizeof(stub)), 1);
 	s = render(prov_sfp_pvid, buf, sizeof(buf), &e);
-	check(!e && !strcmp(s, "{\"pvid\":4094,\"trial\":null,\"auto\":null}"), "the SFP port's PVID");
+	check(!e && !strcmp(s, "{\"pvid\":4094,\"trial\":null,\"auto\":null,\"found\":[{\"vlan\":100,\"kind\":\"internet\"},"
+			   "{\"vlan\":660,\"kind\":\"voice\"},"
+			   "{\"vlan\":700,\"kind\":\"tv\"}]}"),
+	      "the SFP port's PVID, and the VLANs the OLT set up");
 	put("/pvid.auto", "", 0644);
 	s = render(prov_sfp_pvid, buf, sizeof(buf), &e);
-	check(!e && strstr(s, ",\"auto\":{\"state\":\"set\",\"vlans\":[100,660]}}") != NULL,
+	check(!e && strstr(s, ",\"auto\":{\"state\":\"set\",\"vlans\":[100,660]},") != NULL,
 	      "the stick's own search for it");
 	put("/pvid.trial", "", 0644);
 	s = render(prov_sfp_pvid, buf, sizeof(buf), &e);
@@ -3431,9 +3435,10 @@ static void test_system(void)
 	check(prov_sfp_pvid_set("PVID=35\n", err, sizeof(err)) == 0 &&
 		      prov_sfp_pvid_set("KEEP=1\n", err, sizeof(err)) == 0 &&
 		      prov_sfp_pvid_set("REVERT=1\n", err, sizeof(err)) == 0 &&
+		      prov_sfp_pvid_set("SET=744\n", err, sizeof(err)) == 0 &&
 		      prov_sfp_pvid_set("AUTO=on\n", err, sizeof(err)) == 0 &&
-		      file_has("/pvid.log", "status\nstatus\nstatus\ntry 35\nkeep\nrevert\nauto on\n"),
-	      "a trial, a keep, a revert and who finds it go to onu-pvid");
+		      file_has("/pvid.log", "status\nstatus\nstatus\ntry 35\nkeep\nrevert\nchoose 744\nauto on\n"),
+	      "a trial, a keep, a revert, a choice and who finds it go to onu-pvid");
 	check(prov_sfp_pvid_set("AUTO=x\n", err, sizeof(err)) == -EINVAL,
 	      "neither on nor off is refused");
 	check(prov_sfp_pvid_set("PVID=0\n", err, sizeof(err)) == -EINVAL,
@@ -3512,21 +3517,21 @@ static void test_product(void)
 	unlink(prov_path("/run/onu-system", path, sizeof(path)));
 	s = render(prov_product, buf, sizeof(buf), &e);
 	product_slug(stub, sizeof(stub));
-	check(!e && !strcmp(s, "\"ReefOS\"") && !strcmp(stub, "reefos"),
-	      "without the stick's own settings, ReefOS, and files that begin reefos");
-	check(product_is("SFP_LANE=auto", "ReefOS", "reefos"), "without the setting too");
+	check(!e && !strcmp(s, "\"WaveOS\"") && !strcmp(stub, "waveos"),
+	      "without the stick's own settings, WaveOS, and files that begin waveos");
+	check(product_is("SFP_LANE=auto", "WaveOS", "waveos"), "without the setting too");
 	check(product_is("PRODUCT_NAME=Fibre Box 2.0", "Fibre Box 2.0", "fibre-box-2-0"),
 	      "the stick's name, and its slug in lower case, with a hyphen for each gap");
 	check(product_is("PRODUCT_NAME=A - . B", "A - . B", "a-b") &&
 		      product_is("PRODUCT_NAME=Abcdefghij Klmnopqr9", "Abcdefghij Klmnopqr9",
 				 "abcdefghij-klmnopqr9"),
 	      "a run of blanks, hyphens and dots is one hyphen; 20 characters are taken");
-	check(product_is("PRODUCT_NAME=<b>x</b>", "ReefOS", "reefos") &&
-		      product_is("PRODUCT_NAME=Abcdefghij Klmnopqrs9", "ReefOS", "reefos") &&
-		      product_is("PRODUCT_NAME=\305\232wiat\305\202ow\303\263d", "ReefOS",
-				 "reefos") &&
-		      product_is("PRODUCT_NAME=", "ReefOS", "reefos"),
-	      "one that is no name, written there by hand, is ReefOS");
+	check(product_is("PRODUCT_NAME=<b>x</b>", "WaveOS", "waveos") &&
+		      product_is("PRODUCT_NAME=Abcdefghij Klmnopqrs9", "WaveOS", "waveos") &&
+		      product_is("PRODUCT_NAME=\305\232wiat\305\202ow\303\263d", "WaveOS",
+				 "waveos") &&
+		      product_is("PRODUCT_NAME=", "WaveOS", "waveos"),
+	      "one that is no name, written there by hand, is WaveOS");
 	unlink(prov_path("/run/onu-system", path, sizeof(path)));
 
 	put("/system-store", system_store_stub, 0755);
@@ -3537,7 +3542,7 @@ static void test_product(void)
 	      "a name goes to the store, as the stick's own setting");
 	check(prov_product_set("PRODUCT_NAME=\n", err, sizeof(err)) == 0 &&
 		      file_has("/stored-system", "PRODUCT_NAME=\n"),
-	      "an empty one too, which takes it away for ReefOS");
+	      "an empty one too, which takes it away for WaveOS");
 	put("/stored-system", "", 0644);
 	check(prov_product_set("PRODUCT_NAME=<script>\n", err, sizeof(err)) == -EINVAL &&
 		      strstr(err, "PRODUCT_NAME") != NULL &&

@@ -525,7 +525,7 @@ async function report(redacted = false) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
-  a.download = redacted ? `reefos-report-redacted-${stamp}.json` : `reefos-report-${stamp}.json`;
+  a.download = redacted ? `waveos-report-redacted-${stamp}.json` : `waveos-report-${stamp}.json`;
   a.click();
   URL.revokeObjectURL(a.href);
 }
@@ -715,9 +715,9 @@ function Maintenance() {
               confirm.open({
                 title: "Backup configuration",
                 body: cfgPass
-                  ? "Download an AES-256-GCM encrypted .reefos backup using your passphrase. Decrypt in this panel or offline with tools/decrypt-backup.py."
+                  ? "Download an AES-256-GCM encrypted .waveos backup using your passphrase. Decrypt in this panel or offline with tools/decrypt-backup.py."
                   : "Download an unencrypted .tar.gz backup (all stored settings and hardware options). Enter a passphrase below to encrypt it, or keep this file private.",
-                action: cfgPass ? "Download .reefos" : "Download .tar.gz",
+                action: cfgPass ? "Download .waveos" : "Download .tar.gz",
                 danger: false,
                 rootPassword: true,
                 run: async (secret) => {
@@ -727,7 +727,7 @@ function Maintenance() {
                     setCfgState("ok");
                     setCfgMsg(
                       enc
-                        ? "Encrypted .reefos backup downloaded."
+                        ? "Encrypted .waveos backup downloaded."
                         : "Unencrypted .tar.gz backup downloaded.",
                     );
                   } catch (err) {
@@ -753,7 +753,7 @@ function Maintenance() {
           <input
             ref={fileRef}
             type="file"
-            accept=".reefos,.tar.gz,.tgz,.txt,application/gzip,text/plain"
+            accept=".waveos,.reefos,.tar.gz,.tgz,.txt,application/gzip,text/plain"
             className="hidden"
             onChange={async (e) => {
               const file = e.currentTarget.files?.[0];
@@ -763,7 +763,7 @@ function Maintenance() {
               const needsPass = isEncryptedBackup(head);
               if (needsPass && !cfgPass) {
                 setCfgState("err");
-                setCfgMsg("Enter the backup passphrase first, then select the .reefos file again.");
+                setCfgMsg("Enter the backup passphrase first, then select the .waveos file again.");
                 return;
               }
               setCfgState("idle");
@@ -796,15 +796,15 @@ function Maintenance() {
             type="password"
             value={cfgPass}
             onInput={(e) => setCfgPass(e.currentTarget.value)}
-            placeholder="Optional backup passphrase (AES-256-GCM .reefos)"
+            placeholder="Optional backup passphrase (AES-256-GCM .waveos)"
             autoComplete="new-password"
             className="input input-xs input-bordered w-full max-w-xs"
           />
         )}
         <Hint>
           {cryptoOk
-            ? "Leave passphrase blank for plain .tar.gz, or set one to encrypt as .reefos (PBKDF2-SHA256 + AES-256-GCM; decryptable offline via tools/decrypt-backup.py). Also restores .tar.gz and legacy .txt."
-            : "Exports or restores a .tar.gz bundle (also accepts legacy .txt). Open over HTTPS to enable AES-256-GCM .reefos encryption."}
+            ? "Leave passphrase blank for plain .tar.gz, or set one to encrypt as .waveos (PBKDF2-SHA256 + AES-256-GCM; decryptable offline via tools/decrypt-backup.py). Also restores .tar.gz and legacy .txt."
+            : "Exports or restores a .tar.gz bundle (also accepts legacy .txt). Open over HTTPS to enable AES-256-GCM .waveos encryption."}
         </Hint>
         {cfgState === "ok" && <SaveState state="ok" message={cfgMsg} />}
         {cfgState === "err" && (
@@ -877,7 +877,7 @@ function LiveLogsCard() {
     const url = URL.createObjectURL(new Blob([body], { type: "text/plain" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `reefos-log-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.log`;
+    a.download = `waveos-log-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.log`;
     a.click();
     URL.revokeObjectURL(url);
   };

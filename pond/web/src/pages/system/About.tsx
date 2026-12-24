@@ -25,7 +25,7 @@ export function AboutPage() {
             title={
               <div className="flex items-center gap-2">
                 <Info className="size-4 text-primary" />
-                <span>ReefOS</span>
+                <span>WaveOS</span>
               </div>
             }
             action={<Badge tone="good">{t("about.community")}</Badge>}
@@ -40,11 +40,11 @@ export function AboutPage() {
             <div className="mt-2 border-t border-base-300 pt-3">
               <Facts
                 rows={[
-                  [t("about.firmware"), live?.image?.name ?? "ReefOS"],
+                  [t("about.firmware"), live?.image?.name ?? "WaveOS"],
                   [t("about.platform"), live?.model ?? "RTL9601D GPON ONU"],
                   [t("about.processor"), "Realtek RTL9601D (Lexra LX5281 MIPS32)"],
                   [t("about.kernel"), "Linux 6.18 LTS (upstream hardened)"],
-                  [t("about.baseSystem"), "Paweł Phan's BuchOS (open-dfp-34x-2c)"],
+                  [t("about.baseSystem"), "ReefOS, on Paweł Phan's BuchOS (open-dfp-34x-2c)"],
                   [t("about.license"), "GNU General Public License v2 (GPL-2.0)"],
                 ]}
               />
@@ -62,6 +62,10 @@ export function AboutPage() {
             <div className="grid gap-3 text-sm text-base-content/80 leading-relaxed">
               <p>{t("about.creditsIntro")}</p>
               <ul className="list-disc pl-5 space-y-1.5">
+                <li>
+                  <strong>ReefOS (micallan17 / open-wave-fiber-onu-fw)</strong>: The port of BuchOS to
+                  the Ubiquiti Wave Fiber ONU, with its optical driver, that this firmware is built on.
+                </li>
                 <li>
                   <strong>Paweł Phan (BuchOS / open-dfp-34x-2c)</strong>: Original author of the
                   open-source BuchOS firmware architecture, RTL9602C switch DSA driver, PON stack,
@@ -99,7 +103,7 @@ export function AboutPage() {
               <p className="text-base-content/80">{t("about.sourceIntro")}</p>
               <div className="flex flex-col gap-2 pt-1">
                 <a
-                  href="https://github.com/misal1337/open-wave-fiber-onu-fw"
+                  href="https://github.com/misal1337/waveos"
                   target="_blank"
                   rel="noreferrer"
                   className="btn btn-outline btn-sm justify-between font-medium"
@@ -111,7 +115,7 @@ export function AboutPage() {
                   <ExternalLink className="size-3.5 opacity-60" />
                 </a>
                 <a
-                  href="https://github.com/misal1337/open-wave-fiber-onu-fw/releases"
+                  href="https://github.com/misal1337/waveos/releases"
                   target="_blank"
                   rel="noreferrer"
                   className="btn btn-primary btn-sm justify-between font-medium"
@@ -149,7 +153,7 @@ export function AboutPage() {
               </p>
               <p>
                 <strong>Flashing Risk:</strong> Operating third-party firmware carries inherent risks, including
-                potential service disruption or warranty voidance. While ReefOS is built with A/B dual-bank
+                potential service disruption or warranty voidance. While WaveOS is built with A/B dual-bank
                 protection to safeguard the factory bootloader and EEPROM calibration partitions, users assume
                 full responsibility for installing and using this software.
               </p>

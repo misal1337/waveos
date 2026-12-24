@@ -24,6 +24,7 @@ import { fibreVlan, sessions, type Tone } from "../lib/state";
 import { type MacPlace, macRows, multicastOf, shownRoutes } from "../lib/switch";
 import { linkRole, type Member, type VlanRole, vlanMatrix, vlanPaths } from "../lib/vlans";
 import { useDevices, useNets } from "./Lan";
+import { VlanCard } from "./VlanCard";
 
 export const VLAN_ROLE: Record<VlanRole, Key> = {
   management: "switch.roleManagement",
@@ -594,8 +595,13 @@ function Routing() {
 export function VlansPage() {
   const { t } = useI18n();
   return (
-    <Page title={t("nav.vlans")} hint={t("switch.vlanHint")}>
-      <Vlans />
+    <Page title={t("nav.vlans")} hint={t("vlan.hint")}>
+      <VlanCard />
+      <details className="mt-4">
+        <summary className="cursor-pointer text-sm font-medium">{t("vlan.details")}</summary>
+        <p className="my-3 text-sm text-base-content/70">{t("switch.vlanHint")}</p>
+        <Vlans />
+      </details>
     </Page>
   );
 }

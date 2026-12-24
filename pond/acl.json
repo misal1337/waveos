@@ -9,6 +9,7 @@
                 "lane_revert",
                 "pvid_status",
                 "pvid_try",
+                "pvid_choose",
                 "pvid_keep",
                 "pvid_revert",
                 "pvid_auto",

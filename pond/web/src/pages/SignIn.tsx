@@ -9,7 +9,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "@tanstack/react-router";
 import { KeyRound } from "lucide-react";
-import { ReefLogo } from "../components/ReefLogo";
+import { WaveLogo } from "../components/WaveLogo";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useChangePassword, useSignIn } from "../api/auth";
@@ -30,7 +30,7 @@ function Frame({ children }: { children: React.ReactNode }) {
     <div className="grid min-h-dvh place-items-center bg-base-200 p-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex items-center justify-center gap-2 text-lg font-semibold">
-          <ReefLogo className="size-7 text-primary" />
+          <WaveLogo className="size-7 text-primary" />
           {t("app.product", { name: product })}
         </div>
         <div className="card border border-base-300 bg-base-100">
