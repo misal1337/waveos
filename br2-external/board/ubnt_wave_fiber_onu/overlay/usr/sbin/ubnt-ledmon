@@ -1,124 +1,103 @@
 #!/bin/sh
-# Ubiquiti Wave Fiber ONU - Front-panel GPON Status & Signal LED Monitor
-# Dual-color LEDs (White / Red) at positions 1, 2, 3:
-#   pon1:white, pon1:red (Left / Power & LOS)
-#   pon2:white, pon2:red (Middle / Signal Bar 2)
-#   pon3:white, pon3:red (Right / Signal Bar 3)
+# Ubiquiti Wave Fiber ONU: the three signal lights at the front, as the
+# device's guide has them:
+#
+#   all off            starting
+#   1 red              signal too low (under -28 dBm)
+#   1 white            signal low (from -28 dBm)
+#   2 white            signal good (from -25 dBm)
+#   3 white            signal strong (from -11 dBm)
+#   1 red, 2 white     signal too strong (from -8 dBm)
+#   3 red              no signal
+#   red and the signal in turn: light, but the OLT has not let the ONU in
+#
+# The panel draws the same (pond/web/src/lib/lights.ts). The received light is
+# in whole microwatts, so the limits are the first one at or over each level.
+# ONU_ROOT, when set, is put in front of /sys, for the tests, and LED_LOOKS
+# ends it after that many looks.
 
-PON1_W="/sys/class/leds/pon1:white"
-PON1_R="/sys/class/leds/pon1:red"
-PON2_W="/sys/class/leds/pon2:white"
-PON2_R="/sys/class/leds/pon2:red"
-PON3_W="/sys/class/leds/pon3:white"
-PON3_R="/sys/class/leds/pon3:red"
+ROOT=${ONU_ROOT:-}
+LEDS=$ROOT/sys/class/leds
+shown=
+turn=0
+looks=0
 
 set_led() {
-    led="$1"
-    val="$2"
-    if [ -d "$led" ]; then
-        echo none > "$led/trigger" 2>/dev/null
-        echo "$val" > "$led/brightness" 2>/dev/null
-    fi
+	[ -d "$LEDS/$1" ] || return 0
+	echo none >"$LEDS/$1/trigger" 2>/dev/null
+	echo "$2" >"$LEDS/$1/brightness" 2>/dev/null
 }
 
-all_off() {
-    set_led "$PON1_R" 0
-    set_led "$PON2_R" 0
-    set_led "$PON3_R" 0
-    set_led "$PON1_W" 0
-    set_led "$PON2_W" 0
-    set_led "$PON3_W" 0
+# The lights as three letters, the first light first: w, r, or - for off.
+show() {
+	[ "$1" != "$shown" ] || return 0
+	shown=$1
+	n=1
+	for l in "${1%??}" "$(m=${1#?}; echo "${m%?}")" "${1#??}"; do
+		w=0
+		r=0
+		case $l in
+		w) w=1 ;;
+		r) r=1 ;;
+		esac
+		set_led "pon$n:white" "$w"
+		set_led "pon$n:red" "$r"
+		n=$((n + 1))
+	done
 }
 
-all_off
-cycle=1
-last_mode=""
+# The lights of a received light of $1 microwatts.
+signal() {
+	if [ "$1" -ge 159 ]; then
+		echo rww
+	elif [ "$1" -ge 80 ]; then
+		echo www
+	elif [ "$1" -ge 4 ]; then
+		echo ww-
+	elif [ "$1" -ge 2 ]; then
+		echo w--
+	else
+		echo r--
+	fi
+}
 
-# Cache the optical RX power hwmon sysfs path once
-RX_PATH=""
-for p in /sys/class/hwmon/hwmon*/power2_input; do
-    if [ -f "$p" ]; then
-        RX_PATH="$p"
-        break
-    fi
-done
+show ---
 
-while true; do
-    pon_status=$(pon -s 2>/dev/null)
+RX_PATH=
+while [ -z "${LED_LOOKS:-}" ] || [ "$looks" -lt "$LED_LOOKS" ]; do
+	looks=$((looks + 1))
+	if [ -z "$RX_PATH" ]; then
+		for p in "$ROOT"/sys/class/hwmon/hwmon*/power2_input; do
+			[ ! -f "$p" ] || { RX_PATH=$p; break; }
+		done
+	fi
+	rx=
+	[ -z "$RX_PATH" ] || read -r rx 2>/dev/null <"$RX_PATH"
+	case $rx in
+	"" | *[!0-9]*) rx= ;;
+	esac
 
-    case "$pon_status" in
-    *"O5 operation"*)
-        # Read optical Rx power in microWatts (zero-fork builtin read)
-        rx_uw=0
-        if [ -n "$RX_PATH" ] && [ -f "$RX_PATH" ]; then
-            read -r rx_uw < "$RX_PATH" 2>/dev/null || rx_uw=0
-        fi
-
-        if [ -z "$rx_uw" ] || [ "$rx_uw" -ge 10 ] || [ "$rx_uw" -eq 0 ]; then
-            mode="o5_3"
-        elif [ "$rx_uw" -ge 3 ]; then
-            mode="o5_2"
-        else
-            mode="o5_1"
-        fi
-
-        if [ "$mode" != "$last_mode" ]; then
-            set_led "$PON1_R" 0
-            set_led "$PON2_R" 0
-            set_led "$PON3_R" 0
-            case "$mode" in
-                o5_3)
-                    set_led "$PON1_W" 1; set_led "$PON2_W" 1; set_led "$PON3_W" 1
-                    ;;
-                o5_2)
-                    set_led "$PON1_W" 1; set_led "$PON2_W" 1; set_led "$PON3_W" 0
-                    ;;
-                o5_1)
-                    set_led "$PON1_W" 1; set_led "$PON2_W" 0; set_led "$PON3_W" 0
-                    ;;
-            esac
-            last_mode="$mode"
-        fi
-        sleep 5
-        ;;
-
-    *"O2 standby"*|*"O3 serial"*|*"O4 ranging"*)
-        if [ "$last_mode" != "ranging" ]; then
-            set_led "$PON1_R" 0
-            set_led "$PON2_R" 0
-            set_led "$PON3_R" 0
-            last_mode="ranging"
-        fi
-
-        # Chase white LEDs to indicate ranging in progress
-        case $cycle in
-            1)
-                set_led "$PON1_W" 1; set_led "$PON2_W" 0; set_led "$PON3_W" 0
-                cycle=2
-                ;;
-            2)
-                set_led "$PON1_W" 1; set_led "$PON2_W" 1; set_led "$PON3_W" 0
-                cycle=3
-                ;;
-            3)
-                set_led "$PON1_W" 1; set_led "$PON2_W" 1; set_led "$PON3_W" 1
-                cycle=1
-                ;;
-        esac
-        sleep 1
-        ;;
-
-    *)
-        if [ "$last_mode" != "los" ]; then
-            set_led "$PON1_W" 0
-            set_led "$PON2_W" 0
-            set_led "$PON3_W" 0
-            set_led "$PON1_R" 1
-            set_led "$PON2_R" 0
-            set_led "$PON3_R" 0
-            last_mode="los"
-        fi
-        sleep 5
-        ;;
-    esac
+	wait=5
+	case $(pon -s 2>/dev/null) in
+	"")
+		# The PON driver is not there yet.
+		show ---
+		wait=1
+		;;
+	*"O5 operation"*)
+		# In operation without a reading: the light is good enough.
+		show "$(signal "${rx:-4}")"
+		;;
+	*)
+		if [ "${rx:-0}" -le 1 ]; then
+			show rrr
+			wait=2
+		else
+			[ "$turn" -eq 0 ] && show rrr || show "$(signal "$rx")"
+			turn=$((1 - turn))
+			wait=1
+		fi
+		;;
+	esac
+	sleep "$wait"
 done
