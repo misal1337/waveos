@@ -89,6 +89,7 @@ static void test_values_in_their_places(void)
 	CHECK(!strcmp(run("lane_try", lane, &bad), "/usr/lib/onu/onu-lane try 2500basex"));
 	CHECK(!strcmp(run("lane_status", NULL, &bad), "/usr/lib/onu/onu-lane status"));
 	CHECK(!strcmp(run("pvid_try", pvid, &bad), "/usr/lib/onu/onu-pvid try 4094"));
+	CHECK(!strcmp(run("pvid_choose", pvid, &bad), "/usr/lib/onu/onu-pvid choose 4094"));
 	CHECK(!strcmp(run("pvid_keep", NULL, &bad), "/usr/lib/onu/onu-pvid keep"));
 	CHECK(!*run("pvid_try", notpvid, &bad) && bad && !strcmp(bad, "pvid"));
 	CHECK(!strcmp(run("mgmt_add", pair, &bad),

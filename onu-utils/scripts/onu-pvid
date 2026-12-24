@@ -15,6 +15,7 @@
 #   onu-pvid keep         keep the PVID on trial, in the store as well
 #   onu-pvid revert       end the trial now, back to the PVID of before
 #   onu-pvid set PVID     the PVID at once and in the store, with no trial
+#   onu-pvid choose PVID  a person's: as set, and the stick's own search ends
 #   onu-pvid auto on|off  the PVID found by the stick itself, or by a person
 #   onu-pvid follow       the stick's own search, a service of procd's: it
 #                         does not end
@@ -212,6 +213,7 @@ status() {
 	else
 		echo "AUTO=off"
 	fi
+	echo "FOUND=$(services full)"
 	if [ -r "$TRIAL" ]; then
 		echo "TRIAL_PVID=$(field PVID "$TRIAL")"
 		echo "TRIAL_PREVIOUS=$(field PREVIOUS "$TRIAL")"
@@ -277,6 +279,20 @@ set_now() {
 	use "$1" && store "$1"
 }
 
+# A person's PVID, at once and in the store: the search ends.
+choose() {
+	valid "$1" || {
+		log "not a PVID: $1"
+		return 2
+	}
+	rm -f "$TRIAL"
+	printf 'SFP_PVID=%s\nSFP_PVID_AUTO=off\n' "$1" | onu-config system || {
+		log "the PVID $1 was not stored"
+		return 1
+	}
+	use "$1" && log "the PVID is $1, as a person chose"
+}
+
 runtime() {
 	valid "$1" || {
 		log "not a PVID: $1"
@@ -305,7 +321,11 @@ auto() {
 		return 2
 		;;
 	esac
-	printf 'SFP_PVID_AUTO=%s\n' "$1" | onu-config system || {
+	# Off keeps the PVID in force, which the search may not have stored yet.
+	{
+		[ "$1" = on ] || [ -e "$TRIAL" ] || echo "SFP_PVID=$(current)"
+		echo "SFP_PVID_AUTO=$1"
+	} | onu-config system || {
 		log "the automatic PVID was not stored"
 		return 1
 	}
@@ -317,13 +337,14 @@ auto() {
 # without a VLAN on any GEM port, the ones the rules translate. The voice
 # service's is never one, television's only without another. 1, the untagged
 # frames, is the answer when the OLT names none but made a port that passes
-# every frame (a line "0 PORT-ID").
+# every frame (a line "0 PORT-ID"). With "full" every VLAN is named, for a
+# person to see, the voice service's as VID:voice and television's as VID:tv.
 services() {
 	{
 		sed 's/^/p /' "$RUN/omcid/voice-vlans"
 		sed 's/^/x /' "$RUN/omcid/xlate"
 		sed 's/^/g /' "$RUN/omcid/gem-vlans"
-	} 2>/dev/null | awk -v mgmt="$(field VLAN "$MGMT")" '
+	} 2>/dev/null | awk -v mgmt="$(field VLAN "$MGMT")" -v full="${1:-}" '
 	$1 == "p" { voice[$3] = 1 }
 	$1 == "x" && (!($3 in host) || $2 == $3) { host[$3] = $2 }
 	$1 == "g" && $2 == 0 { all = 1; next }
@@ -337,7 +358,14 @@ services() {
 			if (!(v in host))
 				out[v] = v
 		for (v = 2; v < 4095; v++) {
-			if (!(v in out) || v == mgmt || (out[v] in voice))
+			if (!(v in out) || v == mgmt)
+				continue
+			if (full != "") {
+				kind = out[v] in voice ? ":voice" : out[v] in tv ? ":tv" : ""
+				line = line (line == "" ? "" : " ") v kind
+				continue
+			}
+			if (out[v] in voice)
 				continue
 			if (out[v] in tv)
 				shows = shows (shows == "" ? "" : " ") v
@@ -471,12 +499,13 @@ keep) keep ;;
 revert) revert ;;
 expire) expire "${2:-}" ;;
 set) set_now "${2:-}" ;;
+choose) choose "${2:-}" ;;
 auto) auto "${2:-}" ;;
 follow) follow ;;
 runtime) runtime "${2:-}" ;;
 apply) apply ;;
 *)
-	echo "usage: onu-pvid status|try PVID|keep|revert|set PVID|runtime PVID|auto on|off|follow|apply" >&2
+	echo "usage: onu-pvid status|try PVID|keep|revert|set PVID|choose PVID|runtime PVID|auto on|off|follow|apply" >&2
 	exit 2
 	;;
 esac

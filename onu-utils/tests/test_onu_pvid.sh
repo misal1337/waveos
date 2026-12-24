@@ -75,7 +75,7 @@ check 'logged "onu-nl filter add eth0 pref 3 untagged hw trap"'
 check '[ "$(grep -n "sw push" "$LOG" | cut -d: -f1)" -lt "$(grep -n "hw trap" "$LOG" | cut -d: -f1)" ]'
 check '[ "$(grep -n "del eth0 pref 3" "$LOG" | cut -d: -f1)" -lt "$(grep -n "del eth0 pref 4" "$LOG" | cut -d: -f1)" ]'
 run status
-check '[ "$out" = "$(printf "PVID=4094\nAUTO=on\nAUTO_STATE=\nAUTO_VLANS=")" ]'
+check '[ "$out" = "$(printf "PVID=4094\nAUTO=on\nAUTO_STATE=\nAUTO_VLANS=\nFOUND=")" ]'
 echo SFP_PVID=x >"$ONU_ROOT/run/onu-system"
 run apply
 check '[ "$(state)" = 4094 ]'
@@ -326,6 +326,31 @@ follow_from 0 6
 check '[ "$(state)" = 35 ]'
 run auto x
 check '[ $rc -eq 2 ]'
+run choose 5000
+check '[ $rc -eq 2 ]'
+# Passthrough, a person's choice: the management VLAN's PVID stays, though
+# the operator's VLAN is still told.
+run choose 4094
+follow_from 0 6
+check '[ "$(state)" = 4094 ] && says AUTO=off && says FOUND=500'
+# From automatic to a person's with the VLAN in force: it is stored at once.
+run auto on
+follow_from 0 6
+check '[ "$(state)" = 500 ]'
+run choose 500
+check 'grep -qx SFP_PVID=500 "$T/stored" && grep -qx SFP_PVID_AUTO=off "$T/stored"'
+# A person sees every VLAN, with what it is for.
+cp "$ONU_ROOT/run/omcid/gem-vlans" "$T/gem-vlans.was"
+printf '100 1\n660 2\n700 3 tv\n' >"$ONU_ROOT/run/omcid/gem-vlans"
+echo '660 660' >"$ONU_ROOT/run/omcid/voice-vlans"
+run status
+check 'echo "$out" | grep -qx "FOUND=100 660:voice 700:tv"'
+rm "$ONU_ROOT/run/omcid/voice-vlans"
+mv "$T/gem-vlans.was" "$ONU_ROOT/run/omcid/gem-vlans"
+follow_from 0 6
+check '[ "$(state)" = 500 ] && says AUTO=off'
+run try 35
+run keep
 run auto on
 check '[ $rc -eq 0 ]'
 echo router >"$ONU_ROOT/run/omcid.mode"

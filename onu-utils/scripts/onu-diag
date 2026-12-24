@@ -12,7 +12,7 @@ section() {
 	printf '\n==================== %s ====================\n' "$1"
 }
 
-printf 'ReefOS Sanitized Diagnostics Report\n'
+printf 'WaveOS Sanitized Diagnostics Report\n'
 printf 'Generated: %s\n' "$(TZ=UTC date '+%Y-%m-%d %H:%M:%S UTC' 2>/dev/null || echo unknown)"
 
 section "SYSTEM"

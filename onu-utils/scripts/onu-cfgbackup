@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # SPDX-FileCopyrightText: 2026 Allan & Contributors
 #
-# onu-cfgbackup: export or restore a ReefOS configuration bundle (.tar.gz).
+# onu-cfgbackup: export or restore a WaveOS configuration bundle (.tar.gz).
 #
 #   onu-cfgbackup backup    write a .tar.gz bundle to stdout containing
 #                           manifest.txt, config.env (onu-config list), and
