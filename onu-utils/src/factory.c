@@ -302,6 +302,31 @@ int factory_mac(const char *value, char *out, size_t cap)
 	return 0;
 }
 
+int factory_board(const uint8_t *sec, size_t len, char *serial, char *mac)
+{
+	char digits[13], pon[18];
+
+	if (len < 12 || memcmp(sec, sec + 6, 3) != 0)
+		return -EINVAL;
+	for (size_t i = 0; i < 2; i++) {
+		const uint8_t *a = sec + 6 * i;
+
+		snprintf(digits, sizeof(digits), "%02x%02x%02x%02x%02x%02x",
+			 a[0], a[1], a[2], a[3], a[4], a[5]);
+		if (factory_mac(digits, i ? mac : pon, sizeof(pon)) != 0)
+			return -EINVAL;
+	}
+	snprintf(serial, FACTORY_SERIAL, "UBNT%02x%02x%02x%02x", sec[2], sec[3],
+		 sec[4], sec[5]);
+	return 0;
+}
+
+bool factory_serial_unset(const char *serial)
+{
+	return serial == NULL || serial[0] == '\0' ||
+	       strcmp(serial, "UBNT12345678") == 0;
+}
+
 /*
  * A dotted quad, each part 0 to 255 without a leading zero, which some
  * readers take for octal. Return: false for another form.

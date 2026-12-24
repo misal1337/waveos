@@ -11,6 +11,7 @@
 #ifndef ONU_FACTORY_H
 #define ONU_FACTORY_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -66,6 +67,33 @@ int factory_text(char *value);
  * -EFBIG when @out is too small.
  */
 int factory_mac(const char *value, char *out, size_t cap);
+
+/* Room for a serial number of factory_board(), with its end. */
+#define FACTORY_SERIAL 13
+
+/**
+ * factory_board() - Read the identity in the board's own data.
+ * @sec: the start of the partition "sec" of a Ubiquiti Wave Fiber ONU
+ * @len: its size
+ * @serial: the serial number, FACTORY_SERIAL bytes
+ * @mac: the MAC address of the host link, 18 bytes, as of factory_mac()
+ *
+ * The data begins with two MAC addresses, the PON's and the host link's. The
+ * shipped firmware makes the serial number of the first: "UBNT" and its last
+ * four octets in lowercase digits.
+ *
+ * Return: 0, or -EINVAL when there are no two addresses of one maker.
+ */
+int factory_board(const uint8_t *sec, size_t len, char *serial, char *mac);
+
+/**
+ * factory_serial_unset() - Whether a serial number is no unit's own.
+ * @serial: GPON_SN of the configuration, NULL for none
+ *
+ * The shipped firmware of the Wave Fiber ONU keeps a default there, the same
+ * on every unit, and registers with the board's (factory_board()).
+ */
+bool factory_serial_unset(const char *serial);
 
 /**
  * factory_prefix() - Join an IPv4 address and its netmask.

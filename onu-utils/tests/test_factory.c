@@ -222,6 +222,32 @@ static void test_a_mac_address_is_read_in_either_form(void)
 	CHECK(factory_mac("00005E005301", m, 17) == -EFBIG);
 }
 
+static void test_the_board_has_an_identity_of_its_own(void)
+{
+	uint8_t sec[16] = { 0x00, 0x00, 0x5e, 0x00, 0x53, 0x01,
+			    0x00, 0x00, 0x5e, 0x00, 0x53, 0x02, 0xee, 0xcb };
+	char serial[FACTORY_SERIAL], mac[18];
+
+	CHECK(factory_board(sec, sizeof(sec), serial, mac) == 0);
+	CHECK(strcmp(serial, "UBNT5e005301") == 0);
+	CHECK(strcmp(mac, "00:00:5e:00:53:02") == 0);
+	CHECK(factory_board(sec, 11, serial, mac) == -EINVAL);
+	/* Two makers, and an erased partition. */
+	sec[6] = 0x02;
+	CHECK(factory_board(sec, sizeof(sec), serial, mac) == -EINVAL);
+	memset(sec, 0xff, sizeof(sec));
+	CHECK(factory_board(sec, sizeof(sec), serial, mac) == -EINVAL);
+	memset(sec, 0, sizeof(sec));
+	CHECK(factory_board(sec, sizeof(sec), serial, mac) == -EINVAL);
+
+	/* The default of every unit is none's; any other is kept. */
+	CHECK(factory_serial_unset(NULL));
+	CHECK(factory_serial_unset(""));
+	CHECK(factory_serial_unset("UBNT12345678"));
+	CHECK(!factory_serial_unset("UBNT5e005301"));
+	CHECK(!factory_serial_unset("ABCD12345678"));
+}
+
 static void test_an_address_and_its_netmask_make_a_prefix(void)
 {
 	char a[19];
@@ -267,6 +293,7 @@ int main(void)
 	test_values_without_an_end_are_refused();
 	test_escapes_of_xml_are_undone_whole_or_not_at_all();
 	test_a_mac_address_is_read_in_either_form();
+	test_the_board_has_an_identity_of_its_own();
 	test_an_address_and_its_netmask_make_a_prefix();
 	printf("test_factory: %d checks, %d failed\n", checks, failures);
 	return failures != 0;

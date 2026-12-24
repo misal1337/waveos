@@ -18,7 +18,10 @@ by its whole path where procd starts it.
    prints the identity of the unit (serial number, vendor ID, version,
    equipment ID, PLOAM password and the values of the ONU-G and ONU2-G that
    G.988 has the ONU report) from the shipped firmware's files in the JFFS2
-   file system of the partition ``config``. It is the identity ``onu-config`` puts in
+   file system of the partition ``config``. On a Ubiquiti Wave Fiber ONU, whose
+   configuration may hold a default serial number, the same on every unit, the
+   serial number and the host link's MAC address are those of the board's data
+   in the partition ``sec``. It is the identity ``onu-config`` puts in
    ``/run/onu-identity`` at boot, with the store's ``ID_*`` keys over it,
    which omcid reads and which gives the serial number to the PON driver. Its
    output holds the PLOAM password, a credential of the line: keep it

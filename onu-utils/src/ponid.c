@@ -8,6 +8,11 @@
  * number to the PON driver. The output holds the PLOAM password, so it
  * must be kept private.
  *
+ * On a Ubiquiti Wave Fiber ONU the serial number of the configuration may be
+ * the shipped firmware's default, the same on every unit; the unit's own, and
+ * the MAC address of its host link, are then those of the board's data in the
+ * partition "sec" (factory_board()).
+ *
  * Three more keys are printed only when they are named, so that they stay
  * out of the lines omcid reads: the password of the shipped firmware's
  * administrator, which the first start takes for root's (onu-config load),
@@ -76,8 +81,8 @@ static const struct field FIELDS[] = {
 #define IMAGE_MAX (1024u * 1024u)
 #define FILE_MAX (256u * 1024u)
 
-/* The read-only device of the partition "config", from /proc/mtd. */
-static bool config_partition(char *out, size_t cap)
+/* The read-only device of the partition @label, from /proc/mtd. */
+static bool partition(const char *label, char *out, size_t cap)
 {
 	char line[256];
 	FILE *f = fopen("/proc/mtd", "re");
@@ -91,7 +96,7 @@ static bool config_partition(char *out, size_t cap)
 
 		if (sscanf(line, "mtd%u: %*x %*x \"%63[^\"]\"", &idx, name) ==
 			    2 &&
-		    strcmp(name, "config") == 0) {
+		    strcmp(name, label) == 0) {
 			snprintf(out, cap, "/dev/mtd%uro", idx);
 			found = true;
 		}
@@ -150,23 +155,57 @@ static int shape(const struct field *f, const char *doc, char *value,
 	return -EINVAL;
 }
 
+/* The identity of the board, empty where it has none. */
+static char g_board_serial[FACTORY_SERIAL];
+static char g_board_mac[18];
+
+static void read_board(const char *src)
+{
+	uint8_t sec[12];
+	const long n = read_image(src, sec, sizeof(sec));
+
+	if (n < 0 || factory_board(sec, (size_t)n, g_board_serial, g_board_mac)) {
+		fprintf(stderr, "ponid: %s: no identity of the board\n", src);
+		g_board_serial[0] = '\0';
+		g_board_mac[0] = '\0';
+	}
+}
+
+/*
+ * What the board says of @key where it goes before @value of the
+ * configuration, NULL for none there; else NULL.
+ */
+static const char *of_board(const char *key, const char *value)
+{
+	if (strcmp(key, "mac") == 0 && g_board_mac[0] != '\0')
+		return g_board_mac;
+	if (strcmp(key, "serial") == 0 && g_board_serial[0] != '\0' &&
+	    factory_serial_unset(value))
+		return g_board_serial;
+	return NULL;
+}
+
 int main(int argc, char **argv)
 {
 	static uint8_t img[IMAGE_MAX];
 	static uint8_t file[FILE_MAX];
 	char path[64];
 	const char *src = NULL;
+	const char *sec = NULL;
 	const char *want = NULL;
 	bool printed = false;
 	int opt;
 
-	while ((opt = getopt(argc, argv, "f:h")) != -1) {
+	while ((opt = getopt(argc, argv, "f:s:h")) != -1) {
 		switch (opt) {
 		case 'f':
 			src = optarg;
 			break;
+		case 's':
+			sec = optarg;
+			break;
 		default:
-			fprintf(stderr, "usage: %s [-f IMAGE] [KEY]\n",
+			fprintf(stderr, "usage: %s [-f IMAGE [-s BOARD]] [KEY]\n",
 				argv[0]);
 			return opt == 'h' ? 0 : 2;
 		}
@@ -174,7 +213,11 @@ int main(int argc, char **argv)
 	if (optind < argc)
 		want = argv[optind];
 
-	if (src == NULL && config_partition(path, sizeof(path)))
+	if (src == NULL && partition("sec", path, sizeof(path)))
+		read_board(path);
+	else if (sec != NULL)
+		read_board(sec);
+	if (src == NULL && partition("config", path, sizeof(path)))
 		src = path;
 	if (src == NULL) {
 		fprintf(stderr,
@@ -190,8 +233,10 @@ int main(int argc, char **argv)
 	}
 
 	for (size_t i = 0; i < ARRAY_SIZE(FIELDS); i++) {
+		const char *board;
 		char value[128];
 		size_t filelen = 0;
+		bool have;
 		int err;
 
 		if (want != NULL ? strcmp(want, FIELDS[i].key) != 0 :
@@ -203,11 +248,15 @@ int main(int argc, char **argv)
 		if (err) {
 			fprintf(stderr, "ponid: %s: %s\n", FIELDS[i].file,
 				strerror(-err));
-			continue;
+			filelen = 0;
 		}
 		file[filelen] = '\0';
-		if (factory_value((const char *)file, FIELDS[i].name, value,
-				  sizeof(value)) != 0)
+		have = factory_value((const char *)file, FIELDS[i].name, value,
+				     sizeof(value)) == 0;
+		board = of_board(FIELDS[i].key, have ? value : NULL);
+		if (board != NULL)
+			snprintf(value, sizeof(value), "%s", board);
+		else if (!have)
 			continue;
 		if (FIELDS[i].asked && value[0] == '\0')
 			continue;
