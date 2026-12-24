@@ -148,8 +148,14 @@ Decision
   VLAN, or others without it, or after two minutes. And the switch copies every
   ARP message of the host's to the CPU by an ACL rule of the driver's own,
   as it does IGMP, so that the management address no longer depends on the CPU
-  being a member of the PVID's VLAN; what kept it from hearing them at such a
-  start is not known. The panel no longer offers the management VLAN, which is
+  being a member of the PVID's VLAN. The host's untagged ARP requests still go
+  out on the PON as the service's frames, and where the operator does not keep
+  its customers apart another customer's router with the same private address
+  answers as well: the host then sends what is for the panel to that router's
+  MAC address, and nobody reaches the stick (an operator's line, 2026-12-24,
+  M). So ``onu-pvid follow`` tells the host the management address's MAC
+  address every five seconds, on ``sfp`` alone, which replaces such an answer.
+  The panel no longer offers the management VLAN, which is
   the stick's own mark on its frames.
 * **An untagged network of the stick's own has the untagged frames.** While the
   stick routes to one, the PVID in force is 1 and the switch traps them to the
