@@ -455,3 +455,14 @@ reason = """
 The panel shows the device it runs on. The picture stays its owner's; REUSE
 names it apart from the code.
 """
+
+[[allow]]
+gate = "unit-ids"
+rules = ["gpon-serial"]
+values = ["UBNT12345678", "UBNT5e005301"]
+paths = ["onu-utils/src/factory.c", "onu-utils/tests/test_factory.c", "tools/provenance/allowlist.toml"]
+reason = """
+No unit's own: the first is the default that the shipped firmware of the
+Wave Fiber ONU has on every unit, which ponid has to know to pass it over;
+the second is made of a MAC address of the documentation range.
+"""
