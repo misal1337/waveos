@@ -81,6 +81,7 @@ export function VlanCard() {
   const mode = p && own != null ? tagMode(p, own) : null;
   const chosen = pick ?? mode;
   const found = (p?.found ?? []).filter((f) => f.vlan !== 1);
+  const services = found.filter((f) => f.kind === "internet").length;
   const value = (typed ?? (p && p.pvid !== own && p.pvid !== 1 ? String(p.pvid) : "")).trim();
   const valid =
     /^\d{1,4}$/.test(value) &&
@@ -144,7 +145,10 @@ export function VlanCard() {
                           setTyped(String(f.vlan));
                         }}
                       >
-                        {t(KIND[f.kind], { vlan: f.vlan })}
+                        {/* Of several, which one is the internet's is not known. */}
+                        {f.kind === "internet" && services > 1
+                          ? `VLAN ${f.vlan}`
+                          : t(KIND[f.kind], { vlan: f.vlan })}
                       </button>
                     ),
                   )}
