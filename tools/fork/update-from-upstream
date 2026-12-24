@@ -37,6 +37,7 @@ if git merge-base --is-ancestor "$theirs" "$ours"; then
 fi
 
 out=$(git merge-tree --write-tree --name-only "$ours" "$theirs") || {
+	[ $? -eq 1 ] || die "$ref could not be merged (see above); nothing was published"
 	echo "$out" | sed 1d >&2
 	die "$ref conflicts with the fork's changes; nothing was published"
 }
