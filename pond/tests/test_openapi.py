@@ -64,6 +64,8 @@ def main():
     identity = open("src/prov_identity.c").read()
     takes = set(re.findall(r'^\t\{ "([A-Z_0-9]+)", "[a-z_0-9]+", \d+, (?:0x)?[0-9a-f]+ \},$', identity, re.M))
     takes |= set(re.findall(r'!strcmp\(line, "([A-Z_0-9]+)"\)', identity))
+    # The one it takes alone, as a whole line.
+    takes |= set(re.findall(r'!strcmp\(val, "([A-Z_]+)=1"\)', identity))
     body = spec["paths"]["/api/set/identity"]["post"]["requestBody"]["content"]["text/plain"]
     keys = set(body["schema"]["properties"])
     check(len(takes) > 10 and takes == keys,
