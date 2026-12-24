@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "hw/hw.h"
 #include "me/action.h"
 #include "me/table.h"
 
@@ -355,12 +356,52 @@ static void test_the_onu_to_olt_types_are_refused_downstream(void)
 	omci_t_down(&fx);
 }
 
+/* The result of a request with nothing in its contents. */
+static uint8_t result_of(struct omci_engine *eng, uint8_t mt, uint16_t class_id,
+			 uint16_t instance)
+{
+	static uint16_t tci = 0x5000u;
+	uint8_t wire[OMCI_FRAME_LEN];
+
+	omci_t_build(wire, tci++, mt, true, false, class_id, instance);
+	omci_t_tx_reset();
+	CHECK_EQ(omci_t_rx(eng, wire), OMCI_OK);
+	CHECK_EQ(omci_t_tx.n, 1u);
+	return omci_t_last_tx() != NULL ? omci_t_last_tx()[8] : 0xffu;
+}
+
+/*
+ * A person's choice: a refused Create, Delete or Set is answered as done, and
+ * nothing else is; the frames the ONU carries out are not touched by it.
+ */
+static void test_refusals_answered_as_done(void)
+{
+	struct omci_t_fixture fx;
+
+	CHECK(omci_t_up(&fx));
+	CHECK_EQ(result_of(fx.eng, 4u, CLASS_UNKNOWN, 1u), RESULT_UNKNOWN_ME);
+	omci_hw_fake_ok_set(true);
+	CHECK_EQ(result_of(fx.eng, 4u, CLASS_UNKNOWN, 1u), RESULT_OK);
+	CHECK_EQ(result_of(fx.eng, 8u, CLASS_UNKNOWN, 1u), RESULT_OK);
+	CHECK_EQ(result_of(fx.eng, 6u, CLASS_UNKNOWN, 1u), RESULT_OK);
+	/* An instance the ONU does not have, and a class that cannot be created. */
+	CHECK_EQ(result_of(fx.eng, 8u, 171u, 0x777u), RESULT_OK);
+	CHECK_EQ(result_of(fx.eng, 4u, 257u, 0u), RESULT_OK);
+	/* What the OLT asks for is answered as it is. */
+	CHECK_EQ(result_of(fx.eng, 9u, CLASS_UNKNOWN, 1u), RESULT_UNKNOWN_ME);
+	CHECK_EQ(result_of(fx.eng, 25u, 256u, 0u), RESULT_CMD_NOT_SUPPORTED);
+	omci_hw_fake_ok_set(false);
+	CHECK_EQ(result_of(fx.eng, 8u, CLASS_UNKNOWN, 1u), RESULT_UNKNOWN_ME);
+	omci_t_down(&fx);
+}
+
 int main(void)
 {
 	RUN(test_every_message_type_against_every_flag_and_class);
 	RUN(test_only_download_section_may_clear_the_answer_request);
 	RUN(test_a_frame_marked_as_a_response_changes_nothing);
 	RUN(test_the_onu_to_olt_types_are_refused_downstream);
+	RUN(test_refusals_answered_as_done);
 
 	return OMCI_T_REPORT("msgtype-matrix");
 }

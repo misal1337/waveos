@@ -372,6 +372,10 @@ void omci_hw_host_pvid_set(uint16_t pvid, bool stick);
 bool omci_hw_untagged_discarded(void);
 
 void omci_hw_igmp_host_priority_set(bool host);
+
+void omci_hw_fake_ok_set(bool on);
+/* The voice VLAN the host backend was last told of, on the fibre and the host's side. */
+void omci_hw_phone_vlan_recorded(uint16_t *fibre, uint16_t *host);
 #endif
 
 /* The GEM ports the PON MAC can carry. */
@@ -488,12 +492,14 @@ void omci_hw_tcont_reject_next(uint16_t index);
  * @port_id: a GEM port identifier, or %OMCI_HW_BRIDGE_UNI
  * @vlan: the VIDs it carries
  * @num_vlan: how many; 0 for all
+ * @mcast: a multicast GEM port, television's
  */
 struct omci_hw_bridge_port {
 	uint16_t bridge;
 	uint16_t port_id;
 	uint16_t vlan[OMCI_HW_BRIDGE_MAX_VLANS];
 	uint8_t num_vlan;
+	bool mcast;
 };
 
 /**
@@ -1232,6 +1238,11 @@ uint64_t omci_hw_uni_rate_recorded(unsigned int *changes);
  *	PVID is always 1
  * @untagged_discard: drop the host's untagged frames as they come in, or
  *	stop: while the PVID leads nowhere. NULL in a backend that cannot
+ * @phone_vlan: told, after each programming of the VLAN rules, the VLAN of
+ *	an IP host's service, voice as a rule, on the fibre and on the host's
+ *	side, both 0 without one; NULL in a backend that does not care
+ * @fake_ok: whether a person chose that a Create, a Delete or a Set the ONU
+ *	refuses is answered as done; NULL in a backend without the choice
  * @fdb: read the addresses the switch forwards by; NULL in a backend that
  *	cannot
  * @mcast_port: set how the bridge snoops the subscriber side; NULL in a
@@ -1310,6 +1321,8 @@ struct omci_hw_ops {
 	size_t (*service_rules)(struct omci_svc_rule *out, size_t cap);
 	uint16_t (*host_pvid)(bool *stick);
 	enum omci_status (*untagged_discard)(bool on);
+	void (*phone_vlan)(uint16_t fibre, uint16_t host);
+	bool (*fake_ok)(void);
 	enum omci_status (*fdb)(struct omci_hw_fdb *out, size_t cap, size_t *n);
 	enum omci_status (*mcast_port)(const struct omci_hw_mcast_port *cfg);
 	enum omci_status (*mcast_groups)(struct omci_hw_mcast_group *out,

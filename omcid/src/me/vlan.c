@@ -1482,6 +1482,8 @@ enum omci_status omci_vlan_program(const struct omci_mib *mib,
 	if (omci_hw()->untagged_discard != NULL)
 		(void)omci_hw()->untagged_discard(
 			g_pvid != 1u && !g_pvid_stick && g_pvid_fibre == 0u);
+	if (omci_hw()->phone_vlan != NULL)
+		omci_hw()->phone_vlan(g_phone[0], g_phone[1]);
 
 	if (applied != OMCI_OK && applied != OMCI_DECLINED) {
 		for (size_t i = 0; i < saved_n; i++)

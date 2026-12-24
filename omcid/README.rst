@@ -400,10 +400,18 @@ VID it leads into on the fibre. ``onu-apply`` runs a session that was given the
 subscriber's VID, the one a router behind the stick would use, in the VID it
 leads into. And it writes the VLANs the OLT lets through each GEM port to
 ``/run/omcid/gem-vlans``: a ``VID PORT-ID`` line for each VID a GEM port's
-bridge port carries. ``onu-apply`` runs a session whose GEM port is ``auto`` on
+bridge port carries, with ``tv`` after those of a multicast port, and with the
+VID 0 for a port that passes every VLAN. The voice service's VLAN is in
+``/run/omcid/voice-vlans``, a ``HOST FIBRE`` line, for ``onu-pvid``. ``onu-apply`` runs a session whose GEM port is ``auto`` on
 the GEM port that carries the session's VID on the fibre. Both files are
 replaced whole, and only when what they say changes, so that a session follows
 its service when the OLT moves it to another VID or another GEM port.
+
+With ``OMCI_FAKE_OK=on`` in ``/run/onu-system`` the daemon answers a Create, a
+Delete or a Set that it refuses with the result 0, for an OLT that holds the
+service back until all of its commands are accepted. Nothing else changes: the
+command is still not carried out, the log says so, and what the OLT reads is
+answered as it is.
 
 ``-x PROGRAM`` tells a program of each such change: the daemon runs it with
 the argument ``omcid`` after it replaces either file and after it makes or

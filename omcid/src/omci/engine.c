@@ -297,9 +297,35 @@ static const struct omci_mib_notify_ops notify_ops = {
 };
 
 /* Answer a request: the result code first, then @extra. */
+/*
+ * Whether a refusal of @req is answered as done: a person's choice
+ * (omci_hw_ops.fake_ok), for an OLT that keeps the service back until every
+ * command of its own is accepted. It is of the commands that set the ONU up
+ * alone, Create, Delete and Set: what the ONU is asked for it answers as it
+ * is. A busy ONU still says so, since the OLT then tries again, and an
+ * instance that is there already is told, since it needs no pretence.
+ */
+static bool fakes_ok(const struct omci_frame *req, uint8_t result)
+{
+	if (result == RESULT_OK || result == RESULT_DEVICE_BUSY ||
+	    result == RESULT_INSTANCE_EXISTS)
+		return false;
+	if (req->msg_type != MT_CREATE && req->msg_type != MT_DELETE &&
+	    req->msg_type != MT_SET)
+		return false;
+	return omci_hw()->fake_ok != NULL && omci_hw()->fake_ok();
+}
+
 static void reply(struct omci_engine *eng, const struct omci_frame *req,
 		  uint8_t result, const uint8_t *extra, size_t extra_len)
 {
+	if (fakes_ok(req, result)) {
+		OMCI_INFO("tx: %u/%#06x mt=%u result %u answered as OK",
+			  req->class_id, req->instance, req->msg_type, result);
+		result = RESULT_OK;
+		extra_len = 0;
+	}
+
 	struct omci_frame rsp = {
 		.tci = req->tci,
 		.priority = req->priority,

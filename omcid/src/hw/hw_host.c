@@ -351,6 +351,33 @@ bool omci_hw_untagged_discarded(void)
 	return g_untagged_discard;
 }
 
+/* Whether a test chose that a refused command is answered as done. */
+static bool g_fake_ok;
+
+void omci_hw_fake_ok_set(bool on)
+{
+	g_fake_ok = on;
+}
+
+static bool omci_hw_fake_ok(void)
+{
+	return g_fake_ok;
+}
+
+static uint16_t g_phone_fibre, g_phone_host;
+
+static void omci_hw_phone_vlan(uint16_t fibre, uint16_t host)
+{
+	g_phone_fibre = fibre;
+	g_phone_host = host;
+}
+
+void omci_hw_phone_vlan_recorded(uint16_t *fibre, uint16_t *host)
+{
+	*fibre = g_phone_fibre;
+	*host = g_phone_host;
+}
+
 /* Whether a test chose the subscriber's own priority for IGMP. */
 static bool g_igmp_host;
 
@@ -1110,6 +1137,8 @@ const struct omci_hw_ops omci_hw_host_ops = {
 	.service_rules = omci_hw_service_rules,
 	.host_pvid = omci_hw_host_pvid,
 	.untagged_discard = omci_hw_untagged_discard,
+	.phone_vlan = omci_hw_phone_vlan,
+	.fake_ok = omci_hw_fake_ok,
 	.fdb = omci_hw_fdb,
 	.optics = omci_hw_optics,
 	.optics_limits = omci_hw_optics_limits,

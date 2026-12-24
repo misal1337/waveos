@@ -255,6 +255,7 @@ static size_t gather(const struct omci_mib *mib,
 			out[n].bridge = bridge;
 			out[n].port_id = OMCI_HW_BRIDGE_UNI;
 			out[n].num_vlan = nvlan;
+			out[n].mcast = false;
 			memcpy(out[n].vlan, vlan, sizeof(vlan));
 			inst_out[n] = cur.instance;
 			n++;
@@ -286,6 +287,7 @@ static size_t gather(const struct omci_mib *mib,
 			out[n].bridge = bridge;
 			out[n].port_id = ids[i];
 			out[n].num_vlan = nvlan;
+			out[n].mcast = tp_type == OMCI_BRIDGE_TP_MCAST_GEM;
 			memcpy(out[n].vlan, vlan, sizeof(vlan));
 
 			inst_out[n] = cur.instance;

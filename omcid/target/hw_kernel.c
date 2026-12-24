@@ -2060,7 +2060,8 @@ static void run_publish(const char *path, const char *text, char *last,
 /*
  * The VLANs the OLT lets through each GEM port, published for onu-apply: a
  * "VID PORT-ID" line for each VID a GEM port's bridge port carries, held by
- * a session or not, in GEM_VLANS_PATH. onu-apply runs a session whose GEM
+ * a session or not, in GEM_VLANS_PATH, with "tv" after those of a multicast
+ * GEM port, and with a VID of 0 for a port that passes every VLAN. onu-apply runs a session whose GEM
  * port is "auto" on the GEM port that carries the session's VLAN on the
  * fibre, so that a session follows its service when the OLT moves it to
  * another port. The file is replaced whole, and only when it changes.
@@ -2068,7 +2069,7 @@ static void run_publish(const char *path, const char *text, char *last,
 #define GEM_VLANS_PATH OMCI_RUN_DIR "/gem-vlans"
 /* Room for the lines of every VID of every port, and the end. */
 #define GEM_VLANS_TEXT \
-	(OMCI_HW_BRIDGE_MAX_PORTS * OMCI_HW_BRIDGE_MAX_VLANS * 12 + 1)
+	(OMCI_HW_BRIDGE_MAX_PORTS * OMCI_HW_BRIDGE_MAX_VLANS * 15 + 1)
 
 /*
  * The stick's management VLAN, onu-mgmt's line VLAN= of MGMT_PATH, or 0.
@@ -2144,10 +2145,15 @@ static void gem_vlans_publish(const struct omci_hw_bridge_port *ports, size_t n)
 	for (size_t i = 0; i < n; i++) {
 		if (ports[i].port_id == OMCI_HW_BRIDGE_UNI)
 			continue;
+		if (ports[i].num_vlan == 0)
+			len += (size_t)snprintf(text + len, sizeof(text) - len,
+						"0 %u%s\n", ports[i].port_id,
+						ports[i].mcast ? " tv" : "");
 		for (uint8_t v = 0; v < ports[i].num_vlan; v++) {
 			len += (size_t)snprintf(text + len, sizeof(text) - len,
-						"%u %u\n", ports[i].vlan[v],
-						ports[i].port_id);
+						"%u %u%s\n", ports[i].vlan[v],
+						ports[i].port_id,
+						ports[i].mcast ? " tv" : "");
 			if (mgmt && ports[i].vlan[v] == mgmt)
 				clash = mgmt;
 		}
@@ -3916,6 +3922,44 @@ static bool kernel_igmp_host_priority(void)
 	       (text[4] == '\0' || text[4] == '\n');
 }
 
+/*
+ * Whether a refused command of the OLT is answered as done: OMCI_FAKE_OK=on
+ * of the stick's own settings, which onu-config writes; off without it.
+ */
+#define SYSTEM_PATH "/run/onu-system"
+
+static bool kernel_fake_ok(void)
+{
+	char line[160];
+	bool on = false;
+	FILE *f = fopen(SYSTEM_PATH, "re");
+
+	while (f != NULL && fgets(line, sizeof(line), f) != NULL)
+		if (!strncmp(line, "OMCI_FAKE_OK=", 13))
+			on = !strcmp(line + 13, "on\n");
+	if (f != NULL)
+		fclose(f);
+	return on;
+}
+
+/*
+ * The VLAN of the voice service, published for onu-pvid, which gives the
+ * router's untagged frames to no such VLAN: a "HOST FIBRE" line, or none.
+ */
+#define VOICE_VLANS_PATH OMCI_RUN_DIR "/voice-vlans"
+
+static void kernel_phone_vlan(uint16_t fibre, uint16_t host)
+{
+	static char last[16];
+	static bool published;
+	char text[sizeof(last)] = "";
+
+	if (fibre)
+		snprintf(text, sizeof(text), "%u %u\n", host, fibre);
+	run_publish(VOICE_VLANS_PATH, text, last, sizeof(last), &published,
+		    "vlan: the voice service");
+}
+
 /* The PVID as last read, so that a change of it programs the data path again. */
 static uint16_t g_pvid_seen;
 static bool g_pvid_stick_seen;
@@ -5306,6 +5350,8 @@ const struct omci_hw_ops omci_hw_kernel_ops = {
 	.service_rules = kernel_service_rules,
 	.host_pvid = kernel_host_pvid,
 	.untagged_discard = kernel_untagged_discard,
+	.phone_vlan = kernel_phone_vlan,
+	.fake_ok = kernel_fake_ok,
 	.fdb = kernel_fdb,
 	.mcast_port = kernel_mcast_port,
 	.mcast_groups = kernel_mcast_groups,

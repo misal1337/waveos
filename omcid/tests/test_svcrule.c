@@ -316,6 +316,9 @@ static void test_ip_host(void)
 	CHECK_EQ(host_of(600u), 600u);
 	CHECK(omci_vlan_phone(&fibre, &host));
 	CHECK(fibre == 600u && host == 600u);
+	/* The backend is told, for the search of the router's VLAN. */
+	omci_hw_phone_vlan_recorded(&fibre, &host);
+	CHECK(fibre == 600u && host == 600u);
 	(void)omci_vlan_services(&person, &made, &made_n);
 	CHECK(made_n == 1u && made[0].fibre == 600u && made[0].host == 600u &&
 	      made[0].made);
@@ -343,6 +346,8 @@ static void test_ip_host(void)
 	CHECK_EQ(omci_vlan_program(mib, 171u, 6u, NULL), OMCI_OK);
 	CHECK_EQ(host_of(600u), 0u);
 	CHECK(!omci_vlan_phone(&fibre, &host));
+	omci_hw_phone_vlan_recorded(&fibre, &host);
+	CHECK(fibre == 0u && host == 0u);
 
 	/* An IP host's bridge port (association 0, type 4) is the same. */
 	omci_hw_service_rules_set(rules, 0u);
