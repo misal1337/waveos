@@ -1028,15 +1028,15 @@ export const pl: Dictionary = {
     autoPaused: "Wstrzymane: zmiana jest na próbie albo wkładka pracuje jako router.",
     detect: "Wykryj VLAN",
     detecting: "Wykrywanie…",
-    detectHint: "Odczytuje VLAN, który operator ustawił na tej wkładce.",
+    detectHint: "Odczytuje VLAN, który operator ustawił na tej linii światłowodowej.",
     detectNone:
-      "Operator nie ustawił żadnego VLAN-u na tej wkładce. Sprawdź, czy światłowód jest podłączony, i spróbuj ponownie.",
+      "Operator nie ustawił żadnego VLAN-u na tej linii światłowodowej. Sprawdź, czy światłowód jest podłączony, i spróbuj ponownie.",
     detectFailed: "Nie udało się odczytać listy usług wkładki. Spróbuj ponownie.",
     foundInternet: "VLAN {vlan} (internet)",
     foundVoice: "VLAN {vlan} (telefon, ustaw go na routerze)",
     foundTv: "VLAN {vlan} (TV)",
     foundInUse: "VLAN {vlan} (w użyciu)",
-    detectFound: "Wszystkie VLAN-y, które operator ustawił na tej wkładce.",
+    detectFound: "Wszystkie VLAN-y, które operator ustawił na tej linii światłowodowej.",
   },
   sfp: {
     modeNow: "Tryb linii teraz",

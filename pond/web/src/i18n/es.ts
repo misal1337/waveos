@@ -1038,15 +1038,15 @@ export const es: Dictionary = {
     autoPaused: "En pausa: hay un cambio a prueba o la ONU trabaja como router.",
     detect: "Detectar VLAN",
     detecting: "Detectando…",
-    detectHint: "Lee la VLAN que su operador configuró en esta ONU.",
+    detectHint: "Lee la VLAN que su operador configuró en esta línea de fibra.",
     detectNone:
-      "Su operador no ha configurado ninguna VLAN en esta ONU. Compruebe que la fibra está conectada e inténtelo de nuevo.",
+      "Su operador no ha configurado ninguna VLAN en esta línea de fibra. Compruebe que la fibra está conectada e inténtelo de nuevo.",
     detectFailed: "No se pudo leer la lista de servicios de la ONU. Inténtelo de nuevo.",
     foundInternet: "VLAN {vlan} (internet)",
     foundVoice: "VLAN {vlan} (voz, configúrela en su router)",
     foundTv: "VLAN {vlan} (TV)",
     foundInUse: "VLAN {vlan} (en uso)",
-    detectFound: "Todas las VLAN que su operador configuró en esta ONU.",
+    detectFound: "Todas las VLAN que su operador configuró en esta línea de fibra.",
   },
   sfp: {
     modeNow: "Modo actual del enlace LAN",

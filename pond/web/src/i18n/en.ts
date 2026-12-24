@@ -1034,15 +1034,15 @@ export const en = {
     autoPaused: "Paused: a change is on trial, or the ONU works as the router.",
     detect: "Detect VLAN",
     detecting: "Detecting…",
-    detectHint: "Reads the VLAN your operator has set up on this ONU.",
+    detectHint: "Reads the VLAN your operator has set up on this Fiber Line.",
     detectNone:
-      "Your operator has not set up a VLAN on this ONU. Check that the fiber is connected, then try again.",
+      "Your operator has not set up a VLAN on this Fiber Line. Check that the fiber is connected, then try again.",
     detectFailed: "The ONU's service list could not be read. Try again.",
     foundInternet: "VLAN {vlan} (internet)",
     foundVoice: "VLAN {vlan} (voice, set it on your router)",
     foundTv: "VLAN {vlan} (TV)",
     foundInUse: "VLAN {vlan} (in use)",
-    detectFound: "Every VLAN your operator has set up on this ONU.",
+    detectFound: "Every VLAN your operator has set up on this Fiber Line.",
   },
   sfp: {
     modeNow: "LAN link mode now",
