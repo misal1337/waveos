@@ -133,6 +133,11 @@ Shared by two components
      - the boot script, ``omcid``
      - The SFP port's PVID in force, ``PVID`` (ADR 0023): the VLAN the
        host's untagged frames get, 1 while they go to the OLT as they are.
+   * - ``/run/onu-pvid-next``
+     - ``onu-pvid apply``
+     - ``onu-pvid``
+     - The stored PVID, ``PVID``, from the start until ``onu-pvid follow``
+       brings it in force.
    * - ``/run/onu-pvid-auto``
      - ``onu-pvid follow``
      - ``onu-pvid``

@@ -136,9 +136,19 @@ Decision
   management VLAN's tag, which its frames lose on ``sfp``'s egress. Measured on
   an operator's line whose OLT provisions a VLAN filter, 2026-12-24 (M): with
   the service's PVID the router got its lease untagged and the panel answered at its
-  address, untagged, at the same time. With the PVID 1 the panel answers in the
-  management VLAN alone. Behind a PVID that leads nowhere the untagged ARP is
+  address, untagged, at the same time. With the PVID 1 it is the same. Behind a PVID that leads nowhere the untagged ARP is
   trapped rather than dropped, so that the panel answers there as well.
+* **No PVID takes the management address away.** A start with a service's VLAN
+  in the store brought the service up while the panel did not answer (an
+  operator's line, 2026-12-24, M), though it did after the same change on a
+  running stick (M). So every start is with the management VLAN's PVID, and
+  ``onu-pvid follow`` brings the stored one in force once the OLT set up its
+  VLAN, or others without it, or after two minutes. And the switch copies every
+  ARP message of the host's to the CPU by an ACL rule of the driver's own,
+  as it does IGMP, so that the management address no longer depends on the CPU
+  being a member of the PVID's VLAN; what kept it from hearing them at such a
+  start is not known. The panel no longer offers the management VLAN, which is
+  the stick's own mark on its frames.
 * **An untagged network of the stick's own has the untagged frames.** While the
   stick routes to one, the PVID in force is 1 and the switch traps them to the
   CPU, whatever PVID the store holds, a service's too. A PVID chosen meanwhile
