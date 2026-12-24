@@ -11,7 +11,6 @@ import { ArrowDown, ArrowUp, Globe } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useMgmt } from "../api/config";
 import { useLive, useTraffic } from "../api/live";
-import picture from "../assets/wave-fiber.webp";
 import { useI18n } from "../i18n";
 import { deviceName } from "../lib/deviceName";
 import { bitrate, bytes, dbmText, decimal, duration, percent } from "../lib/format";
@@ -19,6 +18,7 @@ import { type Isp, logoOf, useIsp } from "../lib/isp";
 import { madeOf } from "../lib/kernel";
 import { fibre, hostLink, LIGHT_TONE, linkSpeed, memory, session, thermal } from "../lib/state";
 import { conns } from "../pages/internet/conns";
+import { DeviceLights } from "./DeviceLights";
 import { Dot } from "./ui";
 
 function Line({ name, children }: { name: ReactNode; children: ReactNode }) {
@@ -86,11 +86,7 @@ export function StatusPanel() {
   return (
     <aside className="grid grid-cols-[minmax(0,1fr)] content-start gap-4 p-5 text-xs">
       <Link to="/switch/fibre" className="group mx-auto block">
-        <img
-          src={picture}
-          alt="Wave Fiber"
-          className="size-36 transition-transform duration-300 group-hover:scale-105"
-        />
+        <DeviceLights className="size-36 transition-transform duration-300 group-hover:scale-105" />
       </Link>
       <div className="-mt-2 grid gap-0.5 text-center">
         <p className="truncate text-sm font-semibold">
