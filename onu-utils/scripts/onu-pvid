@@ -19,8 +19,9 @@
 #   onu-pvid auto on|off  the PVID found by the stick itself, or by a person
 #   onu-pvid follow       the stick's own search, a service of procd's: it
 #                         does not end
-#   onu-pvid apply        at boot, after onu-mgmt start: the store's PVID
-#                         (SFP_PVID of /run/onu-system), 1 without one
+#   onu-pvid apply        at boot, after onu-mgmt start: the management
+#                         VLAN's PVID, and the store's (SFP_PVID of
+#                         /run/onu-system) for "follow" to bring in force
 #
 # The PVID is in /run/onu-pvid, which omcid reads at each programming of the
 # VLAN rules, and which this script alone writes. When the PVID is a VLAN of
@@ -34,8 +35,11 @@
 # untagged all the same: the switch traps the IPv4 packets for it to the CPU,
 # and in software they and the ARP messages that ask for it get the management
 # VLAN's tag on sfp's ingress, which that VLAN's frames lose on its egress;
-# every other untagged frame is the service's. The management of the stick may come untagged, so
-# a PVID that cuts it off goes back by itself unless kept. TRIAL_UNTIL is in
+# every other untagged frame is the service's. With the PVID 1 it is the same:
+# no PVID takes the management address away from the untagged frames. The
+# switch copies the host's ARP messages to the CPU by a rule of the driver's
+# own, whatever VLAN they are in. A PVID on trial goes back by itself unless
+# kept. TRIAL_UNTIL is in
 # seconds of /proc/uptime.
 #
 # The PVID is automatic (SFP_PVID_AUTO=on, or no such key while the PVID is
@@ -53,6 +57,12 @@
 # which the switch's address table shows. What it does is in
 # /run/onu-pvid-auto.
 #
+# Every start is with the management VLAN's PVID, whatever the store holds, so
+# that the management address answers before anything of the operator's is
+# there. The store's PVID waits in /run/onu-pvid-next until the OLT has set up
+# its VLAN, or has set up others, or START looks went by, and "follow" then
+# brings it in force as a change on a running stick.
+#
 # ONU_ROOT, when set, is put in front of /run and
 # /proc, for the tests, and TRIAL_LIMIT names another length of the trial.
 
@@ -65,11 +75,14 @@ SYSTEM=$RUN/onu-system
 MGMT=$RUN/onu-mgmt
 LIMIT=${TRIAL_LIMIT:-600}
 AUTO=$RUN/onu-pvid-auto
+NEXT=$RUN/onu-pvid-next
 # The search: seconds between two looks, looks in a row that must agree on the
 # VLANs, and looks after which a VLAN found has proved itself and is stored.
 TICK=5
 STEADY=3
 PROVED=120
+# Looks after which the store's PVID is in force without a VLAN of the OLT's.
+START=24
 # The priorities of its rules on sfp: the switch's trap (TC_PRIO_PVID of
 # omcid/target/tcprio.h), and in software the tag given to untagged frames
 # and the VID given to a priority tag; on sfp's egress, the tag taken away.
@@ -79,8 +92,6 @@ PVID_TRAP=3
 PVID_PUSH=4
 PVID_PRIO=5
 PVID_POP=3
-# Set in the process that searches.
-FOLLOW=
 
 log() {
 	echo "onu-pvid: $*" >&2
@@ -108,11 +119,14 @@ default_pvid() {
 	valid "$m" && echo "$m" || echo 4094
 }
 
-# The PVID in force, or while the stick routes to an untagged network of its
-# own, which has the untagged frames, the store's, in force again after it.
+# The PVID in force, or the store's that waits for the OLT, or while the stick
+# routes to an untagged network of its own, which has the untagged frames, the
+# store's, in force again after it.
 current() {
 	if [ -e "$RUN/onu-pvid-hgu" ]; then
 		p=$(field SFP_PVID "$SYSTEM")
+	elif [ -e "$NEXT" ]; then
+		p=$(field PVID "$NEXT")
 	else
 		p=$(field PVID "$STATE")
 	fi
@@ -171,6 +185,7 @@ rules_page() {
 # frames are trapped directly to the CPU without pushing a VLAN tag so
 # omcid/switch never drops them when O5 comes up.
 use() {
+	rm -f "$NEXT"
 	[ ! -e "$RUN/onu-pvid-hgu" ] || set -- 1
 	printf 'PVID=%s\n' "$1" >"$STATE.new" && mv "$STATE.new" "$STATE" || return 1
 	rules_off
@@ -185,8 +200,7 @@ use() {
 			log "the untagged frames do not reach VLAN $1 of the stick's"
 			return 1
 		}
-	elif [ -e "$MGMT" ] && { [ "$1" != 1 ] || [ -n "$FOLLOW" ] ||
-		[ "$(field SFP_PVID_AUTO "$SYSTEM")" = on ]; }; then
+	elif [ -e "$MGMT" ]; then
 		rules_page || {
 			rules_off
 			log "the management address does not answer untagged with the PVID $1"
@@ -318,7 +332,9 @@ apply() {
 		log "the store's PVID is not one: $pvid; $def instead"
 		pvid=$def
 	}
-	use "$pvid"
+	use "$def" || return 1
+	[ "$pvid" = "$def" ] || [ -e "$RUN/onu-pvid-hgu" ] ||
+		{ printf 'PVID=%s\n' "$pvid" >"$NEXT.new" && mv "$NEXT.new" "$NEXT"; }
 }
 
 auto() {
@@ -461,8 +477,32 @@ several() {
 	say several
 }
 
+# The store's PVID that waits: in force once the OLT set up its VLAN, or
+# others without it for enough looks in a row, or START looks went by.
+# Whether it waits still.
+waits() {
+	[ -e "$NEXT" ] || {
+		WAITED=0
+		return 1
+	}
+	next=$(field PVID "$NEXT")
+	WAITED=$((WAITED + 1))
+	all=" $(services full | tr '\n' ' ') $(services) "
+	case $all in
+	*" $next "* | *" $next:"*) ;;
+	*)
+		[ -n "$(echo $all)" ] && SEEN=$((SEEN + 1)) || SEEN=0
+		[ "$SEEN" -ge "$STEADY" ] || [ "$WAITED" -ge "$START" ] || return 0
+		;;
+	esac
+	SEEN=0
+	use "$next" && log "the stored PVID $next is in force"
+	return 1
+}
+
 # One look: the VLANs of the OLT, once enough looks in a row agree on them.
 look() {
+	waits && return 0
 	list=$(services)
 	if ! may; then
 		LAST=
@@ -484,12 +524,13 @@ look() {
 }
 
 follow() {
-	FOLLOW=1
+	WAITED=0
 	USED=
 	SAID=
 	LAST=
 	SAME=0
 	HELD=0
+	SEEN=0
 	used "$(current)"
 	# What an earlier start stored has proved itself.
 	[ "$(field SFP_PVID_AUTO "$SYSTEM")" = on ] &&

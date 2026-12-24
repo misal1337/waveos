@@ -659,7 +659,10 @@ by its whole path where procd starts it.
    ingress and takes it away on its egress (filters 3 to 5 of
    ``omcid/target/tcprio.h``); a service's VLAN, or one that leads nowhere,
    omcid takes care of, which reads ``/run/onu-pvid``. A change runs on trial
-   and goes back after ten minutes unless kept, as the lane's does::
+   and goes back after ten minutes unless kept, as the lane's does. With any
+   PVID the management address answers untagged, and every start is with the
+   management VLAN's: the store's waits in ``/run/onu-pvid-next`` until
+   ``onu-pvid follow`` finds the OLT's VLANs set up, or two minutes went by::
 
       onu-pvid apply          # at boot, after onu-mgmt start
       onu-pvid status

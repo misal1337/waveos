@@ -54,19 +54,22 @@ state() {
 	sed -n 's/^PVID=//p' "$ONU_ROOT/run/onu-pvid"
 }
 
-echo "at boot: the store's PVID, the management VLAN's without one"
+echo "at boot: the management VLAN's PVID, and the store's waits"
 setup
 run apply
 check '[ $rc -eq 0 ] && [ "$(state)" = 4094 ] && logged "onu-nl filter add eth0 pref 3 untagged hw trap"'
 : >"$LOG"
 echo SFP_PVID=1 >"$ONU_ROOT/run/onu-system"
 run apply
-check '[ $rc -eq 0 ] && [ "$(state)" = 1 ] && ! grep -q "filter add" "$LOG"'
+check '[ $rc -eq 0 ] && [ "$(state)" = 4094 ] && logged "onu-nl filter add eth0 pref 3 untagged hw trap"'
 check 'logged "onu-nl filter del eth0 pref 3" && logged "onu-nl filter del eth0 egress pref 3"'
+check 'grep -qx PVID=1 "$ONU_ROOT/run/onu-pvid-next"'
+run status
+check 'echo "$out" | grep -qx PVID=1'
 : >"$LOG"
 echo SFP_PVID=4094 >"$ONU_ROOT/run/onu-system"
 run apply
-check '[ $rc -eq 0 ] && [ "$(state)" = 4094 ]'
+check '[ $rc -eq 0 ] && [ "$(state)" = 4094 ] && [ ! -e "$ONU_ROOT/run/onu-pvid-next" ]'
 check 'logged "onu-nl filter add eth0 pref 4 untagged sw push 4094"'
 check 'logged "onu-nl filter add eth0 pref 5 vlan 0 sw modify 4094"'
 check 'logged "onu-nl filter add eth0 egress pref 3 vlan 4094 sw pop"'
@@ -98,7 +101,8 @@ check '[ "$(grep -c "filter add" "$LOG")" -eq 4 ]'
 check '[ "$(grep -n "sw push" "$LOG" | tail -n 1 | cut -d: -f1)" -lt "$(grep -n "hw trap" "$LOG" | cut -d: -f1)" ]'
 : >"$LOG"
 run set 1
-check '[ $rc -eq 0 ] && ! grep -q "filter add" "$LOG"'
+check '[ $rc -eq 0 ] && logged "onu-nl filter add eth0 pref 3 dst 198.51.100.2 hw trap"'
+check 'logged "onu-nl filter add eth0 pref 5 arp 198.51.100.2 sw push 4094"'
 run set 35
 run set 0
 check '[ $rc -eq 2 ] && [ "$(state)" = 35 ]'
@@ -108,8 +112,8 @@ teardown
 
 echo "a PVID on trial, kept or gone back"
 setup
-echo SFP_PVID=1 >"$ONU_ROOT/run/onu-system"
-run apply
+run set 1
+rm "$T/stored"
 run try 4094
 check '[ $rc -eq 0 ] && [ "$(state)" = 4094 ] && [ -e "$ONU_ROOT/run/onu-trial.d/pvid" ]'
 check 'grep -qx UNTIL=1060 "$ONU_ROOT/run/onu-trial.d/pvid" && grep -qx PREVIOUS=1 "$ONU_ROOT/run/onu-trial.d/pvid"'
@@ -136,11 +140,10 @@ teardown
 
 echo "a trial whose rules the switch refuses goes back at once"
 setup
-echo SFP_PVID=1 >"$ONU_ROOT/run/onu-system"
-run apply
+run set 35
 touch "$T/nl.fail"
 run try 4094
-check '[ $rc -ne 0 ] && [ "$(state)" = 1 ] && [ ! -e "$ONU_ROOT/run/onu-trial.d/pvid" ]'
+check '[ $rc -ne 0 ] && [ "$(state)" = 35 ] && [ ! -e "$ONU_ROOT/run/onu-trial.d/pvid" ]'
 teardown
 
 # The search, at a clock of the test's: each sleep is a step, after which
@@ -299,7 +302,8 @@ printf 'SFP_PVID=100\nSFP_PVID_AUTO=on\n' >"$ONU_ROOT/run/onu-system"
 run apply
 printf '100 1\n300 2\n' >"$ONU_ROOT/run/omcid/gem-vlans"
 follow 6
-check '[ "$(history)" = "100 " ] && says AUTO_STATE=set'
+check '[ "$(history)" = "4094 100 " ] || [ "$(history)" = "100 " ]'
+check '[ "$(state)" = 100 ] && says AUTO_STATE=set'
 # It goes, and two others are left.
 printf '300 1\n400 2\n' >"$ONU_ROOT/run/omcid/gem-vlans"
 follow_from 0 6
@@ -377,7 +381,44 @@ run auto off
 check 'grep -qx SFP_PVID=35 "$ONU_ROOT/run/onu-system"'
 rm "$ONU_ROOT/run/onu-pvid-hgu"
 run apply
+check '[ "$(state)" = 4094 ] && says PVID=35'
+teardown
+
+echo "a start: the management address first, then the stored PVID as a change"
+for stored in "744 on" "744 off" "1 off"; do
+	follow_setup
+	want=${stored% *}
+	printf 'SFP_PVID=%s\nSFP_PVID_AUTO=%s\n' "$want" "${stored#* }" >"$ONU_ROOT/run/onu-system"
+	run apply
+	check ': "$stored"; [ "$(state)" = 4094 ] && says "PVID=$want"'
+	# Nothing of the operator's yet: it waits, however the store has it.
+	follow 8
+	check ': "$stored"; [ "$(history)" = "4094 " ]'
+	case $want in 1) echo "0 1000" ;; *) echo "$want 1022" ;; esac >"$ONU_ROOT/run/omcid/gem-vlans"
+	: >"$T/nl"
+	follow_from 0 6
+	check ': "$stored"; [ "$(state)" = "$want" ] && [ ! -e "$ONU_ROOT/run/onu-pvid-next" ]'
+	check ': "$stored"; grep -qx "filter add eth0 pref 3 dst 198.51.100.2 hw trap" "$T/nl"'
+	teardown
+done
+# A person's PVID that the OLT did not set up: in force once it set up others,
+# and on a line where it says nothing, after a while.
+follow_setup
+printf 'SFP_PVID=35\nSFP_PVID_AUTO=off\n' >"$ONU_ROOT/run/onu-system"
+run apply
+echo "500 1022" >"$ONU_ROOT/run/omcid/gem-vlans"
+follow 5
 check '[ "$(state)" = 35 ]'
+rm "$ONU_ROOT/run/omcid/gem-vlans"
+run apply
+follow_from 0 20
+check '[ "$(state)" = 4094 ]'
+follow_from 0 26
+check '[ "$(state)" = 35 ]'
+# What a person chooses meanwhile is in force at once, and nothing waits.
+run apply
+run choose 600
+check '[ "$(state)" = 600 ] && [ ! -e "$ONU_ROOT/run/onu-pvid-next" ]'
 teardown
 
 # A PVID of 1 that an earlier build kept is a person's.
