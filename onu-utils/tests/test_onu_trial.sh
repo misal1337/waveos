@@ -47,13 +47,13 @@ setup() {
 	pon "pon  GPON  O5 operation  ONU-ID 1" "     alarms none  GEM ports up to 128"
 	: >"$T/omcid.up"
 	: >"$T/pond.up"
-	# A person signed in to the panel from the host's side, unless a test says not.
+	# Somebody reached the panel from the host's side, unless a test says not.
 	mkdir -p "$ONU_ROOT/run/pond"
-	printf 'FROM=192.0.2.2\n' >"$ONU_ROOT/run/pond/signed-in"
+	printf 'FROM=192.0.2.2\n' >"$ONU_ROOT/run/pond/reached"
 }
 
 nobody() {
-	rm -f "$ONU_ROOT/run/pond/signed-in"
+	rm -f "$ONU_ROOT/run/pond/reached"
 }
 
 teardown() {
@@ -173,7 +173,7 @@ printf '#!/bin/sh\necho "nc $*" >>"$LOG"\ncat >/dev/null\nprintf "HTTP/1.1 200 O
 check '[ "$(cat "$ONU_ROOT/run/onu-trial")" = committed ] && logged "^nc 192.0.2.2 80$"'
 teardown
 
-echo "a sound system that nobody signs in to goes back to the committed bank"
+echo "a sound system that nobody reaches goes back to the committed bank"
 setup
 nobody
 trial
@@ -184,6 +184,14 @@ status RUNNING=0 COMMITTED=1 BANK0_STATE=valid BANK1_STATE=shipped
 nobody
 trial
 check '[ "$result" = failed ] && logged reboot'
+teardown
+
+echo "who came before the stored PVID was in force does not count"
+setup
+echo PVID=100 >"$ONU_ROOT/run/onu-pvid-next"
+trial
+check '[ "$result" = failed ] && logged reboot && ! logged "^onu-update commit"'
+check '[ ! -e "$ONU_ROOT/run/pond/reached" ]'
 teardown
 
 echo "an ssh login from another address lets it be committed, from the stick's own not"

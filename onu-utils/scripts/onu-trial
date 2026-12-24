@@ -22,15 +22,17 @@
 # without a fiber the PON says nothing about the new system. Nor does it in
 # O7, where the OLT disabled the ONU, which stays so across a restart until
 # the OLT enables it (pon keep): that counts as up. All three hold
-# for a person to manage the stick and for the operator to see it. And a
-# person must have reached it: a sign-in to the panel, or an ssh login, from
-# an address other than the stick's own. The status daemon marks the first
-# such sign-in in /run/pond/signed-in; dropbear says a login in the system
-# log. The status daemon's answer on ADDRESS, which onu-trial asks for from
-# the stick itself, says nothing of whether anybody can reach the stick from
-# the host's side; a system that nobody reaches within the trial goes back
-# to the committed bank, the shipped firmware after an install from its
-# page.
+# for a person to manage the stick and for the operator to see it. And
+# somebody must have reached the stick: a request to the status daemon, or an
+# ssh login, from an address other than the stick's own, after the SFP port's
+# stored PVID is in force (onu-pvid), as it is that system that stays. No
+# sign-in is asked for: the program that installed the system, or an open page
+# of the panel, is enough. The status daemon marks the first such request in
+# /run/pond/reached; dropbear says a login in the system log. The status
+# daemon's answer on ADDRESS, which onu-trial asks for from the stick itself,
+# says nothing of whether anybody can reach the stick from the host's side; a
+# system that nobody reaches within the trial goes back to the committed bank,
+# the shipped firmware after an install from its page.
 #
 # Then "onu-update commit" makes the running bank the one the boot loader
 # starts.
@@ -131,11 +133,26 @@ own_addresses() {
 	echo 127.0.0.1
 }
 
-# Whether a person signed in since the start, from an address other than the
-# stick's own: to the panel, which the status daemon marks, or over ssh,
-# which dropbear says in the system log, the files syslogd keeps in /run.
-person_came() {
-	[ -s "$RUN/pond/signed-in" ] && return 0
+# Whether the SFP port has the PVID it keeps. Until it has, whoever reached the
+# stick did so in another VLAN, so the mark is taken away; once more when the
+# PVID just came in force, for a request that came in between.
+pvid_there() {
+	if [ -e "$RUN/onu-pvid-next" ]; then
+		pvid_waited=1
+		rm -f "$RUN/pond/reached"
+		return 1
+	fi
+	[ -n "$pvid_waited" ] || return 0
+	pvid_waited=
+	rm -f "$RUN/pond/reached"
+	return 1
+}
+
+# Whether somebody reached the stick since the start, from an address other
+# than its own: the panel, which the status daemon marks, or over ssh, which
+# dropbear says in the system log, the files syslogd keeps in /run.
+somebody_came() {
+	[ -s "$RUN/pond/reached" ] && return 0
 	cat "$RUN/messages.0" "$RUN/messages" 2>/dev/null |
 		sed -n "s/.*auth succeeded for '[^']*'.* from \([0-9.]*\):[0-9]*.*/\1/p" |
 		grep -v -x -F "$(own_addresses)" | grep -q .
@@ -146,7 +163,8 @@ missing() {
 	omcid_steady || { echo "omcid does not run steadily"; return; }
 	pond_answers || { echo "the status daemon does not answer"; return; }
 	pon_ready || { echo "the PON is not in O5"; return; }
-	person_came || { echo "nobody signed in to the panel or over ssh from the host's side"; return; }
+	[ -z "$pvid_waits" ] || { echo "the stored PVID is not in force yet"; return; }
+	somebody_came || { echo "nobody reached the panel or ssh from the host's side"; return; }
 }
 
 status=$(onu-update status 2>/dev/null) || exit 0
@@ -159,8 +177,9 @@ esac
 [ "$running" != "$committed" ] || exit 0
 
 state trial
-log "bank $running runs on trial, bank $committed is committed; waiting for a sign-in from the host's side"
+log "bank $running runs on trial, bank $committed is committed; waiting to be reached from the host's side"
 waited=0
+pvid_waited=
 while :; do
 	cur=$(onu-update status 2>/dev/null)
 	if [ -n "$cur" ] && [ "$(echo "$cur" | sed -n 's/^COMMITTED=//p')" = "$running" ]; then
@@ -168,6 +187,9 @@ while :; do
 		log "bank $running was already committed after $waited s"
 		exit 0
 	fi
+	# Here, as missing runs in a shell of its own.
+	pvid_waits=
+	pvid_there || pvid_waits=1
 	why=$(missing)
 	if [ -z "$why" ]; then
 		if onu-update commit >/dev/null; then
