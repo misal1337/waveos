@@ -50,8 +50,8 @@ async function opened(path: string, session: Session | null, tab?: string): Prom
 const root: Session = { user: "root", must_change: false, idle_timeout_s: 900 };
 
 describe("the pages of System", () => {
-  it("are four, each at an address of its own", async () => {
-    expect(SYSTEM_PAGES).toEqual(["resources", "software", "device", "panel", "ssh", "https"]);
+  it("are seven, each at an address of its own", async () => {
+    expect(SYSTEM_PAGES).toEqual(["resources", "software", "device", "panel", "ssh", "https", "about"]);
     for (const p of SYSTEM_PAGES) expect(await opened(`/system/${p}`, root)).toBe(`/system/${p}`);
   });
 
