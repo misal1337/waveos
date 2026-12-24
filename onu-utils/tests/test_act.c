@@ -158,7 +158,10 @@ static void test_values_in_their_places(void)
 						  !strcmp(n, "update_try") ||
 						  !strcmp(n, "update_return") ||
 						  !strcmp(n, "update_commit") ||
+						  !strcmp(n, "update_copy") ||
 						  !strcmp(n, "update_backup") ||
+						  !strcmp(n, "config_backup") ||
+						  !strcmp(n, "config_restore") ||
 						  !strcmp(n, "ssh_host_key_new") ||
 						  !strcmp(n, "ssh_key_add") ||
 						  !strcmp(n, "ssh_key_remove") ||
