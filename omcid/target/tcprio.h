@@ -18,9 +18,15 @@
  *                                 trap of untagged frames (3), and in
  *                                 software their tag (4) and the VID of a
  *                                 priority tag (5); on sfp's egress, 3 takes
- *                                 the tag of the PVID's frames away
- *   6          omcid  sfp         the drop of untagged frames while the
- *                                 PVID leads nowhere
+ *                                 the tag of the PVID's frames away. For
+ *                                 another PVID but 1 the same of the frames
+ *                                 for the management address alone: the
+ *                                 switch's trap of its IPv4 (3), and in
+ *                                 software the management VLAN's tag for that
+ *                                 (4) and for ARP that asks for it (5)
+ *   6-7        omcid  sfp         while the PVID leads nowhere, the trap of
+ *                                 the untagged ARP (6) and the drop of the
+ *                                 other untagged frames (7)
  *   20-35      omcid  sfp         discards of VLAN rules, a priority each
  *   50-65      omcid  sfp         drops of the VLANs no rule takes
  *   100-107    omcid  sfp         traps of IGMP and MLD
@@ -53,7 +59,7 @@
 #define TC_PRIO_PVID 3u
 #define TC_PRIO_PVID_N 3u
 #define TC_PRIO_UNTAGGED 6u
-#define TC_PRIO_UNTAGGED_N 1u
+#define TC_PRIO_UNTAGGED_N 2u
 #define TC_PRIO_VLAN_DISCARD 20u
 #define TC_PRIO_VLAN_DISCARD_N 16u
 #define TC_PRIO_DISCARD 50u

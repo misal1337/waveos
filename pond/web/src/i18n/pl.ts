@@ -1037,6 +1037,15 @@ export const pl: Dictionary = {
     pvidOtherLabel: "VLAN",
     pvidOtherHint: "Od 1 do 4094. Ramki bez tagu trafią tylko do tego, co jest w tym VLAN-ie.",
     pvidHguManaged: "Zarządzane automatycznie przez tryb Router — panel odpowiada też bez tagu pod adresem {ip} (tagowany VLAN {vlan} pozostaje dostępny).",
+    detect: "Wykryj VLAN",
+    detecting: "Wykrywanie…",
+    detectUse: "Użyj VLAN-u {vlan}",
+    detectInUse: "VLAN {vlan} jest w użyciu",
+    detectHint: "Odczytuje VLAN, który operator ustawił na tej wkładce.",
+    detectFound: "To ustawił Twój operator. Wybierz go i naciśnij „{try}”.",
+    detectNone: "Operator nie ustawił żadnego VLAN-u na tej wkładce. Sprawdź, czy światłowód jest podłączony, i spróbuj ponownie.",
+    detectFailed: "Nie udało się odczytać listy usług wkładki. Spróbuj ponownie.",
+    pvidKeepsPanel: "Wkładka sama dodaje wtedy VLAN {vlan}: wyłącz VLAN na routerze. Panel pozostaje pod {ip}, bez tagu.",
     pvidTaggedOnly:
       "Panel i ssh odpowiadają wtedy tylko w VLAN-ie {vlan}, z tagiem: najpierw ustaw go na routerze.",
     pvidTry: "Ustaw na próbę",
@@ -1049,7 +1058,7 @@ export const pl: Dictionary = {
     pvidSafety:
       "Zmiana działa od razu, na próbę: zostaje tylko wtedy, gdy zatwierdzisz ją z panelu w ciągu 10\u00a0min. Nie da się odciąć od wkładki.",
     pvidOltService:
-      "Operator ustawił usługę bez tagu; w stronę routera to VLAN {vlan}. Router może wysyłać ją z tagiem {vlan}, albo ustaw PVID SFP = {vlan}: panel będzie wtedy działał tylko w VLAN-ie {mgmt}, z tagiem.",
+      "Operator ustawił usługę bez tagu; w stronę routera to VLAN {vlan}. Router może wysyłać ją z tagiem {vlan}, albo ustaw PVID SFP = {vlan}: wkładka doda wtedy tag, a panel nadal odpowiada bez tagu.",
     pvidOltBridged:
       "Sieć operatora przyjmuje ruch bez tagu (VLAN 1 na PON). Jeśli Twój router wysyła coś do operatora bez tagu, ustaw PVID SFP = 1: panel będzie wtedy działał tylko w VLAN-ie {mgmt}, z tagiem.",
     mgmtTitle: "Zarządzanie wkładką",

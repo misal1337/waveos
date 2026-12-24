@@ -1046,6 +1046,15 @@ export const es: Dictionary = {
     pvidOtherLabel: "VLAN",
     pvidOtherHint: "De 1 a 4094. Las tramas sin etiqueta solo llegan a lo que está en esta VLAN.",
     pvidHguManaged: "Gestionado automáticamente por el modo Router — el panel también responde sin etiqueta en {ip} (la VLAN etiquetada {vlan} sigue disponible).",
+    detect: "Detectar VLAN",
+    detecting: "Detectando…",
+    detectUse: "Usar la VLAN {vlan}",
+    detectInUse: "La VLAN {vlan} está en uso",
+    detectHint: "Lee la VLAN que su operador configuró en esta ONU.",
+    detectFound: "Esto es lo que configuró su operador. Elíjala y pulse «{try}».",
+    detectNone: "Su operador no ha configurado ninguna VLAN en esta ONU. Compruebe que la fibra está conectada e inténtelo de nuevo.",
+    detectFailed: "No se pudo leer la lista de servicios de la ONU. Inténtelo de nuevo.",
+    pvidKeepsPanel: "La ONU añade entonces la VLAN {vlan}: desactive la VLAN en su router. El panel sigue en {ip}, sin etiqueta.",
     pvidTaggedOnly:
       "Entonces el panel y ssh responderán solo en la VLAN {vlan}, etiquetada: configúrela primero en el router.",
     pvidTry: "Aplicar a prueba",
@@ -1058,7 +1067,7 @@ export const es: Dictionary = {
     pvidSafety:
       "El cambio se aplica de inmediato, a prueba: solo permanece si lo conserva desde el panel dentro de 10\u00a0min. No puede quedarse sin acceso.",
     pvidOltService:
-      "El operador configuró un servicio sin etiqueta; hacia el router es la VLAN {vlan}. Su router puede enviarlo etiquetado con la VLAN {vlan}, o fijar el PVID LAN en {vlan}: entonces el panel responderá solo en la VLAN {mgmt}, etiquetada.",
+      "El operador configuró un servicio sin etiqueta; hacia el router es la VLAN {vlan}. Su router puede enviarlo etiquetado con la VLAN {vlan}, o fijar el PVID LAN en {vlan}: entonces la ONU añade la etiqueta y el panel sigue respondiendo sin etiqueta.",
     pvidOltBridged:
       "La red del operador acepta tráfico sin etiqueta (VLAN 1 en la PON). Si su router envía tráfico sin etiqueta al operador, fije el PVID LAN en 1: entonces el panel responderá solo en la VLAN {mgmt}, etiquetada.",
     mgmtTitle: "Gestión de la ONU",

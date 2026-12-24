@@ -224,6 +224,33 @@ static void test_ipv4_destination_dropped(void)
 	CHECK(mnl_attr_get_u32(in(opts, TCA_FLOWER_KEY_IPV4_DST_MASK)) == 0);
 }
 
+/* tc filter add dev 6 ingress pref 5 protocol arp flower skip_hw arp_tip
+ * 192.0.2.10 action vlan push id 4094: who asks for the stick's address.
+ */
+static void test_arp_target_pushed(void)
+{
+	const struct tc_rule r = {
+		.ifindex = 6, .pref = 5, .has_arp = true, .sw = true,
+		.dst = htonl(0xc000020a), .action = TC_RULE_PUSH,
+		.act_vlan = 4094,
+	};
+	struct nlmsghdr *nlh = tc_rule_msg(buf, &r, 28);
+	const struct nlattr *opts = top(nlh, TCA_OPTIONS), *a;
+
+	CHECK(tcm_of(nlh)->tcm_info == ((5u << 16) | htons(ETH_P_ARP)));
+	CHECK(is_str(top(nlh, TCA_KIND), "flower"));
+	CHECK(opts && count(opts) == 5);
+	a = in(opts, TCA_FLOWER_KEY_ETH_TYPE);
+	CHECK(a && mnl_attr_get_u16(a) == htons(ETH_P_ARP));
+	a = in(opts, TCA_FLOWER_KEY_ARP_TIP);
+	CHECK(a && mnl_attr_get_u32(a) == htonl(0xc000020a));
+	a = in(opts, TCA_FLOWER_KEY_ARP_TIP_MASK);
+	CHECK(a && mnl_attr_get_u32(a) == 0xffffffffu);
+	CHECK(mnl_attr_get_u32(in(opts, TCA_FLOWER_FLAGS)) ==
+	      TCA_CLS_FLAGS_SKIP_HW);
+	CHECK(action(in(opts, TCA_FLOWER_ACT), "vlan") != NULL);
+}
+
 /* tc filter add dev 5 ingress matchall action mirred ingress redirect
  * dev 9: a feed of onu-apply, with the priority the kernel picks.
  */
@@ -418,6 +445,7 @@ int main(void)
 	test_vlan_trap_in_the_switch();
 	test_vlan_drop();
 	test_ipv4_destination_dropped();
+	test_arp_target_pushed();
 	test_everything_redirected();
 	test_more_kinds();
 	test_untagged_trapped_in_the_switch();

@@ -163,7 +163,7 @@ setup
 echo 35 >"$T/pvid"
 run add 100 192.0.2.6/30
 run commit
-check '[ $rc -eq 0 ] && ! logged "onu-pvid set 1"'
+check '[ $rc -eq 0 ] && ! logged "onu-pvid set 1" && logged "onu-pvid runtime 35"'
 teardown
 
 echo "what is not a pair does not start"

@@ -107,10 +107,12 @@ static void put_action(struct nlmsghdr *nlh, uint16_t list,
 struct nlmsghdr *tc_rule_msg(char *buf, const struct tc_rule *r, uint32_t seq)
 {
 	const uint16_t proto = r->has_vlan ? ETH_P_8021Q :
-			       r->has_dst ? ETH_P_IP : ETH_P_ALL;
+			       r->has_dst ? ETH_P_IP :
+			       r->has_arp ? ETH_P_ARP : ETH_P_ALL;
 	const uint32_t flags = r->hw ? TCA_CLS_FLAGS_SKIP_SW :
 			       r->sw ? TCA_CLS_FLAGS_SKIP_HW : 0;
-	const bool flower = r->has_vlan || r->untagged || r->has_dst;
+	const bool flower = r->has_vlan || r->untagged || r->has_dst ||
+			    r->has_arp;
 	struct nlmsghdr *nlh;
 	struct nlattr *opts;
 
@@ -128,6 +130,9 @@ struct nlmsghdr *tc_rule_msg(char *buf, const struct tc_rule *r, uint32_t seq)
 			mnl_attr_put_u16(nlh, TCA_FLOWER_KEY_VLAN_ID, r->vlan);
 		} else if (r->untagged) {
 			mnl_attr_put_u8(nlh, TCA_FLOWER_KEY_NUM_OF_VLANS, 0);
+		} else if (r->has_arp) {
+			mnl_attr_put_u32(nlh, TCA_FLOWER_KEY_ARP_TIP, r->dst);
+			mnl_attr_put_u32(nlh, TCA_FLOWER_KEY_ARP_TIP_MASK, 0xffffffffu);
 		} else {
 			uint32_t mask = r->dst_len ?
 				htonl(~0u << (32 - r->dst_len)) : 0;

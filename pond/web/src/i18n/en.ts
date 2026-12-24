@@ -1044,6 +1044,15 @@ export const en = {
     pvidOtherLabel: "VLAN",
     pvidOtherHint: "1 to 4094. Untagged frames reach only what is in this VLAN.",
     pvidHguManaged: "Managed automatically by Router mode — the panel also answers untagged on {ip} (tagged VLAN {vlan} remains available out-of-band).",
+    detect: "Detect VLAN",
+    detecting: "Detecting…",
+    detectUse: "Use VLAN {vlan}",
+    detectInUse: "VLAN {vlan} is in use",
+    detectHint: "Reads the VLAN your operator has set up on this ONU.",
+    detectFound: "This is what your operator has set up. Choose it, then press “{try}”.",
+    detectNone: "Your operator has not set up a VLAN on this ONU. Check that the fiber is connected, then try again.",
+    detectFailed: "The ONU's service list could not be read. Try again.",
+    pvidKeepsPanel: "The ONU then adds VLAN {vlan} itself: turn the VLAN off on your router. The panel stays at {ip}, untagged.",
     pvidTaggedOnly:
       "The panel and ssh then answer only in VLAN {vlan}, tagged: set it on the router first.",
     pvidTry: "Set on trial",
@@ -1056,7 +1065,7 @@ export const en = {
     pvidSafety:
       "The change runs at once, on trial: it stays only when you keep it from the panel within 10\u00a0min. You cannot lock yourself out.",
     pvidOltService:
-      "The operator set up a service without a tag; towards the router it is VLAN {vlan}. Your router can send it tagged with VLAN {vlan}, or set the LAN PVID to {vlan}: the panel then answers only in VLAN {mgmt}, tagged.",
+      "The operator set up a service without a tag; towards the router it is VLAN {vlan}. Your router can send it tagged with VLAN {vlan}, or set the LAN PVID to {vlan}: the ONU then adds the tag, and the panel still answers untagged.",
     pvidOltBridged:
       "The operator's network takes untagged traffic (VLAN 1 on the PON). If your router sends anything to the operator untagged, set the LAN PVID to 1: the panel then answers only in VLAN {mgmt}, tagged.",
     mgmtTitle: "Managing the ONU",
