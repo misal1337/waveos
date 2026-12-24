@@ -57,7 +57,7 @@ char *pon_mac(char *out)
 	const char *colon, *last;
 
 	out[0] = '\0';
-	cat_val(PATHF(path, "%s/sfp/address", NET), base);
+	cat_val(PATHF(path, "%s/eth0/address", NET), base);
 	if (!*base)
 		return out;
 	colon = strchr(base, ':');
