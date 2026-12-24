@@ -1361,8 +1361,8 @@ bool omci_vlan_untagged(struct omci_vlan_untagged *out)
 	out->host = g_untag_host;
 	out->dropped = g_untag_dropped;
 	out->bridged = out->service == 0u && !g_untag_dropped && g_untag_bridge;
-	return g_pvid != 1u &&
-	       ((out->service != 0u && g_pvid != out->host) || out->bridged);
+	return g_pvid != 1u && ((out->service != 0u && g_pvid != out->host) ||
+				(out->bridged && g_pvid_fibre == 0u));
 }
 
 bool omci_vlan_phone(uint16_t *fibre, uint16_t *host)
@@ -1373,11 +1373,34 @@ bool omci_vlan_phone(uint16_t *fibre, uint16_t *host)
 }
 
 /*
+ * Whether the frames of the PVID's VLAN, which no translation takes, cross
+ * the OLT's bridge as they are: a GEM port is a bridge port, the OLT neither
+ * gives the untagged frames a VLAN nor drops them, and no rule drops that
+ * VLAN's frames or leads another VLAN into it.
+ */
+static bool pvid_crosses(const struct omci_hw_vlan_xlate *rules, size_t n)
+{
+	if (!g_untag_bridge || g_untag_service != 0u || g_untag_dropped)
+		return false;
+	for (size_t k = 0; k < n; k++) {
+		const struct omci_hw_vlan_xlate *x = &rules[k];
+
+		if (x->kind == OMCI_HW_VLAN_DISCARD_TAGGED ||
+		    x->match_cvid == g_pvid || x->assign_cvid == g_pvid ||
+		    x->assign_svid == g_pvid)
+			return false;
+	}
+	return true;
+}
+
+/*
  * The SFP port's PVID, when it is the host VLAN of a service, gives that
  * service the host's untagged frames, as an 802.1Q switch does (ADR 0023): a
  * rule ahead of the others gives them the service's VLAN on the fibre and
  * takes it away from the service's frames on the way down, and the service's
- * translation then works upstream alone. Returns the number of rules.
+ * translation then works upstream alone. A VLAN that no rule names, on a line
+ * whose bridge the host's frames cross as they are, gets the same rule: the
+ * tag the router would have put on. Returns the number of rules.
  */
 static size_t pvid_rule(struct omci_hw_vlan_xlate *rules, size_t n, size_t cap)
 {
@@ -1418,7 +1441,21 @@ static size_t pvid_rule(struct omci_hw_vlan_xlate *rules, size_t n, size_t cap)
 		g_pvid_warned = g_pvid;
 		return n + 1u;
 	}
-	return n;
+	if (!pvid_crosses(rules, n) || n >= cap)
+		return n;
+	memmove(&rules[1], &rules[0], n * sizeof(rules[0]));
+	rules[0] = (struct omci_hw_vlan_xlate){
+		.kind = OMCI_HW_VLAN_CVID_PUSH,
+		.assign_cvid = g_pvid,
+		.ethertype = OMCI_HW_ETHERTYPE_ANY,
+	};
+	g_pvid_fibre = g_pvid;
+	if (g_pvid_warned != g_pvid)
+		OMCI_INFO(
+			"vlan: the host's untagged frames go to VLAN %u on the fibre, by the PVID alone: no rule of the OLT's names it",
+			g_pvid);
+	g_pvid_warned = g_pvid;
+	return n + 1u;
 }
 
 enum omci_status omci_vlan_program(const struct omci_mib *mib,

@@ -126,8 +126,10 @@ Decision
   own, the fibre's when free, as it does an IP host's; a PVID that is a
   service's host VLAN puts a rule ahead of the others that gives untagged
   frames the service's VLAN on the fibre and takes it away on the way down,
-  the service's translation then working upstream alone. A PVID that leads
-  nowhere drops the untagged frames, as a switch does.
+  the service's translation then working upstream alone. A VLAN that no rule
+  of the OLT's names gets the same rule where the host's frames cross the
+  OLT's bridge as they are, as they would with the router's tag. A PVID that
+  leads nowhere drops the untagged frames, as a switch does.
   While the bridge filters VLANs that VLAN is also the PVID of ``sfp`` in the
   bridge: without one an untagged frame is in no VLAN and the switch drops it.
 * **The management address answers untagged with a service's PVID too.** The

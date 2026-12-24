@@ -521,6 +521,35 @@ static void test_untagged(void)
 	omci_hw_host_pvid_set(1u, false);
 	CHECK_EQ(omci_vlan_program(mib, 171u, 6u, NULL), OMCI_OK);
 	CHECK(!omci_vlan_untagged(&u) && u.bridged);
+	CHECK(push_of(744u) == NULL);
+
+	/*
+	 * A PVID that no rule of the OLT's names, on that bridge: the untagged
+	 * frames get its tag, as a router's tagged ones have it, and no clash.
+	 */
+	omci_hw_host_pvid_set(744u, false);
+	CHECK_EQ(omci_vlan_program(mib, 171u, 6u, NULL), OMCI_OK);
+	CHECK(!omci_vlan_untagged(&u) && u.leads == 744u);
+	CHECK(push_of(744u) != NULL && !omci_hw_untagged_discarded());
+
+	/* A rule that leads another VLAN into it has it: nowhere again. */
+	me171(mib, 0x101u, 2u, 0x101u);
+	xlate(mib, 0x101u, 35u, 744u);
+	CHECK_EQ(omci_vlan_program(mib, 171u, 6u, NULL), OMCI_OK);
+	CHECK(omci_vlan_untagged(&u) && u.leads == 0u);
+	CHECK(push_of(744u) == NULL && omci_hw_untagged_discarded());
+	CHECK_EQ(omci_mib_delete(mib, 171u, 0x101u), OMCI_OK);
+
+	/* Beside a rule of another VLAN's it holds. */
+	me171(mib, 0x101u, 2u, 0x101u);
+	xlate(mib, 0x101u, 35u, 35u);
+	CHECK_EQ(omci_vlan_program(mib, 171u, 6u, NULL), OMCI_OK);
+	CHECK(!omci_vlan_untagged(&u) && u.leads == 744u);
+	CHECK(push_of(744u) != NULL && xlate_of(35u) != NULL &&
+	      !xlate_of(35u)->up_only);
+	CHECK_EQ(omci_mib_delete(mib, 171u, 0x101u), OMCI_OK);
+	omci_hw_host_pvid_set(1u, false);
+	CHECK_EQ(omci_vlan_program(mib, 171u, 6u, NULL), OMCI_OK);
 
 	/*
 	 * A rule that passes the untagged frames as they are leaves them to the
@@ -536,6 +565,10 @@ static void test_untagged(void)
 	untagged_rule(mib, 0x101u, true);
 	CHECK_EQ(omci_vlan_program(mib, 171u, 6u, NULL), OMCI_OK);
 	CHECK(!omci_vlan_untagged(&u) && !u.bridged && u.dropped);
+	omci_hw_host_pvid_set(744u, false);
+	CHECK_EQ(omci_vlan_program(mib, 171u, 6u, NULL), OMCI_OK);
+	CHECK(u.dropped && push_of(744u) == NULL);
+	CHECK(omci_hw_untagged_discarded());
 	CHECK_EQ(omci_mib_delete(mib, 171u, 0x101u), OMCI_OK);
 	omci_hw_host_pvid_set(1u, false);
 
