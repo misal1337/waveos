@@ -21,7 +21,8 @@ by its whole path where procd starts it.
    file system of the partition ``config``. On a Ubiquiti Wave Fiber ONU, whose
    configuration may hold a default serial number, the same on every unit, the
    serial number and the host link's MAC address are those of the board's data
-   in the partition ``sec``. It is the identity ``onu-config`` puts in
+   in the partition ``sec``; with ``-b`` the whole identity is
+   that of a new unit, whatever the configuration was given. It is the identity ``onu-config`` puts in
    ``/run/onu-identity`` at boot, with the store's ``ID_*`` keys over it,
    which omcid reads and which gives the serial number to the PON driver. Its
    output holds the PLOAM password, a credential of the line: keep it
@@ -112,7 +113,9 @@ by its whole path where procd starts it.
    does not know.
    The identity is the one ``ponid`` reads from the shipped firmware's files,
    with the store's ``ID_*`` keys over it, which hold only what was changed
-   here. What became of the
+   here. After a factory reset of a Wave Fiber ONU, which leaves the file
+   ``/config/onu-fresh-identity``, it is the one of a new unit (``ponid -b``),
+   with what is set here from then on over it. What became of the
    settings is one word in ``/run/onu-store`` (``loaded``, ``defaults``,
    ``saved``, ``failed``, ``none`` without ``/config``), which the status
    daemon shows. The status

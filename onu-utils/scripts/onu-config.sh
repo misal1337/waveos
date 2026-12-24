@@ -177,11 +177,18 @@ contents() {
 # /run/onu-identity: the identity ponid reads from the shipped firmware's
 # files, with the ID_ keys of the store's lines $1 over it, and where it came
 # from in /run/onu-identity-source: "store" when the store holds one of them,
-# else "factory". Fails when there is none at all.
+# else "factory". Fails when there is none at all. After a factory reset, which
+# leaves the file FRESH, the identity is the one of a new unit, and not what the
+# shipped firmware's files were given.
+FRESH=/config/onu-fresh-identity
 put_identity() {
 	umask 077
 	{
-		ponid 2>/dev/null
+		if [ -e "$ROOT$FRESH" ]; then
+			ponid -b 2>/dev/null
+		else
+			ponid 2>/dev/null
+		fi
 		printf '%s\n' "$1" | awk '/^ID_/ {
 			i = index($0, "=")
 			print tolower(substr($0, 4, i - 4)) "=" substr($0, i + 1)

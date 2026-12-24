@@ -11,7 +11,9 @@
  * On a Ubiquiti Wave Fiber ONU the serial number of the configuration may be
  * the shipped firmware's default, the same on every unit; the unit's own, and
  * the MAC address of its host link, are then those of the board's data in the
- * partition "sec" (factory_board()).
+ * partition "sec" (factory_board()). With -b, after a factory reset
+ * (onu-config load), the whole identity is the one a new unit has: what the
+ * configuration was given, such as another unit's, is passed over.
  *
  * Three more keys are printed only when they are named, so that they stay
  * out of the lines omcid reads: the password of the shipped firmware's
@@ -56,20 +58,30 @@ struct field {
 	const char *mask;
 	enum shape shape;
 	bool asked;
+	const char *fresh; /* the value of a new Wave Fiber ONU */
 };
 
 static const struct field FIELDS[] = {
 	{ .key = "serial", .file = FILE_UNIT, .name = "GPON_SN" },
-	{ .key = "vendor_id", .file = FILE_UNIT, .name = "PON_VENDOR_ID" },
-	{ .key = "equipment_serial", .file = FILE_UNIT, .name = "HW_SERIAL_NO" },
-	{ .key = "version", .file = FILE_UNIT, .name = "HW_HWVER" },
-	{ .key = "equipment_id", .file = FILE_UNIT, .name = "HW_CWMP_PRODUCTCLASS" },
-	{ .key = "model", .file = FILE_UNIT, .name = "GPON_ONU_MODEL" },
+	{ .key = "vendor_id", .file = FILE_UNIT, .name = "PON_VENDOR_ID",
+	  .fresh = "UBNT" },
+	{ .key = "equipment_serial", .file = FILE_UNIT, .name = "HW_SERIAL_NO",
+	  .fresh = "000000000002" },
+	{ .key = "version", .file = FILE_UNIT, .name = "HW_HWVER",
+	  .fresh = "RTL960x" },
+	{ .key = "equipment_id", .file = FILE_UNIT, .name = "HW_CWMP_PRODUCTCLASS",
+	  .fresh = "UBNT" },
+	{ .key = "model", .file = FILE_UNIT, .name = "GPON_ONU_MODEL",
+	  .fresh = "Wave-Fiber-ONU" },
 	{ .key = "ploam_format", .file = FILE_PON, .name = "GPON_PLOAM_FORMAT" },
-	{ .key = "ploam_password", .file = FILE_PON, .name = "GPON_PLOAM_PASSWD" },
-	{ .key = "tm_option", .file = FILE_PON, .name = "OMCI_TM_OPT" },
-	{ .key = "omcc_version", .file = FILE_PON, .name = "OMCC_VER" },
-	{ .key = "vendor_product_code", .file = FILE_PON, .name = "OMCI_VENDOR_PRODUCT_CODE" },
+	{ .key = "ploam_password", .file = FILE_PON, .name = "GPON_PLOAM_PASSWD",
+	  .fresh = "1234567890" },
+	{ .key = "tm_option", .file = FILE_PON, .name = "OMCI_TM_OPT",
+	  .fresh = "2" },
+	{ .key = "omcc_version", .file = FILE_PON, .name = "OMCC_VER",
+	  .fresh = "128" },
+	{ .key = "vendor_product_code", .file = FILE_PON, .name = "OMCI_VENDOR_PRODUCT_CODE",
+	  .fresh = "0" },
 	{ .key = "admin_password", .file = FILE_PON, .name = "SUSER_PASSWORD",
 	  .shape = TEXT, .asked = true },
 	{ .key = "lan_address", .file = FILE_PON, .name = "LAN_IP_ADDR",
@@ -158,6 +170,7 @@ static int shape(const struct field *f, const char *doc, char *value,
 /* The identity of the board, empty where it has none. */
 static char g_board_serial[FACTORY_SERIAL];
 static char g_board_mac[18];
+static bool g_fresh;
 
 static void read_board(const char *src)
 {
@@ -172,17 +185,20 @@ static void read_board(const char *src)
 }
 
 /*
- * What the board says of @key where it goes before @value of the
- * configuration, NULL for none there; else NULL.
+ * What goes before @value of the configuration, NULL for none there, for @f:
+ * the board's data, and with -b what a new unit has; NULL where that is
+ * nothing. A unit whose board has no identity keeps its configuration's.
  */
-static const char *of_board(const char *key, const char *value)
+static const char *of_board(const struct field *f, const char *value)
 {
-	if (strcmp(key, "mac") == 0 && g_board_mac[0] != '\0')
+	if (g_board_serial[0] == '\0')
+		return NULL;
+	if (strcmp(f->key, "mac") == 0)
 		return g_board_mac;
-	if (strcmp(key, "serial") == 0 && g_board_serial[0] != '\0' &&
-	    factory_serial_unset(value))
-		return g_board_serial;
-	return NULL;
+	if (strcmp(f->key, "serial") == 0)
+		return g_fresh || factory_serial_unset(value) ? g_board_serial :
+								NULL;
+	return g_fresh ? f->fresh : NULL;
 }
 
 int main(int argc, char **argv)
@@ -196,8 +212,11 @@ int main(int argc, char **argv)
 	bool printed = false;
 	int opt;
 
-	while ((opt = getopt(argc, argv, "f:s:h")) != -1) {
+	while ((opt = getopt(argc, argv, "bf:s:h")) != -1) {
 		switch (opt) {
+		case 'b':
+			g_fresh = true;
+			break;
 		case 'f':
 			src = optarg;
 			break;
@@ -205,7 +224,7 @@ int main(int argc, char **argv)
 			sec = optarg;
 			break;
 		default:
-			fprintf(stderr, "usage: %s [-f IMAGE [-s BOARD]] [KEY]\n",
+			fprintf(stderr, "usage: %s [-b] [-f IMAGE [-s BOARD]] [KEY]\n",
 				argv[0]);
 			return opt == 'h' ? 0 : 2;
 		}
@@ -253,7 +272,7 @@ int main(int argc, char **argv)
 		file[filelen] = '\0';
 		have = factory_value((const char *)file, FIELDS[i].name, value,
 				     sizeof(value)) == 0;
-		board = of_board(FIELDS[i].key, have ? value : NULL);
+		board = of_board(&FIELDS[i], have ? value : NULL);
 		if (board != NULL)
 			snprintf(value, sizeof(value), "%s", board);
 		else if (!have)

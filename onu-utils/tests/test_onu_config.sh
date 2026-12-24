@@ -33,6 +33,10 @@ setup() {
 	cat >"$T/bin/ponid" <<-EOF
 	#!/bin/sh
 	[ -e "$T/ponid.fail" ] && exit 1
+	if [ "\$1" = -b ]; then
+		printf "serial=ZZZZZZZZZZZZ\nmodel=TEST-1\n"
+		exit
+	fi
 	if [ \$# -gt 0 ]; then
 		sed -n "s/^\$1=//p" "$T/ponid.asked" 2>/dev/null | grep .
 		exit
@@ -155,6 +159,17 @@ settings
 run save
 check 'stored ID_SERIAL=YYYYYYYYYYYY'
 check 'stored MODE=passthrough'
+teardown
+
+echo "after a factory reset the identity is a new unit's, until one is set"
+setup
+mkdir -p "$ONU_ROOT/config"
+: >"$ONU_ROOT/config/onu-fresh-identity"
+run load
+check '[ $rc -eq 0 ] && grep -qx serial=ZZZZZZZZZZZZ "$ONU_ROOT/run/onu-identity"'
+echo SERIAL=YYYYYYYYYYYY | "$STORE_SCRIPT" identity 2>/dev/null
+run load
+check '[ $rc -eq 0 ] && grep -qx serial=YYYYYYYYYYYY "$ONU_ROOT/run/onu-identity"'
 teardown
 
 echo "a changed identity waits for the next start, the same one does not"
