@@ -263,3 +263,8 @@ body {
     transition: none;
   }
 }
+
+/* Edge's own eye in a password field, beside the panel's. */
+input::-ms-reveal {
+  display: none;
+}

@@ -8,13 +8,15 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "@tanstack/react-router";
-import { KeyRound } from "lucide-react";
-import { WaveLogo } from "../components/WaveLogo";
+import { CircleAlert } from "lucide-react";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useChangePassword, useSignIn } from "../api/auth";
 import { ApiError, OfflineError } from "../api/client";
 import { health } from "../api/gen/pond";
+import picture from "../assets/wave-fiber.webp";
+import { Field } from "../components/Field";
+import { WaveLogo } from "../components/WaveLogo";
 import { useI18n } from "../i18n";
 import { useProductName } from "../lib/product";
 import { required, z } from "../lib/schemas";
@@ -23,20 +25,37 @@ import { required, z } from "../lib/schemas";
  * The product name is the one the browser read last: before a sign-in, and
  * while a password must be set, the stick tells nothing.
  */
-function Frame({ children }: { children: React.ReactNode }) {
+function Frame({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint: string;
+  children: React.ReactNode;
+}) {
   const { t } = useI18n();
-  const product = useProductName(t);
+  const product = t("app.product", { name: useProductName(t) });
   return (
-    <div className="grid min-h-dvh place-items-center bg-base-200 p-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 flex items-center justify-center gap-2 text-lg font-semibold">
-          <WaveLogo className="size-7 text-primary" />
-          {t("app.product", { name: product })}
+    <div className="flex min-h-dvh flex-col bg-base-200">
+      <header className="flex h-11 shrink-0 items-center gap-2 border-b border-base-300 bg-base-100 px-3 text-sm font-semibold">
+        <WaveLogo className="size-6 text-primary" />
+        {product}
+      </header>
+      <main className="page-in m-auto grid w-full max-w-sm gap-5 p-4 pb-12">
+        <img
+          src={picture}
+          alt="Wave Fiber"
+          width={130}
+          height={130}
+          className="justify-self-center"
+        />
+        <div className="text-center">
+          <h1 className="text-xl font-semibold">{title}</h1>
+          <p className="mt-1 text-sm text-base-content/70">{hint}</p>
         </div>
-        <div className="card border border-base-300 bg-base-100">
-          <div className="card-body gap-4">{children}</div>
-        </div>
-      </div>
+        <div className="rounded-box border border-base-300 bg-base-100 p-5">{children}</div>
+      </main>
     </div>
   );
 }
@@ -93,26 +112,26 @@ export function SignIn() {
             : null;
 
   return (
-    <Frame>
-      <div>
-        <h1 className="text-xl font-semibold">{t("auth.title")}</h1>
-        <p className="text-sm text-base-content/70">{t("auth.subtitle")}</p>
-      </div>
-      <form onSubmit={submit} className="grid gap-3" noValidate>
-        <label className="floating-label">
-          <span>{t("auth.user")}</span>
-          <input className="input w-full" autoComplete="username" {...form.register("user")} />
-        </label>
-        <label className="floating-label">
-          <span>{t("auth.passwordField")}</span>
-          <input
-            className="input w-full"
-            type="password"
-            autoComplete="current-password"
-            {...form.register("secret")}
-          />
-        </label>
-        {message && <p className="text-sm text-error">{message}</p>}
+    <Frame title={t("auth.title")} hint={t("auth.subtitle")}>
+      <form onSubmit={submit} className="grid gap-4" noValidate>
+        <Field
+          label={t("auth.user")}
+          autoComplete="username"
+          error={form.formState.errors.user?.message}
+          {...form.register("user")}
+        />
+        <Field
+          label={t("auth.passwordField")}
+          secret
+          autoComplete="current-password"
+          {...form.register("secret")}
+        />
+        {message && (
+          <p role="alert" className="flex items-start gap-2 text-sm text-error">
+            <CircleAlert className="mt-0.5 size-4 shrink-0" />
+            {message}
+          </p>
+        )}
         <button type="submit" className="btn btn-primary" disabled={signIn.isPending}>
           {signIn.isPending && <span className="loading loading-spinner loading-sm" />}
           {t("auth.signIn")}
@@ -175,34 +194,21 @@ export function ChangePassword() {
   const failed = passwordFailure(t, change.error);
 
   return (
-    <Frame>
-      <div className="flex items-start gap-3">
-        <KeyRound className="mt-1 size-5 text-primary" />
-        <div>
-          <h1 className="text-xl font-semibold">{t("auth.changeTitle")}</h1>
-          <p className="text-sm text-base-content/70">{t("auth.changeForced")}</p>
-        </div>
-      </div>
-      <form onSubmit={submit} className="grid gap-3" noValidate>
+    <Frame title={t("auth.changeTitle")} hint={t("auth.changeForced")}>
+      <form onSubmit={submit} className="grid gap-4" noValidate>
         {/* The password manager keeps the new password under this name. */}
         <input type="text" autoComplete="username" value="admin" readOnly hidden />
         {(["next", "repeat"] as const).map((name) => (
-          <div key={name}>
-            <label className="floating-label">
-              <span>
-                {t(name === "next" ? "auth.next" : "auth.repeat")}
-              </span>
-              <input
-                className={`input w-full ${errors[name] ? "input-error" : ""}`}
-                type="password"
-                autoComplete={AUTOCOMPLETE[name]}
-                {...form.register(name)}
-              />
-            </label>
-            {errors[name] && <p className="mt-1 text-xs text-error">{errors[name]?.message}</p>}
-          </div>
+          <Field
+            key={name}
+            label={t(name === "next" ? "auth.next" : "auth.repeat")}
+            secret
+            autoComplete={AUTOCOMPLETE[name]}
+            hint={name === "next" && t("auth.rules")}
+            error={errors[name]?.message}
+            {...form.register(name)}
+          />
         ))}
-        <p className="text-xs text-base-content/70">{t("auth.rules")}</p>
         {failed && <p className="text-sm text-error">{failed}</p>}
         <button type="submit" className="btn btn-primary" disabled={change.isPending}>
           {change.isPending && <span className="loading loading-spinner loading-sm" />}
