@@ -96,7 +96,7 @@ Shared by two components
      - ``onu-config``; ``onu-apply reidentify`` removes it
      - ``onu-config``
      - There while the identity stored last is not the one the OLT knows the
-       stick by: it is taken at the next start.
+       stick by: ``onu-apply reidentify`` or the next start takes it.
    * - ``/run/onu-held-vlans``
      - ``onu-apply``
      - ``omcid``
