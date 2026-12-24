@@ -1184,16 +1184,14 @@ static void handler(struct mg_connection *c, int ev, void *ev_data)
 	mark_reached(c);
 
 	if (mg_match(hm->uri, mg_str("/api/health"), NULL)) {
-		static const char *const states[] = { "trial", "committed", "failed" };
 		const char *trial = "none";
 		char said[16], health[80];
-		size_t i;
 
 		/* trial: how the trial of this start stands (onu-trial). */
-		if (!prov_read_line("/run/onu-trial", said, sizeof(said)))
-			for (i = 0; i < sizeof(states) / sizeof(states[0]); i++)
-				if (!strcmp(said, states[i]))
-					trial = states[i];
+		if (!prov_read_line("/run/onu-trial", said, sizeof(said)) &&
+		    (!strcmp(said, "trial") || !strcmp(said, "committed") ||
+		     !strcmp(said, "failed")))
+			trial = said;
 		/* setup: no password is set yet, which the panel then asks for. */
 		snprintf(health, sizeof(health),
 			 "{\"ok\":true,\"setup\":%s,\"trial\":\"%s\"}",
