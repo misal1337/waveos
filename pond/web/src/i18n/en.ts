@@ -40,6 +40,7 @@ export const en = {
     ssh: "SSH",
     https: "HTTPS",
     signOut: "Sign out",
+    reboot: "Reboot",
     changePassword: "Change password",
     language: "Language",
   },

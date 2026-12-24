@@ -42,6 +42,7 @@ export const es: Dictionary = {
     ssh: "SSH",
     https: "HTTPS",
     signOut: "Cerrar sesión",
+    reboot: "Reiniciar",
     changePassword: "Cambiar contraseña",
     language: "Idioma",
   },

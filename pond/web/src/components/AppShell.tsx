@@ -20,18 +20,19 @@ import {
   House,
   KeyRound,
   LogOut,
-  Monitor,
   Moon,
+  RotateCw,
   Settings,
   ShieldCheck,
   Sun,
+  SunMoon,
   Tags,
   WifiOff,
 } from "lucide-react";
 import { type ComponentType, type ReactNode, useEffect, useRef, useState } from "react";
 import { useSignOut } from "../api/auth";
 import { AuthError, OfflineError } from "../api/client";
-import { useChanges, useCrash } from "../api/config";
+import { useChanges, useCrash, useRestart } from "../api/config";
 import { useLive } from "../api/live";
 import { type Key, useI18n } from "../i18n";
 import { useCountdown } from "../lib/countdown";
@@ -43,6 +44,7 @@ import { THEMES, type Theme, useTheme } from "../lib/theme";
 import { confirmable, trialsToConfirm } from "../lib/trial";
 import { INTERNET_PAGES, useInternetCounts } from "../pages/Internet";
 import { conns } from "../pages/internet/conns";
+import { type Ask, Confirm } from "./Confirm";
 import { FibreIcon } from "./FibreIcon";
 import { Busy, Reading, Retry, useKept } from "./Read";
 import { WaveLogo } from "./WaveLogo";
@@ -196,7 +198,7 @@ function Clock({ now }: { now: number }) {
 }
 
 const THEME_ICON: Record<Theme, ReactNode> = {
-  system: <Monitor className="size-4" />,
+  system: <SunMoon className="size-4" />,
   light: <Sun className="size-4" />,
   dark: <Moon className="size-4" />,
 };
@@ -395,12 +397,22 @@ function CrashBar() {
 export function AppShell({ children }: { children?: ReactNode }) {
   const { t, lang, setLang } = useI18n();
   const signOut = useSignOut();
+  const restart = useRestart();
+  const [ask, setAsk] = useState<Ask | null>(null);
   const navigate = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const live = useLive();
   const productName = useProductName(t, live.data?.product);
   const product = t("app.product", { name: productName });
   const now = useNow();
+
+  /* The words of a restart go once it had its time. */
+  const { isSuccess: restarts, reset } = restart;
+  useEffect(() => {
+    if (!restarts) return;
+    const id = setTimeout(reset, 90_000);
+    return () => clearTimeout(id);
+  }, [restarts, reset]);
 
   const here = NAV.find((x) => x.pages.some((p) => p.to === path));
   const router = conns(live.data).length > 0;
@@ -473,6 +485,25 @@ export function AppShell({ children }: { children?: ReactNode }) {
           </button>
           <ul className="menu dropdown-content z-30 mt-2 w-52 rounded-box border border-base-300 bg-base-100 p-1">
             <li>
+              <button
+                type="button"
+                disabled={restart.isPending || restart.isSuccess}
+                onClick={() => {
+                  (document.activeElement as HTMLElement | null)?.blur();
+                  setAsk({
+                    title: t("nav.reboot"),
+                    body: t("system.restartConfirm"),
+                    action: t("nav.reboot"),
+                    rootPassword: false,
+                    run: () => restart.mutateAsync(),
+                  });
+                }}
+              >
+                <RotateCw className="size-4" />
+                {t("nav.reboot")}
+              </button>
+            </li>
+            <li>
               <Link to="/system/panel">
                 <KeyRound className="size-4" />
                 {t("nav.changePassword")}
@@ -500,6 +531,11 @@ export function AppShell({ children }: { children?: ReactNode }) {
             key={path}
             className={`page-in mx-auto flex min-h-full flex-col ${path === "/" ? "" : "max-w-7xl p-4 sm:p-6"}`}
           >
+            {restart.isSuccess && (
+              <div role="status" className="alert alert-info mb-4">
+                <span>{t("system.restarting")}</span>
+              </div>
+            )}
             <LiveBar />
             <TrialBar />
             <CrashBar />
@@ -515,6 +551,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
           </div>
         </main>
       </div>
+      <Confirm ask={ask} onClose={() => setAsk(null)} />
     </div>
   );
 }
