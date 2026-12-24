@@ -7,6 +7,7 @@
  * of them lit, so each is covered in the colour of the case and drawn anew.
  */
 
+import { useEffect, useState } from "react";
 import { useLive, useTraffic } from "../api/live";
 import picture from "../assets/wave-fiber.webp";
 import { dbm } from "../lib/format";
@@ -20,6 +21,33 @@ const BAR_Y = [233, 219.6, 206.2] as const;
 const glow = (lamp: Lamp) =>
   lamp === "off" ? undefined : { filter: `drop-shadow(0 0 2px ${COLOUR[lamp]})` };
 
+/* The light dims for a moment, at random, 6 to 20 seconds apart. */
+const BLINK_MS = 180;
+const nextBlink = () => 6000 + Math.random() * 14000;
+
+/** Whether the light is dimmed now; never while @busy is false. */
+function useBlink(busy: boolean): boolean {
+  const [dim, setDim] = useState(false);
+  useEffect(() => {
+    if (!busy) return;
+    let id: ReturnType<typeof setTimeout>;
+    const lit = () => {
+      setDim(false);
+      id = setTimeout(dimmed, nextBlink());
+    };
+    const dimmed = () => {
+      setDim(true);
+      id = setTimeout(lit, BLINK_MS);
+    };
+    id = setTimeout(dimmed, nextBlink());
+    return () => {
+      clearTimeout(id);
+      setDim(false);
+    };
+  }, [busy]);
+  return dim;
+}
+
 export function DeviceLights({ className }: { className: string }) {
   const { data: live, isError } = useLive();
   const now = useTraffic().at(-1);
@@ -29,6 +57,7 @@ export function DeviceLights({ className }: { className: string }) {
   const phases = ponLights(on ? { ...fibre(live), rxDbm: dbm(live.optics?.rx_power_uw) } : null);
   const link = on && hostLink(live).up;
   const busy = link && !!now && now.lanUp + now.lanDown > 0;
+  const dim = useBlink(busy);
   const eth = COLOUR[link ? "white" : "off"];
   const power: Lamp = on ? "white" : "off";
 
@@ -42,7 +71,7 @@ export function DeviceLights({ className }: { className: string }) {
           <rect x="165" y="260" width="30" height="31" fill="#212121" />
         </g>
         <g
-          className={busy ? "lamp-blink" : undefined}
+          opacity={dim ? 0.35 : undefined}
           style={glow(link ? "white" : "off")}
           fill="none"
           stroke={eth}

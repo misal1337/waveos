@@ -295,21 +295,11 @@ input:is(:autofill, :autofill:hover, :autofill:focus) {
   caret-color: var(--color-base-content);
 }
 
-/* The lights of the ONU's picture: activity, and two pictures in turn. */
-@keyframes lamp-blink {
-  50% {
-    opacity: 0.15;
-  }
-}
-
+/* The lights of the ONU's picture: two pictures in turn. */
 @keyframes lamp-turn {
   50% {
     opacity: 0;
   }
-}
-
-.lamp-blink {
-  animation: lamp-blink 0.5s steps(1) infinite;
 }
 
 .lamp-turn-0 {
@@ -322,10 +312,6 @@ input:is(:autofill, :autofill:hover, :autofill:focus) {
 
 /* What blinks is what the light says, so it stays, only calmer. */
 @media (prefers-reduced-motion: reduce) {
-  .lamp-blink {
-    animation-duration: 1.5s;
-  }
-
   .lamp-turn-0,
   .lamp-turn-1 {
     animation-duration: 4s;
