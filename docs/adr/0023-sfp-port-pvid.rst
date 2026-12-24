@@ -139,6 +139,16 @@ Decision
   address, untagged, at the same time. With the PVID 1 the panel answers in the
   management VLAN alone. Behind a PVID that leads nowhere the untagged ARP is
   trapped rather than dropped, so that the panel answers there as well.
+* **The stick finds the PVID itself**, until a person keeps one of their own
+  (``SFP_PVID_AUTO``; on without the key while the PVID is the management
+  VLAN's). ``onu-pvid follow`` reads the VLANs omcid publishes, without the
+  voice service's, and without television's when there is another. A single one
+  is the PVID, and follows the OLT; after ten minutes it is stored. A line whose
+  OLT names no VLAN and passes every frame has the PVID 1, with the rules that
+  keep the management address answering untagged. With several the PVID is the
+  management VLAN's, as on a new stick, and a person chooses: which one is the
+  router's cannot be told from what the OLT sets up. Tested with stand-ins
+  alone, not on an operator's line yet.
 * **The data path stays as the OLT provisions it** but for these rules.
 * **A change runs on trial**, ten minutes, kept from the panel or taken back
   by itself, as the lane's mode is. A new management pair in another VLAN,

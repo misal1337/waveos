@@ -102,9 +102,9 @@ Shared by two components
      - ``onu-apply``
      - ``bridge`` or ``router``: the shape ``omcid`` programmed after
        ``onu-apply`` sent it SIGUSR2.
-   * - ``/run/omcid/xlate``, ``/run/omcid/gem-vlans``
+   * - ``/run/omcid/xlate``, ``/run/omcid/gem-vlans``, ``/run/omcid/voice-vlans``
      - ``omcid``
-     - ``onu-apply``
+     - ``onu-apply``, ``onu-pvid``
      - The OLT's VLAN translations, and a ``VID PORT-ID`` line for each VID a
        GEM port lets through (``omcid/README.rst``).
    * - ``/run/omcid/clock``
@@ -133,6 +133,10 @@ Shared by two components
      - the boot script, ``omcid``
      - The SFP port's PVID in force, ``PVID`` (ADR 0023): the VLAN the
        host's untagged frames get, 1 while they go to the OLT as they are.
+   * - ``/run/onu-pvid-auto``
+     - ``onu-pvid follow``
+     - ``onu-pvid``
+     - What the search for the operator's VLAN found: ``STATE`` and ``VLANS``.
    * - ``/run/onu-pvid-hgu``
      - ``onu-apply``
      - ``onu-pvid``, ``omcid``
@@ -140,10 +144,11 @@ Shared by two components
        link: with PVID 1, untagged frames then go to the stick.
    * - ``/run/onu-system``
      - ``onu-config``
-     - the boot script, ``onu-run``, ``onu-lane``, ``onu-pvid``, ``pond``
+     - the boot script, ``onu-run``, ``onu-lane``, ``onu-pvid``, ``omcid``,
+       ``pond``
      - The stick's own settings, ``NAME=value``: ``HOSTNAME``, ``MGMT_VLAN``,
        ``MGMT_ADDRESS``, ``MGMT_GATEWAY``, ``SFP_LANE``, ``SFP_PVID``,
-       ``NTP_SERVER``,
+       ``SFP_PVID_AUTO``, ``OMCI_FAKE_OK``, ``NTP_SERVER``,
        ``LOG_SERVER``, ``PRODUCT_NAME`` (``pond``, which takes ``BuchOS``
        without it).
    * - ``/run/onu-auth``
