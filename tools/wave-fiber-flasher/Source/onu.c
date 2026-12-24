@@ -172,7 +172,7 @@ static BOOL ssh(Job* j, const wchar_t* remote, const void* in, size_t inLen, DWO
         Res k = runProc(cmd, NULL, 0, 10000);
         resFree(&k);
     }
-    // the last two lines: older stock firmware only offers these
+    // the last two lines: older Ubiquiti firmware only offers these
     swprintf(cmd, 3000, L"\"%s\" -T -p %d -o ConnectTimeout=12 -o ServerAliveInterval=10 -o ServerAliveCountMax=6 "
              L"-o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=%s -o GlobalKnownHostsFile=NUL "
              L"-o PreferredAuthentications=password,keyboard-interactive -o PubkeyAuthentication=no "

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
+# SPDX-FileCopyrightText: 2026 Allan & Contributors
 """
 Open-Wave-Fiber -> Network Optimizer Custom PON Stats (HTTP JSON v1) relay.
 

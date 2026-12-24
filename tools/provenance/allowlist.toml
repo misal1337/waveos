@@ -391,3 +391,29 @@ One line of the message of the panel's confirmation runs to 77 columns, two
 past the limit; a later commit cannot mend a message, and the history keeps
 every commit as it was made.
 """
+
+# --- This fork's Windows app ------------------------------------------------
+
+[[allow]]
+gate = "binaries"
+paths = ["tools/wave-fiber-flasher/Source/app.ico"]
+provenance = """
+Drawn by tools/wave-fiber-flasher/Source/make-icon.ps1 of this repository: an
+arrow on a blue rounded square, in eight sizes.
+"""
+reason = """
+The icon of the Windows app, which its resource file includes; Windows takes
+an icon only in this binary format.
+"""
+
+[[allow]]
+gate = "unit-ids"
+rules = ["ipv4-address", "password", "gpon-serial"]
+paths = ["tools/wave-fiber-flasher/Source/*"]
+match = '1\.0\.0\.0|6\.0\.0\.0|192\.168\.0\.1|UBNT00000001|password: Check|"password" : g_keep'
+reason = """
+Version numbers of the app's manifest, the address the app proposes, which
+is the default of the ONU, a made-up serial number of its tests, and words
+of its window about a password. None of them identifies a unit or is a
+secret.
+"""

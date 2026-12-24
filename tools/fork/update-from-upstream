@@ -1,5 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
+# SPDX-FileCopyrightText: 2026 misal1337
 #
 # Bring a newer ReefOS into this fork and keep what the fork adds: the ONU
 # tags the operator's VLAN, the panel stays reachable untagged, and the panel
@@ -53,6 +54,7 @@ has omcid/target/hw_kernel.c 'tc_gact_add(uni, TC_PRIO_UNTAGGED, &arp)'
 has onu-utils/src/tcrule.c 'TCA_FLOWER_KEY_ARP_TIP'
 has onu-utils/scripts/onu-pvid 'rules_page || {'
 has onu-utils/scripts/onu-pvid 'pref "$PVID_TRAP" dst "$address" hw trap'
+has br2-external/board/ubnt_wave_fiber_onu/overlay/etc/init.d/rcS 'MGMT_ADDRESS=192.168.0.1/24'
 has pond/web/src/pages/SfpPage.tsx 'onClick={runDetect}'
 has pond/web/src/i18n/en.ts 'detect: "Detect VLAN"'
 
