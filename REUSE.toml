@@ -67,7 +67,7 @@ SPDX-License-Identifier = "GPL-2.0-only"
 # The files of the two boards, the pages and the tool that ReefOS added
 # without a header of their own.
 [[annotations]]
-path = ["AGENTS.md", "README.md", "SECURITY.md", "docs/screenshots/*.png", "pond/web/src/assets/reef-logo.png", "tools/netopt-relay/docker-compose.yml", "br2-external/board/*/overlay/etc/board.conf", "br2-external/board/*/overlay/etc/hostname", "br2-external/board/*/overlay/etc/hosts", "br2-external/board/*/overlay/etc/os-release", "br2-external/board/*/overlay/usr/sbin/onu-factory-reset", "br2-external/board/*/overlay/usr/sbin/ubnt-*"]
+path = [".gitattributes", ".github/ISSUE_TEMPLATE/*", ".github/workflows/ai-triage.yml", "AGENTS.md", "README.md", "SECURITY.md", "docs/screenshots/*.png", "pond/web/src/assets/reef-logo.png", "tools/netopt-relay/docker-compose.yml", "br2-external/board/*/overlay/etc/board.conf", "br2-external/board/*/overlay/etc/hostname", "br2-external/board/*/overlay/etc/hosts", "br2-external/board/*/overlay/etc/os-release", "br2-external/board/*/overlay/usr/sbin/onu-factory-reset", "br2-external/board/*/overlay/usr/sbin/ubnt-*"]
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 Allan & Contributors"
 SPDX-License-Identifier = "GPL-2.0-only"

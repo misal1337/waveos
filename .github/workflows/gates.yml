@@ -123,6 +123,8 @@ jobs:
           make -C omcid -j4 CC=gcc coverage
           make -C omcid -j4 CC=gcc CPPFLAGS=-I/tmp/uapi/include board
       - name: onu-utils, pppoed, dhcp6d, timed and pond
+        # Also after a failure of omcid, so that one run shows both.
+        if: ${{ !cancelled() }}
         # Their tests, and checkpatch, which may report checks but no warning
         # and no error. VOLATILE is the kernel's rule, not these programs':
         # the flag a signal handler sets is a volatile sig_atomic_t in C.
