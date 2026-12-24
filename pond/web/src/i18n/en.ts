@@ -119,6 +119,9 @@ export const en = {
     none: "No light",
   },
   overview: {
+    isp: "ISP",
+    router: "Router",
+    mode: "Mode",
     olt: "ISP OLT",
     oltSilent: "not announced",
     bridge: "Bridge",
@@ -134,8 +137,6 @@ export const en = {
     received: "Received light",
     publicAddress: "Public address",
     handedTo: "handed to the host",
-    passing: "The operator's services pass to the host",
-    passingHint: "The host connects through the ONU, as it would through the operator's box.",
     stickDials: "The ONU holds the session",
     linkSpeed: "Link speed",
     noLink: "No link",

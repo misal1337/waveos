@@ -120,6 +120,9 @@ export const pl: Dictionary = {
     none: "Brak światła",
   },
   overview: {
+    isp: "ISP",
+    router: "Router",
+    mode: "Tryb",
     olt: "OLT operatora",
     oltSilent: "nie podaje",
     bridge: "Most",
@@ -135,8 +138,6 @@ export const pl: Dictionary = {
     received: "Światło odbierane",
     publicAddress: "Adres publiczny",
     handedTo: "przekazany urządzeniu hosta",
-    passing: "Usługi operatora idą do urządzenia hosta",
-    passingHint: "Urządzenie hosta łączy się przez wkładkę, tak jak przez skrzynkę operatora.",
     stickDials: "Sesję trzyma wkładka",
     linkSpeed: "Prędkość łącza",
     noLink: "Brak łącza",

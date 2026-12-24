@@ -121,6 +121,9 @@ export const es: Dictionary = {
     none: "Sin luz",
   },
   overview: {
+    isp: "ISP",
+    router: "Router",
+    mode: "Modo",
     olt: "OLT del operador",
     oltSilent: "no lo indica",
     bridge: "Puente",
@@ -136,8 +139,6 @@ export const es: Dictionary = {
     received: "Luz recibida",
     publicAddress: "Dirección pública",
     handedTo: "entregada al host",
-    passing: "Los servicios del operador pasan al host",
-    passingHint: "El host se conecta a través de la ONU, tal como lo haría con el equipo del operador.",
     stickDials: "La ONU mantiene la sesión",
     linkSpeed: "Velocidad del enlace",
     noLink: "Sin enlace",

@@ -9,12 +9,14 @@ import { Activity, ChevronRight, Cpu, EthernetPort, Globe } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
 import { banksQuery, useFirmware, useOmci } from "../api/config";
 import { useLive, useTraffic } from "../api/live";
+import { BridgePicture } from "../components/BridgePicture";
 import { HardwareCutaway } from "../components/HardwareCutaway";
 import { ArcGauge, FlashMap, OpticalRangeBar, SharedFiberBar } from "../components/OverviewGauges";
 import { Page } from "../components/Page";
 import { HistoryNote, TrafficChart } from "../components/TrafficChart";
 import { Badge, Card, Figure } from "../components/ui";
 import { useI18n } from "../i18n";
+import { conns, KINDS } from "./internet/conns";
 import { oltName } from "../lib/oltName";
 import { Mib, unit } from "../lib/omci";
 import { bitrate, dbmText, decimal, duration, integer, percent } from "../lib/format";
@@ -97,6 +99,12 @@ function Bar({
   );
 }
 
+const KIND_WORD = {
+  pppoe: "internet.tabPppoe",
+  static: "internet.tabStatic",
+  dhcp: "internet.tabDhcp",
+} as const;
+
 const shareTone = (v: number | null): Tone =>
   v == null ? "neutral" : v > 0.85 ? "bad" : v > 0.65 ? "warn" : "info";
 
@@ -112,6 +120,10 @@ export function Overview() {
 
   const f = fibre(live);
   const s = session(live);
+  /* How the ONU connects itself, when it is no bridge: each kind of its connections once. */
+  const modes = KINDS.filter((k) => conns(live).some((c) => c.kind === k))
+    .map((k) => t(KIND_WORD[k]))
+    .join(", ");
   const link = hostLink(live);
   const mem = memory(live);
   const th = thermal(live);
@@ -180,6 +192,8 @@ export function Overview() {
           >
             {s.configured ? (
               <dl className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-baseline gap-x-2 gap-y-0.5">
+                <dt className="text-xs text-base-content/70">{t("overview.mode")}</dt>
+                <dd className="text-lg font-semibold">{modes}</dd>
                 <dt className="text-xs text-base-content/70">IPv4</dt>
                 <dd className="tabular truncate text-lg font-semibold" title={s.address ?? ""}>
                   {s.address ?? "–"}
@@ -193,10 +207,7 @@ export function Overview() {
                 </dd>
               </dl>
             ) : (
-              <div>
-                <div className="font-medium">{t("overview.passing")}</div>
-                <div className="text-xs text-base-content/70">{t("overview.passingHint")}</div>
-              </div>
+              <BridgePicture />
             )}
           </Tile>
 
