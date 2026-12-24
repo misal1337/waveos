@@ -175,12 +175,12 @@ one process across two looks five seconds apart (procd starts one that
 crashed again after 2 s), for the status daemon to answer on the host link,
 and for the PON to reach O5, operation, unless the receiver has no light or
 the OLT keeps the ONU disabled, in O7: then the PON says nothing about the new
-system. And it waits for a person: a sign-in to the panel (which the status
-daemon marks in ``/run/pond/signed-in``) or an ssh login, from an address
-other than the stick's own. Its own look at the status daemon comes from the
-stick itself and proves nothing of the kind; a sign-in proves that the stick
-is reached from the host's side, as it will be managed. After an update from
-the panel, sign in again once the stick answers.
+system. And it waits to be reached from the host's side, once the stored PVID of the
+SFP port is in force: a request to the status daemon (which marks it in
+``/run/pond/reached``) or an ssh login, from an address other than the stick's
+own. Its own look at the status daemon comes from the stick itself and proves
+nothing of the kind. No sign-in is needed: the panel left open after an
+update, or the program that installed the system, asks by itself.
 When all hold it runs ``onu-update commit``, which sets ``sw_commit``
 to the running bank, removes the trial's mark and switches the loader's
 multicast listener off (``mupgrade_en``). When they do not hold within 300
