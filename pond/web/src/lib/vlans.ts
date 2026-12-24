@@ -157,6 +157,20 @@ export function vlanPaths(
 /** Who puts the operator's VLAN on: the stick by itself, the stick as a person set it, the router. */
 export type TagMode = "auto" | "own" | "router";
 
+/** An untagged network of the stick's own has the router's untagged traffic: Router mode. */
+export const routing = (lans: { vlan: string }[]) => lans.some((l) => l.vlan === "");
+
+/** The VLAN a new connection starts with: the one in use, else the only one for internet; "" for none. */
+export function internetVlan(
+  p: { pvid: number; found: { vlan: number; kind: string }[] } | undefined,
+  mgmt: number | undefined,
+): string {
+  if (!p || mgmt == null) return "";
+  if (p.pvid !== 1 && p.pvid !== mgmt) return String(p.pvid);
+  const net = p.found.filter((f) => f.kind === "internet" && f.vlan !== 1);
+  return net.length === 1 ? String(net[0]?.vlan) : "";
+}
+
 /** Who does now, by the SFP port's PVID and the management VLAN @mgmt. */
 export const tagMode = (p: { pvid: number; auto: unknown }, mgmt: number): TagMode =>
   p.auto ? "auto" : p.pvid === mgmt ? "router" : "own";

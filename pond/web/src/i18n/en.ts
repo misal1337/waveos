@@ -903,6 +903,11 @@ export const en = {
     editConn: "Change: {name}, VLAN {vid}",
     kindLabel: "Kind of connection",
     vlan: "VLAN",
+    service: "Service name (optional)",
+    serviceHint: "Leave it empty unless your operator gave you one.",
+    serviceBad: "Up to 63 letters, digits and signs, without quotes or a backslash.",
+    vlanVoice: "For voice",
+    vlanTv: "For TV",
     vlanPlaceholder: "Pick or type a number",
     vlanList: "Show the operator's VLANs",
     vlanHint:
@@ -1020,6 +1025,8 @@ export const en = {
       "Your operator has more than one VLAN that could be the internet: {vlans}. Nothing was changed. Choose Manual and one of them, or set it on your router.",
     autoTagged:
       "Your router adds VLAN {vlans} itself, so the ONU leaves it alone. Turn the VLAN off on the router and the ONU takes over within about 5\u00a0min.",
+    routing:
+      "The ONU is the router now and uses the VLANs of its WAN page. What you set here applies again in Bridge mode.",
     autoPaused: "Paused: a change is on trial, or the ONU works as the router.",
     detect: "Detect VLAN",
     detecting: "Detecting…",

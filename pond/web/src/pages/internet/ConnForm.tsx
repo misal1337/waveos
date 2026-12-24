@@ -18,7 +18,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { X } from "lucide-react";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Controller, type FieldValues, type UseFormReturn, useForm } from "react-hook-form";
-import { useIpoeChange, useSessionChange } from "../../api/config";
+import { useIpoeChange, useMgmt, useSessionChange, useSfpPvid } from "../../api/config";
 import { useLive } from "../../api/live";
 import type { Family, OltLogin } from "../../api/types";
 import { Field, SaveState, useChangeState } from "../../components/Field";
@@ -32,6 +32,7 @@ import {
   ipv6Cidr,
   mac,
   required,
+  SERVICE_NAME,
   upTo,
   vlan,
   z,
@@ -45,9 +46,16 @@ import {
   served,
   sessions,
 } from "../../lib/state";
+import { internetVlan } from "../../lib/vlans";
 import { type Conn, ipoeIn, KINDS, type Kind, room, serviceIn } from "./conns";
 import { Choice, connName, FamilyField, hostSide, serviceName, useServices } from "./shared";
-import { VlanField, type VlanOption, type VlanUse, vlanOptions } from "./VlanField";
+import {
+  useVlanKind,
+  VlanField,
+  type VlanOption,
+  type VlanUse,
+  vlanOptions,
+} from "./VlanField";
 
 /** What a new connection keeps when its kind is changed: its VLAN, MAC address and families. */
 interface Draft {
@@ -71,6 +79,8 @@ interface Common {
   known: boolean;
   draft: Draft;
   onDraft: (d: Draft) => void;
+  /** The VLAN a new connection starts with, once known; "" for none. */
+  suggest: string;
   onDone: () => void;
   onCancel?: () => void;
   /** The PPPoE login the OLT sent, for a new session to start from. */
@@ -96,6 +106,7 @@ function useDraft<V extends FieldValues>(
 /** What a VLAN carries already, as the list of a connection of @kind shows it. */
 function useVlanUse(list: Conn[], kind: Kind, self?: string): (vid: string) => VlanUse {
   const { t } = useI18n();
+  const kindOf = useVlanKind();
   return (vid) => {
     const here = list.filter((c) => c.vlan === vid && c.key !== self);
     const other = here.find((c) => c.kind !== "pppoe");
@@ -108,7 +119,7 @@ function useVlanUse(list: Conn[], kind: Kind, self?: string): (vid: string) => V
     ];
     return names.length
       ? { text: t("internet.vlanHas", { list: names.join(t("internet.and")) }), closed: false }
-      : null;
+      : kindOf(vid);
   };
 }
 
@@ -180,6 +191,7 @@ function PppoeForm({ x, ...c }: Common & { x?: SessionView }) {
     user: x ? upTo(63) : required(t("form.required")),
     secret: x ? z.string().check(z.maxLength(255)) : required(t("internet.secretRequired")),
     pass: z.enum(["on", "off"]),
+    service: z.string().check(z.trim(), z.regex(SERVICE_NAME, t("internet.serviceBad"))),
     hostVlan: vlan(t),
     mac: mac(t),
     family: z.enum(["both", "ipv4", "ipv6"]),
@@ -192,6 +204,7 @@ function PppoeForm({ x, ...c }: Common & { x?: SessionView }) {
       user: x?.user ?? c.login?.user ?? "",
       secret: x ? "" : (c.login?.secret ?? ""),
       pass: (x ? x.pass : free(first)) ? "on" : "off",
+      service: x?.service ?? "",
       hostVlan: x ? downVlan(x) : first,
       mac: x?.mac ?? c.draft.mac,
       family: x?.family ?? c.draft.family,
@@ -225,6 +238,12 @@ function PppoeForm({ x, ...c }: Common & { x?: SessionView }) {
     if (form.getValues("hostVlan") === was) form.setValue("hostVlan", v, { shouldDirty: true });
     if (!chosen.current) form.setValue("pass", free(v) ? "on" : "off");
   };
+  /* biome-ignore lint/correctness/useExhaustiveDependencies: once, when the VLAN is known */
+  useEffect(() => {
+    if (x || !c.suggest || form.getValues("vlan")) return;
+    onVlan(c.suggest);
+    form.setValue("vlan", c.suggest);
+  }, [c.suggest]);
 
   const send = (v: Values) =>
     change.mutate(
@@ -236,6 +255,7 @@ function PppoeForm({ x, ...c }: Common & { x?: SessionView }) {
         /* The channel follows the service: onu-apply finds it. */
         GEM: "auto",
         MAC: v.mac,
+        SERVICE: v.service,
         FAMILY: v.family,
         PASS: v.pass,
         /* The service's own VLAN is kept as nothing, to follow the service. */
@@ -289,6 +309,12 @@ function PppoeForm({ x, ...c }: Common & { x?: SessionView }) {
             hint={x?.secretSet ? t("internet.passwordKept") : undefined}
             error={errors.secret?.message}
             {...form.register("secret")}
+          />
+          <Field
+            label={t("internet.service")}
+            hint={t("internet.serviceHint")}
+            error={errors.service?.message}
+            {...form.register("service")}
           />
         </div>
         <fieldset className="grid gap-2">
@@ -401,6 +427,10 @@ function IpoeForm({ kind, x, ...c }: Common & { kind: "static" | "dhcp"; x?: Ipo
     },
   });
   useDraft(form, c.onDraft, !x);
+  /* biome-ignore lint/correctness/useExhaustiveDependencies: once, when the VLAN is known */
+  useEffect(() => {
+    if (!x && c.suggest && !form.getValues("vlan")) form.setValue("vlan", c.suggest);
+  }, [c.suggest]);
   const { errors, isDirty } = form.formState;
   const [service, family] = form.watch(["vlan", "family"]);
   const v4 = family !== "ipv6";
@@ -626,6 +656,10 @@ export function ConnForm({
   /* A new form after each connection added. */
   const [round, setRound] = useState(0);
   const k = editing?.kind ?? kind;
+  /* The VLAN page's internet VLAN, while no connection runs in it. */
+  const pvid = useSfpPvid().data;
+  const mgmt = useMgmt().data;
+  const net = internetVlan(pvid, mgmt?.vlan);
   const full = !editing && !room(list);
   const common: Common = {
     list,
@@ -633,6 +667,7 @@ export function ConnForm({
     known: !ready || options.length > 0,
     draft,
     onDraft: setDraft,
+    suggest: list.some((x) => x.vlan === net) ? "" : net,
     login: editing || round > 0 ? null : login,
     onDone: editing
       ? onEditDone

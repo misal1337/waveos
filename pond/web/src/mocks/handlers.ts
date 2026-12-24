@@ -202,6 +202,7 @@ if (SCENARIO === "sessions" || SCENARIO === "demo" || SCENARIO === "production")
     id,
     user: family === "ipv6" ? `user${id}@example.net/ipv6` : `user${id}@example.net`,
     secret_set: true,
+    service: "",
     gem: "auto",
     vlan: "410",
     mac: id === 1 ? "00:00:5e:00:53:a1" : "",
@@ -1603,6 +1604,7 @@ const stick = [
           id,
           user: "",
           secret_set: false,
+          service: "",
           gem: "auto",
           vlan: "",
           mac: "",
@@ -1624,6 +1626,7 @@ const stick = [
       if (body.USER) x.user = body.USER;
       if (body.SECRET) x.secret_set = true;
       if (body.VLAN !== undefined) x.vlan = body.VLAN;
+      if (body.SERVICE !== undefined) x.service = body.SERVICE;
       if (body.MAC !== undefined) x.mac = body.MAC;
       if (body.FAMILY === "ipv4" || body.FAMILY === "ipv6" || body.FAMILY === "both")
         x.family = body.FAMILY;

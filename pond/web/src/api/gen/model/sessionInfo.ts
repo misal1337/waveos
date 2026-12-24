@@ -19,6 +19,8 @@ export interface SessionInfo {
   gem: string;
   vlan: string;
   mac: string;
+  /** The PPPoE service name asked for; "" for any. */
+  service: string;
   family: Family;
   /** Whether the session hands its address down to the host ("on") or keeps it. */
   pass: SessionInfoPass;

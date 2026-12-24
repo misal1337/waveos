@@ -1355,8 +1355,8 @@ static void lans_drop(const char *text, const char *conn, char *change, size_t c
 /*
  * A session of the stick's own: ID, 1 to 7, or none for the first free one;
  * USER and SECRET, its account, an empty USER removing the session (an
- * absent SECRET keeps the one there is); VLAN, MAC, GEM, FAMILY, PASS and
- * HOST_VLAN. onu-config judges them, and takes over the WAN's settings of before,
+ * absent SECRET keeps the one there is); VLAN, MAC, GEM, SERVICE, FAMILY,
+ * PASS and HOST_VLAN. onu-config judges them, and takes over the WAN's settings of before,
  * which the first session took when it had none of its own. A session
  * removed takes the networks that go out by it with it, and so does one
  * that hands its address down, PASS=on. Sessions and the IPoE connections
@@ -1368,7 +1368,7 @@ int prov_session_write(const char *val, char *err, size_t errcap,
 	static char text[TEXT_MAX], change[TEXT_MAX];
 	char id[VALUE_MAX], user[USER_MAX + 2], secret[SECRET_MAX + 2],
 		vlan[VALUE_MAX], mac[VALUE_MAX], gem[VALUE_MAX], fam[VALUE_MAX],
-		pass[VALUE_MAX], host[VALUE_MAX];
+		pass[VALUE_MAX], host[VALUE_MAX], service[VALUE_MAX];
 	const char *i = line_value(val, "ID", id, sizeof(id));
 	const char *u = line_value(val, "USER", user, sizeof(user));
 	const char *sec = line_value(val, "SECRET", secret, sizeof(secret));
@@ -1378,6 +1378,7 @@ int prov_session_write(const char *val, char *err, size_t errcap,
 	const char *f = line_value(val, "FAMILY", fam, sizeof(fam));
 	const char *p = line_value(val, "PASS", pass, sizeof(pass));
 	const char *h = line_value(val, "HOST_VLAN", host, sizeof(host));
+	const char *s = line_value(val, "SERVICE", service, sizeof(service));
 	struct account acct[SESSIONS];
 	char conn[16], key[32];
 	int n = 0;
@@ -1437,6 +1438,8 @@ int prov_session_write(const char *val, char *err, size_t errcap,
 			append(change, sizeof(change), &len, "SESSION%d_MAC=%s\n", n, m);
 		if (g)
 			append(change, sizeof(change), &len, "SESSION%d_GEM=%s\n", n, g);
+		if (s)
+			append(change, sizeof(change), &len, "SESSION%d_SERVICE=%s\n", n, s);
 		if (f)
 			append(change, sizeof(change), &len, "SESSION%d_FAMILY=%s\n", n, f);
 		if (p)

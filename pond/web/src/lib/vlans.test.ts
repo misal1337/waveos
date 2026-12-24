@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { BRIDGE, LIVE, NETWORK } from "../mocks/fixture";
-import { linkRole, vlanMatrix, vlanPaths, tagMode } from "./vlans";
+import { internetVlan, linkRole, tagMode, vlanMatrix, vlanPaths } from "./vlans";
 
 describe("the VLANs on the ports", () => {
   const m = vlanMatrix(NETWORK, BRIDGE, LIVE, [
@@ -144,5 +144,23 @@ describe("who puts the operator's VLAN on", () => {
     expect(tagMode({ pvid: 744, auto: {} }, 4094)).toBe("auto");
     expect(tagMode({ pvid: 4094, auto: null }, 4094)).toBe("router");
     expect(tagMode({ pvid: 744, auto: null }, 4094)).toBe("own");
+  });
+});
+
+describe("the VLAN a new connection starts with", () => {
+  const found = [
+    { vlan: 100, kind: "internet" },
+    { vlan: 660, kind: "voice" },
+  ];
+  it("is the one in use, else the only one for internet", () => {
+    expect(internetVlan({ pvid: 744, found }, 4094)).toBe("744");
+    expect(internetVlan({ pvid: 4094, found }, 4094)).toBe("100");
+    expect(internetVlan({ pvid: 1, found }, 4094)).toBe("100");
+  });
+  it("is none with two for internet, with voice alone, or before the ONU answered", () => {
+    const two = [...found, { vlan: 200, kind: "internet" }];
+    expect(internetVlan({ pvid: 4094, found: two }, 4094)).toBe("");
+    expect(internetVlan({ pvid: 4094, found: found.slice(1) }, 4094)).toBe("");
+    expect(internetVlan(undefined, 4094)).toBe("");
   });
 });

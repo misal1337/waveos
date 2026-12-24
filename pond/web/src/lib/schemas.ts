@@ -81,3 +81,6 @@ export const required = (message: string) => z.string().check(z.trim(), z.minLen
 export const upTo = (n: number) => z.string().check(z.trim(), z.maxLength(n));
 
 export { z };
+
+/** A PPPoE service name, or none: what the stick takes (onu-utils/src/settings.c). */
+export const SERVICE_NAME = /^(?!\s)[ !#-&(-[\]-~]{0,63}$/;

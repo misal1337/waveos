@@ -14,6 +14,8 @@ export type SetSessionBody = {
   HOST_VLAN?: string;
   GEM?: string;
   MAC?: string;
+  /** The PPPoE service name asked for, up to 63 characters; empty for any. */
+  SERVICE?: string;
   /** ipv4, ipv6 or both */
   FAMILY?: string;
   /** on or off */

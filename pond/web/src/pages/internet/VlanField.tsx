@@ -12,6 +12,7 @@
 
 import { ChevronDown } from "lucide-react";
 import { type KeyboardEvent, useId, useRef, useState } from "react";
+import { useSfpPvid } from "../../api/config";
 import { Dot } from "../../components/ui";
 import { useI18n } from "../../i18n";
 import type { Service } from "../../lib/omci";
@@ -37,6 +38,17 @@ export function vlanOptions(list: Service[]): VlanOption[] {
 
 /** What a VLAN carries already, and whether it is closed to the connection in hand. */
 export type VlanUse = { text: string; closed: boolean } | null;
+
+/** Which of the operator's VLANs are for voice or television, for the list. */
+export function useVlanKind(): (vid: string) => VlanUse {
+  const { t } = useI18n();
+  const found = useSfpPvid().data?.found ?? [];
+  return (vid) => {
+    const kind = found.find((f) => String(f.vlan) === vid)?.kind;
+    if (kind !== "voice" && kind !== "tv") return null;
+    return { text: t(kind === "voice" ? "internet.vlanVoice" : "internet.vlanTv"), closed: false };
+  };
+}
 
 /* The most VLANs the list shows at once; a number typed narrows it. */
 const SHOWN = 100;

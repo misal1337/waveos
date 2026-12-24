@@ -895,6 +895,11 @@ export const pl: Dictionary = {
     editConn: "Zmień: {name}, VLAN {vid}",
     kindLabel: "Rodzaj połączenia",
     vlan: "VLAN",
+    service: "Nazwa usługi (opcjonalna)",
+    serviceHint: "Zostaw puste, chyba że operator ją podał.",
+    serviceBad: "Do 63 liter, cyfr i znaków, bez cudzysłowów i ukośnika wstecznego.",
+    vlanVoice: "Dla telefonu",
+    vlanTv: "Dla TV",
     vlanPlaceholder: "Wybierz albo wpisz numer",
     vlanList: "Pokaż VLAN-y od operatora",
     vlanHint:
@@ -1014,6 +1019,8 @@ export const pl: Dictionary = {
       "Operator ma więcej niż jeden VLAN, który może być internetem: {vlans}. Nic nie zmieniono. Wybierz jeden poniżej albo ustaw go na routerze.",
     autoTagged:
       "Router sam dodaje VLAN {vlans}, więc wkładka go nie rusza. Wyłącz VLAN na routerze, a wkładka przejmie to w ciągu około 5\u00a0min.",
+    routing:
+      "ONU jest teraz routerem i używa VLAN-ów ze strony WAN. To ustawienie działa znowu w trybie Bridge.",
     autoPaused: "Wstrzymane: zmiana jest na próbie albo wkładka pracuje jako router.",
     detect: "Wykryj VLAN",
     detecting: "Wykrywanie…",

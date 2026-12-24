@@ -24,6 +24,7 @@ import {
   useMgmt,
   useRestart,
   useSessionChange,
+  useSfpPvid,
 } from "../../api/config";
 import { request } from "../../api/client";
 import { useLive } from "../../api/live";
@@ -31,10 +32,12 @@ import { Field } from "../../components/Field";
 import { Badge, Card } from "../../components/ui";
 import { useI18n } from "../../i18n";
 import { ip4, net4 } from "../../lib/ipv4";
+import { SERVICE_NAME } from "../../lib/schemas";
 import { lans } from "../../lib/state";
+import { internetVlan } from "../../lib/vlans";
 import { conns } from "./conns";
 import { useServices } from "./shared";
-import { VlanField, vlanOptions } from "./VlanField";
+import { useVlanKind, VlanField, vlanOptions } from "./VlanField";
 
 type WanKind = "dhcp" | "static" | "pppoe";
 type Selected = "bridge" | "router";
@@ -74,6 +77,8 @@ export function ModeCard() {
   const { t } = useI18n();
   const { data: live } = useLive();
   const mgmt = useMgmt().data;
+  const pvid = useSfpPvid().data;
+  const kindOf = useVlanKind();
   const { list: services, ready } = useServices();
   const options = useMemo(() => vlanOptions(services), [services]);
   const list = conns(live);
@@ -82,18 +87,19 @@ export function ModeCard() {
   const isBridge = list.length === 0 && allLans.length === 0;
   const isRouter = list.length > 0 && allLans.length > 0;
   const untaggedLan = allLans.find((l) => l.vlan === "");
-  const mgmtAddr = mgmt?.address ?? "192.168.1.1/24";
-  const mgmtIp = mgmtAddr.split("/")[0] ?? "192.168.1.1";
+  const mgmtAddr = mgmt?.address ?? "192.168.0.1/24";
+  const mgmtIp = mgmtAddr.split("/")[0] ?? "192.168.0.1";
   const mgmtNet = net4(mgmtAddr);
 
   const [selected, setSelected] = useState<Selected | null>(null);
   const mode: Selected = selected ?? (isRouter ? "router" : "bridge");
 
   const [wanKind, setWanKind] = useState<WanKind>("dhcp");
-  const [vlan, setVlan] = useState("");
+  const [typedVlan, setVlan] = useState<string | null>(null);
   const [wanMac, setWanMac] = useState("");
   const [pppUser, setPppUser] = useState("");
   const [pppPass, setPppPass] = useState("");
+  const [service, setService] = useState("");
   const [staticAddr, setStaticAddr] = useState("");
   const [staticGw, setStaticGw] = useState("");
   const [staticDns, setStaticDns] = useState("");
@@ -122,10 +128,14 @@ export function ModeCard() {
     parsedLan.first <= mgmtNet.last &&
     parsedLan.last >= mgmtNet.first;
 
+  /* The VLAN page's, until another is typed. */
+  const vlan = typedVlan ?? internetVlan(pvid, mgmt?.vlan);
   const vlanValid = vlan === "" || (/^\d+$/.test(vlan) && +vlan >= 1 && +vlan <= 4094);
   const cleanMac = wanMac.trim().replace(/-/g, ":").toUpperCase();
   const macValid = cleanMac === "" || /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(cleanMac);
-  const pppValid = wanKind !== "pppoe" || (pppUser.trim() !== "" && pppPass !== "");
+  const serviceValid = SERVICE_NAME.test(service.trim());
+  const pppValid =
+    wanKind !== "pppoe" || (pppUser.trim() !== "" && pppPass !== "" && serviceValid);
   const staticNet = net4(staticAddr);
   const staticGwNum = ip4(staticGw.trim());
   const staticValid =
@@ -153,7 +163,9 @@ export function ModeCard() {
           GEM: "auto",
           MAC: cleanMac,
           FAMILY: "both",
-          PASS: "",
+          SERVICE: service.trim(),
+          /* The ONU keeps the address: its own network goes out by it. */
+          PASS: "off",
           HOST_VLAN: "",
         });
       } else if (wanKind === "static") {
@@ -324,7 +336,7 @@ export function ModeCard() {
                 onChange={setVlan}
                 onBlur={() => {}}
                 options={options}
-                use={() => null}
+                use={kindOf}
                 known={ready && options.length > 0}
                 error={vlan !== "" && !vlanValid ? t("sfp.mgmtVlanRequired") : undefined}
               />
@@ -374,6 +386,13 @@ export function ModeCard() {
                 secret
                 value={pppPass}
                 onInput={(e) => setPppPass(e.currentTarget.value)}
+              />
+              <Field
+                label={t("internet.service")}
+                hint={t("internet.serviceHint")}
+                value={service}
+                onInput={(e) => setService(e.currentTarget.value)}
+                error={!serviceValid ? t("internet.serviceBad") : undefined}
               />
             </div>
           )}

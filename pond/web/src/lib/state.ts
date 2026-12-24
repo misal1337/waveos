@@ -156,6 +156,8 @@ export interface SessionView {
   id: number;
   user: string;
   secretSet: boolean;
+  /** The PPPoE service name asked for; "" for any. */
+  service: string;
   vlan: string;
   mac: string;
   gem: string;
@@ -202,6 +204,7 @@ export function sessions(live: Live | undefined): SessionView[] {
     id: x.id,
     user: x.user,
     secretSet: x.secret_set,
+    service: x.service ?? "",
     vlan: x.vlan,
     mac: x.mac,
     gem: x.gem,

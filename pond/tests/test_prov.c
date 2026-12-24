@@ -2132,12 +2132,15 @@ static void test_panel_values(void)
 		      file_has("/run/onu-pppoe1", "user@example.net example-secret"),
 	      "an account makes the stick hold a session, in the operator's VLAN");
 	rc = prov_session_set("USER=user@example.net/ipv6\nSECRET=example-secret\n"
-			      "VLAN=410\nFAMILY=ipv6\n",
+			      "VLAN=410\nSERVICE=internet\nFAMILY=ipv6\n",
 			      err, sizeof(err));
 	s = settled(buf, sizeof(buf));
 	check(rc == 0 && file_has("/run/onu.conf", "SESSION2_FAMILY=ipv6") &&
 		      file_has("/run/onu-pppoe2", "user@example.net/ipv6 example-secret"),
 	      "a second account takes the first free session");
+	check(strstr(s, "\"service\":\"internet\",\"family\":\"ipv6\"") != NULL &&
+		      file_has("/run/onu.conf", "SESSION2_SERVICE=internet"),
+	      "with the service name it asks for");
 	check(strstr(s, "\"id\":1,") && strstr(s, "\"id\":2,") &&
 		      strstr(s, "\"family\":\"ipv6\",\"pass\":\"on\",\"host_vlan\":\"\","
 				"\"hands_on\":false"),

@@ -5009,6 +5009,10 @@
                   "MAC": {
                     "type": "string"
                   },
+                  "SERVICE": {
+                    "type": "string",
+                    "description": "The PPPoE service name asked for, up to 63 characters; empty for any."
+                  },
                   "FAMILY": {
                     "type": "string",
                     "description": "ipv4, ipv6 or both"
@@ -7670,6 +7674,10 @@
           "mac": {
             "type": "string"
           },
+          "service": {
+            "type": "string",
+            "description": "The PPPoE service name asked for; \"\" for any."
+          },
           "family": {
             "$ref": "#/components/schemas/Family"
           },
@@ -7759,6 +7767,7 @@
           "gem",
           "vlan",
           "mac",
+          "service",
           "family",
           "pass",
           "host_vlan",

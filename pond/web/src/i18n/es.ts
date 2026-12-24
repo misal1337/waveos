@@ -905,6 +905,11 @@ export const es: Dictionary = {
     editConn: "Cambiar: {name}, VLAN {vid}",
     kindLabel: "Tipo de conexión",
     vlan: "VLAN",
+    service: "Nombre del servicio (opcional)",
+    serviceHint: "Déjelo vacío salvo que su operador le haya dado uno.",
+    serviceBad: "Hasta 63 letras, cifras y signos, sin comillas ni barra invertida.",
+    vlanVoice: "Para voz",
+    vlanTv: "Para TV",
     vlanPlaceholder: "Elige o escribe un número",
     vlanList: "Mostrar las VLAN del operador",
     vlanHint:
@@ -1024,6 +1029,8 @@ export const es: Dictionary = {
       "Su operador tiene más de una VLAN que podría ser la de internet: {vlans}. No se ha cambiado nada. Elija una abajo o configúrela en su router.",
     autoTagged:
       "Su router ya pone la VLAN {vlans}, así que la ONU no la toca. Desactive la VLAN en el router y la ONU se encargará en unos 5\u00a0min.",
+    routing:
+      "La ONU es ahora el router y usa las VLAN de su página WAN. Lo que configure aquí vuelve a aplicarse en modo Bridge.",
     autoPaused: "En pausa: hay un cambio a prueba o la ONU trabaja como router.",
     detect: "Detectar VLAN",
     detecting: "Detectando…",

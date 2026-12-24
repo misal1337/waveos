@@ -12,12 +12,14 @@
 import { Search } from "lucide-react";
 import { useState } from "react";
 import { useMgmt, usePvidChange, useSfpPvid } from "../api/config";
+import { useLive } from "../api/live";
 import type { SfpPvid } from "../api/types";
 import { Field, SaveState, useChangeState } from "../components/Field";
 import { QueryState } from "../components/Read";
 import { Card } from "../components/ui";
 import { type Key, useI18n } from "../i18n";
-import { type TagMode, tagMode } from "../lib/vlans";
+import { lans } from "../lib/state";
+import { routing, type TagMode, tagMode } from "../lib/vlans";
 
 /** What the stick's own search for the operator's VLAN says. */
 const AUTO_STATE = {
@@ -69,6 +71,7 @@ export function VlanCard() {
   const change = usePvidChange();
   const state = useChangeState(change);
   const now = useNow();
+  const router = routing(lans(useLive().data));
   const p = pvid.data;
   const own = mgmt.data?.vlan;
   const [pick, setPick] = useState<TagMode | null>(null);
@@ -110,7 +113,7 @@ export function VlanCard() {
           (
             <div className="grid gap-4">
               <p role="status" className="text-base font-medium">
-                {now(p, mode)}
+                {router ? t("vlan.routing") : now(p, mode)}
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <button
