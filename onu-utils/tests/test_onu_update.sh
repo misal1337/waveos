@@ -412,11 +412,20 @@ for n in 0 1 2 3 4 5 6 7; do
 	cat "$ONU_ROOT/dev/mtd$n"
 done >"$T/whole"
 check 'cmp -s "$T/copy" "$T/whole"'
-# A partition that /proc/mtd does not name: no copy, and a failure.
+# The copy is of what /proc/mtd names, whichever board it is: without config,
+# all the others.
 sed -i.bak '/"config"/d' "$ONU_ROOT/proc/mtd"
 "$BUILD/onu-update" backup >"$T/copy" 2>"$T/err"
 rc=$?
-check '[ $rc -ne 0 ] && grep -q "no partition config" "$T/err"'
+sed -n 's/^mtd\([0-9]*\):.*/\1/p' "$ONU_ROOT/proc/mtd" | while read -r n; do
+	cat "$ONU_ROOT/dev/mtd$n"
+done >"$T/rest"
+check '[ $rc -eq 0 ] && cmp -s "$T/copy" "$T/rest" && ! cmp -s "$T/copy" "$T/whole"'
+# A flash that names none: no copy, and a failure.
+echo "dev:    size   erasesize  name" >"$ONU_ROOT/proc/mtd"
+"$BUILD/onu-update" backup >"$T/copy" 2>"$T/err"
+rc=$?
+check '[ $rc -ne 0 ] && [ ! -s "$T/copy" ] && grep -q "no partitions found" "$T/err"'
 teardown
 
 if command -v openssl >/dev/null 2>&1; then
@@ -485,11 +494,11 @@ if command -v openssl >/dev/null 2>&1; then
 	rm "$ONU_ROOT/etc/onu-update.keys"
 	run check "$T/signed.bin"
 	check '[ $rc -eq 0 ] && echo "$out" | grep -qx SIGNATURE=unknown'
-	# The image's own file, whose comments are not all ASCII: one key, read
-	# without a complaint.
+	# The image's own file, whose comments are not all ASCII: every key of it,
+	# read without a complaint.
 	cp "$HERE/../br2-external/board/dfp-34x-2c3/overlay/etc/onu-update.keys" "$ONU_ROOT/etc/"
 	run status
-	check '[ "$(echo "$out" | grep -c ^KEY=)" -eq 1 ] && [ -z "$err" ]'
+	check '[ "$(echo "$out" | grep -c ^KEY=)" -eq "$(grep -c ^ed25519 "$ONU_ROOT/etc/onu-update.keys")" ] && [ -z "$err" ]'
 	teardown
 else
 	echo "no openssl: the tests of signatures are skipped"
