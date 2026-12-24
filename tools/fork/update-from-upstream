@@ -1,0 +1,68 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# Bring a newer ReefOS into this fork and keep what the fork adds: the ONU
+# tags the operator's VLAN, the panel stays reachable untagged, and the panel
+# has a Detect VLAN button.
+#
+#   tools/fork/update-from-upstream [--push] [REF]
+#
+# REF is a tag or branch of the original repository, its newest v* tag without
+# one. The merge is made without a working tree, in a clone of its own under
+# FORK_CACHE. On a conflict, or when one of the additions is missing from the
+# result, it stops and publishes nothing. Only --push writes to the fork.
+
+set -eu
+UPSTREAM=https://github.com/micallan17/open-wave-fiber-onu-fw.git
+FORK=https://github.com/misal1337/open-wave-fiber-onu-fw.git
+CACHE=${FORK_CACHE:-${HOME:?}/.cache/reefos-fork.git}
+push=
+[ "${1:-}" = --push ] && { push=1; shift; }
+ref=${1:-}
+
+die() { echo "update-from-upstream: $*" >&2; exit 1; }
+
+[ -d "$CACHE" ] || git clone -q --bare --filter=blob:none --single-branch --branch main "$FORK" "$CACHE"
+cd "$CACHE"
+git fetch -q "$FORK" +refs/heads/main:refs/heads/main
+[ -n "$ref" ] || ref=$(git ls-remote --tags --refs "$UPSTREAM" 'v*' |
+	sed 's,.*refs/tags/,,' | sort -V | tail -n 1)
+[ -n "$ref" ] || die "the original repository has no release"
+git fetch -q --filter=blob:none "$UPSTREAM" "$ref"
+theirs=$(git rev-parse 'FETCH_HEAD^{commit}')
+ours=$(git rev-parse refs/heads/main)
+if git merge-base --is-ancestor "$theirs" "$ours"; then
+	echo "$ref is in the fork already"
+	exit 0
+fi
+
+out=$(git merge-tree --write-tree --name-only "$ours" "$theirs") || {
+	echo "$out" | sed 1d >&2
+	die "$ref conflicts with the fork's changes; nothing was published"
+}
+tree=$(echo "$out" | head -n 1)
+
+# What the fork adds has to be in the result.
+has() {
+	git grep -q -F -e "$2" "$tree" -- "$1" || die "$ref: $1 has lost: $2; nothing was published"
+}
+has omcid/target/hw_kernel.c 'uni_pvid_sync((int)ifindex, want, n_want)'
+has omcid/target/hw_kernel.c 'cpu_vlan_sync(pvid)'
+has omcid/target/hw_kernel.c 'tc_gact_add(uni, TC_PRIO_UNTAGGED, &arp)'
+has onu-utils/src/tcrule.c 'TCA_FLOWER_KEY_ARP_TIP'
+has onu-utils/scripts/onu-pvid 'rules_page || {'
+has onu-utils/scripts/onu-pvid 'pref "$PVID_TRAP" dst "$address" hw trap'
+has pond/web/src/pages/SfpPage.tsx 'onClick={runDetect}'
+has pond/web/src/i18n/en.ts 'detect: "Detect VLAN"'
+
+commit=$(git -c user.name=misal1337 \
+	-c user.email=326385204+misal1337@users.noreply.github.com \
+	commit-tree "$tree" -p "$ours" -p "$theirs" -m "Merge ReefOS $ref")
+echo "merged $ref as $commit"
+if [ -n "$push" ]; then
+	git push -q "$FORK" "$commit:refs/heads/main"
+	echo "pushed; start the image build with:"
+	echo "  gh workflow run wavefiber-ci.yml -R misal1337/open-wave-fiber-onu-fw -f build_full_image=true"
+else
+	echo "nothing was pushed; run it again with --push"
+fi
