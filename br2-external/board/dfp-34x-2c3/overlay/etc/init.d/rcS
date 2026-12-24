@@ -250,8 +250,9 @@ onu-mgmt start "$MGMT_VLAN" "$MGMT_ADDRESS" "$DATA_ADDRESS" "$MGMT_GATEWAY" || {
 	MGMT_ADDRESS=$BOARD_MGMT_ADDRESS
 	onu-mgmt start "$MGMT_VLAN" "$MGMT_ADDRESS" "$DATA_ADDRESS"
 }
-# The SFP port's PVID, the stored one (SFP_PVID), 1 without one: with the
-# management VLAN's the host's untagged frames reach management.
+# The SFP port's PVID, the management VLAN's at every start; the stored one
+# (SFP_PVID) comes in force once the OLT's VLANs are there (onu-pvid follow).
+# With the management VLAN's the host's untagged frames reach management.
 onu-pvid apply || warn "the SFP port's PVID is not in force: untagged frames go to the OLT"
 PVID=$(sed -n 's/^PVID=//p' /run/onu-pvid 2>/dev/null)
 # onu-mgmt start above already wrote /run/onu-mgmt with the real MGMT_VLAN,
