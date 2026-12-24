@@ -29,6 +29,8 @@ export interface Identity {
   /** Absent from a stick whose pond predates them. */
   loid?: string;
   loid_password_set?: boolean;
+  /** A stored change waits for the next start. Absent from a stick whose pond predates it. */
+  restart_needed?: boolean;
   sw_version?: string;
   sw_version0?: string;
   sw_version1?: string;

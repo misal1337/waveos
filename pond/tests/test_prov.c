@@ -2035,6 +2035,12 @@ static void test_panel_values(void)
 		      strstr(s, "\"source\":\"store\""),
 	      "the identity is served, and whether a PLOAM password is set");
 	check(!strstr(s, "0123456789"), "but never the PLOAM password itself");
+	check(strstr(s, "\"restart_needed\":false") != NULL, "no change of it waits");
+	put("/run/onu-identity-waits", "", 0644);
+	s = render(prov_identity, buf, sizeof(buf), &e);
+	check(strstr(s, "\"restart_needed\":true") != NULL, "a stored one waits for a start");
+	unlink(prov_path("/run/onu-identity-waits", file, sizeof(file)));
+	s = render(prov_identity, buf, sizeof(buf), &e);
 	check(strstr(s, "\"loid\":\"example-line\"") &&
 		      strstr(s, "\"loid_password_set\":true") && !strstr(s, "lpw00000"),
 	      "the logical ONU ID is served, its password only as set or not");

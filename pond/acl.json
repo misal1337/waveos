@@ -59,6 +59,7 @@
                 "monitor_new",
                 "monitor_off",
                 "restart",
+                "restart_keep",
                 "mode_bridge",
                 "factory_reset",
                 "date_set",

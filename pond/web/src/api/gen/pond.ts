@@ -8446,7 +8446,7 @@ export const getSetIdentityUrl = () => {
 };
 
 /**
- * How the stick introduces itself to the OLT, and the subscriber ports it tells the OLT of; a key left out keeps its value. A change registers again.
+ * How the stick introduces itself to the OLT, and the subscriber ports it tells the OLT of; a key left out keeps its value. A change is stored, and the stick registers under it from its next start.
  * @summary Change identity
  */
 export const setIdentity = async (
@@ -10187,7 +10187,7 @@ export const getSystemRestartUrl = () => {
 };
 
 /**
- * @summary Restart the stick a second after the answer
+ * @summary Restart the stick a second after the answer, in the system that runs, on trial or not
  */
 export const systemRestart = async (options?: Parameters<typeof pondFetch>[1]): Promise<Ok> => {
   return pondFetch<Ok>(getSystemRestartUrl(), {
@@ -10224,7 +10224,7 @@ export type SystemRestartMutationResult = NonNullable<Awaited<ReturnType<typeof 
 export type SystemRestartMutationError = UnauthorisedResponse;
 
 /**
- * @summary Restart the stick a second after the answer
+ * @summary Restart the stick a second after the answer, in the system that runs, on trial or not
  */
 export const useSystemRestart = <TError = UnauthorisedResponse, TContext = unknown>(
   options?: {

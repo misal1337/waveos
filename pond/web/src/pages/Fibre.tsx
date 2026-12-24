@@ -14,25 +14,27 @@
  */
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Check, CircleAlert, Eye, Minus, Network, X } from "lucide-react";
+import { Check, CircleAlert, Eye, Minus, Network, RotateCw, X } from "lucide-react";
 import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { Controller, type Resolver, useForm } from "react-hook-form";
+import { Controller, type Resolver, type UseFormReturn, useForm } from "react-hook-form";
 import {
   useFakeOk,
   useFakeOkChange,
+  useHwOpt,
+  useHwOptSet,
   useIdentity,
   useIdentityChange,
   useOltLogin,
   useOmci,
-  useHwOpt,
-  useHwOptSet,
   useOpticsHistory,
   usePonDrop,
+  useRestart,
   useServiceRuleChange,
 } from "../api/config";
 import { useLive, useTraffic } from "../api/live";
-import type { Identity, OltLogin, PotsPorts, ServiceRule, UniPorts, UniReport } from "../api/types";
+import type { Identity, OltLogin, ServiceRule, UniReport } from "../api/types";
 import { Caret, opens } from "../components/CardTable";
 import { Combobox } from "../components/Combobox";
 import { useConfirm } from "../components/Confirm";
@@ -45,10 +47,17 @@ import { PanelCard, SidePanel, withPanel } from "../components/SidePanel";
 import { HistoryNote, Sparkline } from "../components/TrafficChart";
 import { Badge, Card, Detail, Facts, Figure, GroupRow, Stat, TABLE } from "../components/ui";
 import { type Key, useI18n } from "../i18n";
-import { bitrate, dbmText, decimal, duration, integer, localDateTime, utcTooltip } from "../lib/format";
+import {
+  bitrate,
+  dbmText,
+  decimal,
+  duration,
+  integer,
+  localDateTime,
+  utcTooltip,
+} from "../lib/format";
 import { handOltLogin } from "../lib/handoff";
 import { OLT_PRESETS, type OltPreset } from "../lib/oltPresets";
-import { detectRxDip, eqdEstimate, GPON_DOWN_FEC_BPS } from "../lib/optics";
 import {
   type Channel,
   type Clash,
@@ -67,6 +76,7 @@ import {
   type VlanRule,
   vlanRules,
 } from "../lib/omci";
+import { detectRxDip, eqdEstimate, GPON_DOWN_FEC_BPS } from "../lib/optics";
 import { upTo, z } from "../lib/schemas";
 import {
   fibre,
@@ -344,20 +354,21 @@ function LineState() {
                       up: decimal(GPON_UP_BPS / 1e9, 2, lang),
                     }),
               ],
-              onu?.eqd != null && (() => {
-                const est = eqdEstimate(onu.eqd);
-                return [
-                  t("fibre.eqd"),
-                  <span key="eqd" title={t("fibre.eqdHint")}>
-                    {est.km != null
-                      ? t("fibre.eqdWithDist", {
-                          us: decimal(est.us, 1, lang),
-                          km: decimal(est.km, 1, lang),
-                        })
-                      : t("fibre.regEqd", { us: decimal(est.us, 1, lang) })}
-                  </span>,
-                ] as const;
-              })(),
+              onu?.eqd != null &&
+                (() => {
+                  const est = eqdEstimate(onu.eqd);
+                  return [
+                    t("fibre.eqd"),
+                    <span key="eqd" title={t("fibre.eqdHint")}>
+                      {est.km != null
+                        ? t("fibre.eqdWithDist", {
+                            us: decimal(est.us, 1, lang),
+                            km: decimal(est.km, 1, lang),
+                          })
+                        : t("fibre.regEqd", { us: decimal(est.us, 1, lang) })}
+                    </span>,
+                  ] as const;
+                })(),
               !mib.empty && [
                 t("fibre.encryption"),
                 encrypted ? t("fibre.encryptedN", { n: encrypted }) : t("fibre.encryptedNone"),
@@ -1438,7 +1449,17 @@ const EXTENDED_FIELDS: string[] = ["sw_version0", "sw_version1", "pack_version"]
  * where no managed entity carries it.
  */
 const IDENTITY_FIELDS: {
-  field: Exclude<keyof Values, "serial" | "loid" | "ploam" | "loid_secret">;
+  field: Exclude<
+    keyof Values,
+    | "serial"
+    | "loid"
+    | "ploam"
+    | "loid_secret"
+    | "uni_report"
+    | "uni_ports"
+    | "pots_ports"
+    | "fake_ok"
+  >;
   key: string;
   label: Key;
   group: Group;
@@ -1546,17 +1567,14 @@ const identitySchema = (rule: string) =>
     pack_version: upTo(14),
     ploam: z.string().check(z.maxLength(36)),
     loid_secret: z.string().check(z.maxLength(12)),
+    uni_report: z.enum(["both", "pptp", "veip"]),
+    uni_ports: z.number(),
+    pots_ports: z.number(),
+    fake_ok: z.boolean(),
   });
 type Values = z.infer<ReturnType<typeof identitySchema>>;
 
-/* The checks of the fields @names only: a field a form does not show cannot stop it. */
-function identityResolver(rule: string, names: (keyof Values)[]): Resolver<Values> {
-  const mask: { [k in keyof Values]?: true } = {};
-  for (const n of names) mask[n] = true;
-  return zodResolver(z.pick(identitySchema(rule), mask)) as unknown as Resolver<Values>;
-}
-
-function initial(i: Identity): Values {
+function initial(i: Identity, fake: boolean): Values {
   return {
     serial: i.serial,
     loid: i.loid ?? "",
@@ -1573,6 +1591,10 @@ function initial(i: Identity): Values {
     pack_version: i.pack_version ?? "",
     ploam: "",
     loid_secret: "",
+    uni_report: i.uni_report ?? "both",
+    uni_ports: i.uni_ports ?? 1,
+    pots_ports: i.pots_ports ?? 0,
+    fake_ok: fake,
   };
 }
 
@@ -1633,69 +1655,72 @@ function useOltNote() {
 }
 
 /*
- * The foot of a form whose change makes the stick register with the OLT
- * again: the button says so; asked, the foot asks once more where it stood,
- * and the second click of a double one on the button that asked does not
- * answer.
+ * The bar at the foot of the page, always in sight: one Save for every card
+ * of it, what became of the changes, and, when a saved one waits for the next
+ * start, the restart beside it. Nothing takes effect behind the owner's back:
+ * the line stays as it is until the restart.
  */
-function ReregisterFoot({
-  asking,
+function IdentityBar({
   dirty,
-  pending,
+  invalid,
+  waits,
   state,
-  onConfirm,
-  onCancel,
   onDiscard,
 }: {
-  asking: boolean;
   dirty: boolean;
-  pending: boolean;
+  invalid: boolean;
+  waits: boolean;
   state: ReturnType<typeof useChangeState>;
-  onConfirm: () => void;
-  onCancel: () => void;
   onDiscard: () => void;
 }) {
   const { t } = useI18n();
-  const yes = useRef<HTMLButtonElement>(null);
+  const restart = useRestart();
+  const restarted = useChangeState(restart);
+  const busy = state.state === "busy";
+  /* The stick is back once nothing waits any more. */
+  const { isSuccess, reset } = restart;
   useEffect(() => {
-    if (asking) yes.current?.focus();
-  }, [asking]);
+    if (!waits && isSuccess) reset();
+  }, [waits, isSuccess, reset]);
+  const said = (): { state: "idle" | "busy" | "ok" | "warn" | "bad"; message?: string } => {
+    if (isSuccess) return { state: "busy", message: t("system.restarting") };
+    if (restarted.state === "bad") return restarted;
+    if (busy) return state;
+    if (dirty && invalid) return { state: "bad", message: t("fibre.barInvalid") };
+    if (state.state === "bad") return state;
+    if (dirty) return { state: "warn", message: t("fibre.barUnsaved") };
+    if (waits) return { state: "ok", message: t("fibre.barWaits") };
+    if (state.state === "ok") return { state: "ok", message: t("fibre.barSaved") };
+    return { state: "idle" };
+  };
   return (
-    <div className="flex flex-wrap items-center gap-3 border-t border-base-300 pt-3">
-      {asking ? (
-        <>
-          <button
-            ref={yes}
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={(e) => e.detail < 2 && onConfirm()}
-          >
-            {t("fibre.registerAgain")}
-          </button>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onCancel}>
-            {t("common.cancel")}
-          </button>
-          <span role="alert" className="flex min-w-0 flex-1 basis-64 items-start gap-1.5 text-sm">
-            <CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
-            {t("fibre.identityConfirm")}
-          </span>
-        </>
-      ) : (
-        <>
-          <button type="submit" className="btn btn-primary btn-sm" disabled={!dirty || pending}>
-            {t("fibre.saveRegister")}
-          </button>
-          {dirty && (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={onDiscard}>
-              {t("form.discard")}
-            </button>
-          )}
-          <SaveState {...state} />
-          <span className="flex min-w-0 flex-1 basis-64 items-start gap-1.5 text-xs text-base-content/70">
-            <CircleAlert className="mt-px size-3.5 shrink-0 text-warning" aria-hidden />
-            {t("fibre.identityWarning")}
-          </span>
-        </>
+    <div className="sticky -bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-t-xl border border-base-300 bg-base-200 px-4 py-3 shadow-lg sm:-bottom-6">
+      <button
+        type="submit"
+        className="btn btn-primary btn-sm"
+        disabled={!dirty || busy || isSuccess}
+      >
+        {t("fibre.barSave")}
+      </button>
+      {dirty && (
+        <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={onDiscard}>
+          {t("form.discard")}
+        </button>
+      )}
+      {waits && !dirty && !busy && (
+        <button
+          type="button"
+          className="btn btn-primary btn-sm"
+          disabled={restart.isPending || isSuccess}
+          onClick={() => restart.mutate()}
+        >
+          <RotateCw className="size-4" aria-hidden />
+          {t("fibre.barReboot")}
+        </button>
+      )}
+      <SaveState {...said()} />
+      {!dirty && !waits && !busy && state.state === "idle" && (
+        <span className="text-sm text-base-content/70">{t("fibre.barNothing")}</span>
       )}
     </div>
   );
@@ -1745,32 +1770,20 @@ const TM_OPTIONS: Key[] = ["fibre.tm0", "fibre.tm1", "fibre.tm2"];
  * rows shared across both, so that the fields of a row are level, as in the
  * registration's form. Under each field one line: what the OLT sees of it,
  * and for the OMCC version first what that version is. The traffic
- * management option is a choice of its three values. Only these fields are
- * checked and sent, and with them the serial number as it is, which every
- * change of the identity carries.
+ * management option is a choice of its three values.
  */
-function IdentityForm({ identity }: { identity: Identity }) {
+function IdentityFields({ identity, form }: { identity: Identity; form: UseFormReturn<Values> }) {
   const { t } = useI18n();
-  const change = useIdentityChange();
-  const state = useChangeState(change);
   const { mib } = useMib();
   const u = mib.empty ? null : unitOf(mib);
   const note = useOltNote();
   const extended = identity.loid !== undefined;
   const visible = IDENTITY_FIELDS.filter((f) => extended || !EXTENDED_FIELDS.includes(f.field));
-  const rule = t("fibre.serialRule");
-  const names = visible.map((f) => f.field).join(" ");
-  const resolver = useMemo(
-    () => identityResolver(rule, names.split(" ") as (keyof Values)[]),
-    [rule, names],
-  );
-  const form = useForm<Values>({ resolver, defaultValues: initial(identity) });
-  const { errors, isDirty, dirtyFields } = form.formState;
+  const { errors } = form.formState;
   const values = form.watch();
-  const [asking, setAsking] = useState(false);
 
-  const normField = (k: string, v: string | undefined): string => {
-    const s = (v ?? "").trim();
+  const normField = (k: string, v: Values[keyof Values] | undefined): string => {
+    const s = String(v ?? "").trim();
     if (k === "omcc_version" && s) {
       const n = Number(s);
       if (Number.isFinite(n)) return String(n);
@@ -1793,18 +1806,6 @@ function IdentityForm({ identity }: { identity: Identity }) {
       }
     }
   };
-
-  useEffect(() => {
-    if (!form.formState.isDirty) form.reset(initial(identity));
-  }, [identity, form]);
-
-  const ask = form.handleSubmit(() => setAsking(isDirty));
-  const save = form.handleSubmit((v) => {
-    setAsking(false);
-    const out: Record<string, string> = { SERIAL: identity.serial };
-    for (const f of visible) if (dirtyFields[f.field]) out[f.key] = v[f.field];
-    change.mutate(out, { onSuccess: () => form.reset(v) });
-  });
 
   /* The OMCC versions of G.988 for the field's list, with their message sets. */
   const omccOptions = OMCC_VERSIONS.map((o) => ({
@@ -1917,7 +1918,7 @@ function IdentityForm({ identity }: { identity: Identity }) {
     ));
 
   return (
-    <form onSubmit={ask} noValidate className="grid gap-4">
+    <div className="grid gap-4">
       <div className="rounded-xl border border-base-300 bg-base-200/45 p-3">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -1983,16 +1984,7 @@ function IdentityForm({ identity }: { identity: Identity }) {
         {soft.map(field)}
         {fill(rows - 1 - soft.length, "s")}
       </div>
-      <ReregisterFoot
-        asking={asking}
-        dirty={isDirty}
-        pending={change.isPending}
-        state={state}
-        onConfirm={save}
-        onCancel={() => setAsking(false)}
-        onDiscard={() => form.reset()}
-      />
-    </form>
+    </div>
   );
 }
 
@@ -2001,52 +1993,49 @@ function IdentityForm({ identity }: { identity: Identity }) {
  * the serial number with the PLOAM password, or the LOID with its password.
  * They stand side by side, in rows shared across both, so that the fields of
  * a row are level. Under each field, one line: what the OLT sees of it, or of
- * a password whether it is kept. A change makes the stick register again, so
- * the button says so, and the form asks once more at its foot before it does.
+ * a password whether it is kept.
  */
-function RegistrationForm({ identity }: { identity: Identity }) {
+function RegistrationFields({
+  identity,
+  form,
+}: {
+  identity: Identity;
+  form: UseFormReturn<Values>;
+}) {
   const { t, lang } = useI18n();
-  const change = useIdentityChange();
-  const state = useChangeState(change);
   const { omci, mib } = useMib();
   const counters = useLive().data?.onu?.counters;
   const u = mib.empty ? null : unitOf(mib);
   const note = useOltNote();
   const loid = identity.loid !== undefined;
-  const rule = t("fibre.serialRule");
-  const resolver = useMemo(
-    () =>
-      identityResolver(
-        rule,
-        loid ? ["serial", "loid", "ploam", "loid_secret"] : ["serial", "ploam"],
-      ),
-    [rule, loid],
-  );
-  const form = useForm<Values>({ resolver, defaultValues: initial(identity) });
-  const { errors, isDirty, dirtyFields } = form.formState;
+  const { errors } = form.formState;
   const values = form.watch();
-  const [asking, setAsking] = useState(false);
-
+  /*
+   * The vendor ID is the serial number's first four letters as a rule. While
+   * it is theirs, it changes with them, and the line under the field says so.
+   */
+  const lead = useRef(identity.serial.slice(0, 4).toUpperCase());
+  const [moved, setMoved] = useState("");
   useEffect(() => {
-    if (!form.formState.isDirty) form.reset(initial(identity));
-  }, [identity, form]);
-
-  const ask = form.handleSubmit(() => setAsking(isDirty));
-  const save = form.handleSubmit((v) => {
-    setAsking(false);
-    const out: Record<string, string> = { SERIAL: v.serial };
-    if (dirtyFields.loid) out.LOID = v.loid;
-    if (v.ploam) out.PLOAM = v.ploam;
-    if (v.loid_secret) out.LOID_PASSWORD = v.loid_secret;
-    change.mutate(out, { onSuccess: () => form.reset({ ...v, ploam: "", loid_secret: "" }) });
-  });
+    lead.current = identity.serial.slice(0, 4).toUpperCase();
+    setMoved("");
+  }, [identity.serial]);
+  const follow = (serial: string) => {
+    const next = serial.trim().slice(0, 4).toUpperCase();
+    if (!/^[A-Z0-9]{4}$/.test(next) || next === lead.current) return;
+    if (form.getValues("vendor_id").trim().toUpperCase() === lead.current) {
+      form.setValue("vendor_id", next, { shouldDirty: true, shouldValidate: true });
+      setMoved(next);
+    }
+    lead.current = next;
+  };
 
   const kept = (set: boolean | undefined) =>
     t(set ? "internet.passwordKept" : "fibre.secretNoneHint");
   const asked = counters?.password_requests;
 
   return (
-    <form onSubmit={ask} noValidate className="grid gap-4">
+    <div className="grid gap-4">
       <div
         className={`grid gap-x-10 gap-y-4 ${loid ? "max-w-4xl md:grid-flow-col md:grid-cols-2 md:grid-rows-[auto_auto_auto]" : "max-w-md"}`}
       >
@@ -2055,8 +2044,15 @@ function RegistrationForm({ identity }: { identity: Identity }) {
           label={t("fibre.serial")}
           mono
           error={errors.serial?.message}
-          hint={note(values.serial, u?.serial ?? undefined)}
-          {...form.register("serial")}
+          hint={
+            <span className="grid gap-0.5">
+              <span>{note(values.serial, u?.serial ?? undefined)}</span>
+              {moved !== "" && values.vendor_id === moved && (
+                <span>{t("fibre.vendorFollows", { v: moved })}</span>
+              )}
+            </span>
+          }
+          {...form.register("serial", { onChange: (e) => follow(String(e.target.value)) })}
         />
         <Field
           label={t("fibre.ploam")}
@@ -2105,34 +2101,27 @@ function RegistrationForm({ identity }: { identity: Identity }) {
           </>
         )}
       </div>
-      <ReregisterFoot
-        asking={asking}
-        dirty={isDirty}
-        pending={change.isPending}
-        state={state}
-        onConfirm={save}
-        onCancel={() => setAsking(false)}
-        onDiscard={() => form.reset()}
-      />
-    </form>
+      <p className="flex items-start gap-1.5 text-xs text-base-content/70">
+        <CircleAlert className="mt-px size-3.5 shrink-0 text-warning" aria-hidden />
+        {t("fibre.identityWarning")}
+      </p>
+    </div>
   );
 }
 
-/*
- * A card of the identity, with its @title and @hint, whose values these are,
- * and the @form of them: as tall as the form.
- */
+/* A card of the identity, with its @title and @hint, and whose values these are. */
 function IdentityCard({
   title,
   hint,
-  form,
+  source,
+  children,
 }: {
   title: Key;
   hint: Key;
-  form: (i: Identity) => ReactNode;
+  source: Identity["source"];
+  children: ReactNode;
 }) {
   const { t } = useI18n();
-  const identity = useIdentity();
   return (
     <section className="card min-h-0 border border-base-300 bg-base-100">
       <div className="card-body min-h-0 gap-3 p-4 sm:p-5">
@@ -2141,13 +2130,13 @@ function IdentityCard({
             <h2 className="card-title text-base">{t(title)}</h2>
             <p className="text-sm text-base-content/70">{t(hint)}</p>
           </div>
-          {identity.data?.source && (
+          {source && (
             <span className="text-xs text-base-content/70">
-              {t(identity.data.source === "store" ? "fibre.fromStore" : "fibre.fromFactory")}
+              {t(source === "store" ? "fibre.fromStore" : "fibre.fromFactory")}
             </span>
           )}
         </div>
-        <QueryState reads={identity}>{() => identity.data && form(identity.data)}</QueryState>
+        {children}
       </div>
     </section>
   );
@@ -2256,7 +2245,9 @@ function MiniSparkline({
   secondary?: (number | null)[];
   secondaryColor?: string;
 }) {
-  const vals = [...series, ...(secondary ?? [])].filter((v): v is number => v != null && Number.isFinite(v));
+  const vals = [...series, ...(secondary ?? [])].filter(
+    (v): v is number => v != null && Number.isFinite(v),
+  );
   if (vals.length < 2) {
     return <div className="h-12 rounded bg-base-200/60" />;
   }
@@ -2280,9 +2271,19 @@ function MiniSparkline({
     return pts.join(" ");
   };
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="h-12 w-full overflow-visible" preserveAspectRatio="none">
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      className="h-12 w-full overflow-visible"
+      preserveAspectRatio="none"
+    >
       {secondary && secondaryColor && (
-        <path d={toPath(secondary)} fill="none" stroke={secondaryColor} strokeWidth="1.5" strokeDasharray="3 2" />
+        <path
+          d={toPath(secondary)}
+          fill="none"
+          stroke={secondaryColor}
+          strokeWidth="1.5"
+          strokeDasharray="3 2"
+        />
       )}
       <path d={toPath(series)} fill="none" stroke={color} strokeWidth="2" />
     </svg>
@@ -2294,7 +2295,8 @@ function OpticsHistoryCard() {
   const { data: live } = useLive();
   const q = useOpticsHistory();
   const samples = q.data?.samples ?? [];
-  const uwToDbmNum = (uw: number | null) => (uw == null || uw <= 0 ? null : 10 * Math.log10(uw / 1000));
+  const uwToDbmNum = (uw: number | null) =>
+    uw == null || uw <= 0 ? null : 10 * Math.log10(uw / 1000);
   const rx = samples.map((s) => uwToDbmNum(s.rx_uw));
   const rxDip = detectRxDip(rx, fibre(live).rxDbm);
   const tx = samples.map((s) => uwToDbmNum(s.tx_uw));
@@ -2351,8 +2353,12 @@ function OpticsHistoryCard() {
             </div>
             <MiniSparkline series={rx} color="#3b82f6" />
             <div className="flex justify-between font-mono text-[11px] text-base-content/60">
-              <span>{t("fibre.histMin")}: {rxS.min}</span>
-              <span>{t("fibre.histMax")}: {rxS.max}</span>
+              <span>
+                {t("fibre.histMin")}: {rxS.min}
+              </span>
+              <span>
+                {t("fibre.histMax")}: {rxS.max}
+              </span>
             </div>
           </div>
 
@@ -2366,15 +2372,23 @@ function OpticsHistoryCard() {
             </div>
             <MiniSparkline series={tx} color="#10b981" />
             <div className="flex justify-between font-mono text-[11px] text-base-content/60">
-              <span>{t("fibre.histMin")}: {txS.min}</span>
-              <span>{t("fibre.histMax")}: {txS.max}</span>
+              <span>
+                {t("fibre.histMin")}: {txS.min}
+              </span>
+              <span>
+                {t("fibre.histMax")}: {txS.max}
+              </span>
             </div>
           </div>
 
           <div className="grid gap-1.5 rounded-box border border-base-300 bg-base-200/30 p-3">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-xs font-medium text-base-content/80">{t("fibre.histTemp")}</span>
-              <span className="font-mono text-sm font-semibold">{bosaS.now} / {socS.now}</span>
+              <span className="text-xs font-medium text-base-content/80">
+                {t("fibre.histTemp")}
+              </span>
+              <span className="font-mono text-sm font-semibold">
+                {bosaS.now} / {socS.now}
+              </span>
             </div>
             <MiniSparkline series={bosa} color="#f59e0b" secondary={soc} secondaryColor="#f43f5e" />
             <div className="flex justify-between font-mono text-[11px] text-base-content/60">
@@ -2470,26 +2484,13 @@ export function ChannelsPage() {
  * does, so it asks the same way. Under the choice, the ports the OLT gave
  * services to now.
  */
-function UniCard() {
+function UniCard({ identity, form }: { identity: Identity; form: UseFormReturn<Values> }) {
   const { t } = useI18n();
-  const identity = useIdentity();
-  const change = useIdentityChange();
-  const state = useChangeState(change);
-  const now = identity.data;
-  const [report, setReport] = useState<UniReport>(now?.uni_report ?? "both");
-  const [ports, setPorts] = useState<UniPorts>(now?.uni_ports ?? 1);
-  const [pots, setPots] = useState<PotsPorts>(now?.pots_ports ?? 0);
-  const [asking, setAsking] = useState(false);
-  useEffect(() => {
-    if (now?.uni_report) setReport(now.uni_report);
-    if (now?.uni_ports) setPorts(now.uni_ports);
-    if (now?.pots_ports !== undefined) setPots(now.pots_ports);
-  }, [now?.uni_report, now?.uni_ports, now?.pots_ports]);
-  const dirty =
-    now != null &&
-    (report !== (now.uni_report ?? "both") ||
-      ports !== (now.uni_ports ?? 1) ||
-      pots !== (now.pots_ports ?? 0));
+  const report = form.watch("uni_report");
+  const ports = form.watch("uni_ports");
+  const pots = form.watch("pots_ports");
+  const set = <K extends "uni_report" | "uni_ports" | "pots_ports">(k: K, v: Values[K]) =>
+    form.setValue(k, v as never, { shouldDirty: true });
   const used = useStickServices()
     .list.filter((s) => !s.off)
     .flatMap((s) => s.outputs);
@@ -2506,17 +2507,10 @@ function UniCard() {
   return (
     <Card title={t("fibre.uniTitle")}>
       <p className="text-sm text-base-content/70">{t("fibre.uniHint")}</p>
-      {now && now.uni_report === undefined ? (
+      {identity.uni_report === undefined ? (
         <p className="text-sm">{t("fibre.uniOld")}</p>
       ) : (
-        <form
-          noValidate
-          className="grid gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setAsking(dirty);
-          }}
-        >
+        <div className="grid gap-3">
           <fieldset className="grid gap-2">
             <legend className="sr-only">{t("fibre.uniTitle")}</legend>
             {OPTIONS.map((o) => (
@@ -2526,7 +2520,7 @@ function UniCard() {
                   name="uni-report"
                   className="radio radio-primary radio-sm mt-0.5"
                   checked={report === o.v}
-                  onChange={() => setReport(o.v)}
+                  onChange={() => set("uni_report", o.v)}
                 />
                 <span className="grid gap-0.5">
                   <span className="text-sm font-medium">{t(o.label)}</span>
@@ -2547,7 +2541,7 @@ function UniCard() {
                   className={`btn join-item btn-sm ${
                     ports === n ? "btn-primary" : "btn-outline border-base-300"
                   }`}
-                  onClick={() => setPorts(n)}
+                  onClick={() => set("uni_ports", n)}
                 >
                   {n}
                 </button>
@@ -2566,7 +2560,7 @@ function UniCard() {
                   className={`btn join-item btn-sm ${
                     pots === n ? "btn-primary" : "btn-outline border-base-300"
                   }`}
-                  onClick={() => setPots(n)}
+                  onClick={() => set("pots_ports", n)}
                 >
                   {n}
                 </button>
@@ -2580,29 +2574,7 @@ function UniCard() {
               {names.length ? names.join(", ") : t("fibre.uniNone")}
             </span>
           </p>
-          <ReregisterFoot
-            asking={asking}
-            dirty={dirty}
-            pending={change.isPending}
-            state={state}
-            onConfirm={() => {
-              setAsking(false);
-              if (!now) return;
-              change.mutate({
-                SERIAL: now.serial,
-                UNI_REPORT: report,
-                UNI_PORTS: String(report === "veip" ? (now.uni_ports ?? 1) : ports),
-                POTS_PORTS: String(pots),
-              });
-            }}
-            onCancel={() => setAsking(false)}
-            onDiscard={() => {
-              setReport(now?.uni_report ?? "both");
-              setPorts(now?.uni_ports ?? 1);
-              setPots(now?.pots_ports ?? 0);
-            }}
-          />
-        </form>
+        </div>
       )}
     </Card>
   );
@@ -2699,60 +2671,113 @@ function OltLoginCard() {
 }
 
 /* Whether the ONU says OK to the OMCI settings it cannot carry out. */
-function FakeOkCard() {
+function FakeOkCard({ form }: { form: UseFormReturn<Values> }) {
   const { t } = useI18n();
-  const fake = useFakeOk();
-  const change = useFakeOkChange();
-  const state = useChangeState(change);
   return (
     <Card title={t("fibre.fakeOkTitle")}>
-      <QueryState reads={fake}>
-        {() => (
-          <label className="flex cursor-pointer items-start gap-3">
-            <input
-              type="checkbox"
-              className="toggle toggle-primary toggle-sm mt-0.5"
-              checked={fake.data === true}
-              disabled={change.isPending}
-              onChange={(e) =>
-                change.mutate({ OMCI_FAKE_OK: e.currentTarget.checked ? "on" : "off" })
-              }
-            />
-            <span className="grid gap-1">
-              <span className="text-sm font-medium">{t("fibre.fakeOk")}</span>
-              <span className="text-xs text-base-content/70">{t("fibre.fakeOkHint")}</span>
-            </span>
-          </label>
-        )}
-      </QueryState>
-      <SaveState {...state} />
+      <label className="flex cursor-pointer items-start gap-3">
+        <input
+          type="checkbox"
+          className="toggle toggle-primary toggle-sm mt-0.5"
+          checked={form.watch("fake_ok")}
+          onChange={(e) => form.setValue("fake_ok", e.currentTarget.checked, { shouldDirty: true })}
+        />
+        <span className="grid gap-1">
+          <span className="text-sm font-medium">{t("fibre.fakeOk")}</span>
+          <span className="text-xs text-base-content/70">{t("fibre.fakeOkHint")}</span>
+        </span>
+      </label>
     </Card>
+  );
+}
+
+/*
+ * All of the page's settings as one form: only what changed is sent, in one
+ * go, and the fields then show what the stick reads back.
+ */
+function IdentityForm({ identity, fake }: { identity: Identity; fake: boolean | undefined }) {
+  const { t } = useI18n();
+  const change = useIdentityChange();
+  const fakeChange = useFakeOkChange();
+  const save = useMutation({
+    mutationFn: async (out: { identity: Record<string, string> | null; fake: boolean | null }) => {
+      if (out.fake !== null)
+        await fakeChange.mutateAsync({ OMCI_FAKE_OK: out.fake ? "on" : "off" });
+      if (out.identity) await change.mutateAsync(out.identity);
+    },
+  });
+  const state = useChangeState(save);
+  const rule = t("fibre.serialRule");
+  const resolver = useMemo(
+    () => zodResolver(identitySchema(rule)) as unknown as Resolver<Values>,
+    [rule],
+  );
+  const form = useForm<Values>({ resolver, defaultValues: initial(identity, fake ?? false) });
+  const { errors, isDirty, dirtyFields } = form.formState;
+
+  useEffect(() => {
+    if (!form.formState.isDirty) form.reset(initial(identity, fake ?? false));
+  }, [identity, fake, form]);
+
+  const submit = form.handleSubmit((v) => {
+    const out: Record<string, string> = {};
+    if (dirtyFields.serial) out.SERIAL = v.serial;
+    if (dirtyFields.loid) out.LOID = v.loid;
+    if (v.ploam) out.PLOAM = v.ploam;
+    if (v.loid_secret) out.LOID_PASSWORD = v.loid_secret;
+    for (const f of IDENTITY_FIELDS) if (dirtyFields[f.field]) out[f.key] = v[f.field];
+    if (dirtyFields.uni_report) out.UNI_REPORT = v.uni_report;
+    if (dirtyFields.uni_ports) out.UNI_PORTS = String(v.uni_ports);
+    if (dirtyFields.pots_ports) out.POTS_PORTS = String(v.pots_ports);
+    save.mutate(
+      {
+        identity: Object.keys(out).length ? out : null,
+        fake: dirtyFields.fake_ok ? v.fake_ok : null,
+      },
+      { onSuccess: () => form.reset({ ...v, ploam: "", loid_secret: "" }) },
+    );
+  });
+
+  return (
+    <form onSubmit={submit} noValidate className="grid gap-4">
+      <Columns wide="left">
+        <Stack>
+          <IdentityCard title="fibre.regData" hint="fibre.regDataHint" source={identity.source}>
+            <RegistrationFields identity={identity} form={form} />
+          </IdentityCard>
+          <IdentityCard title="fibre.identity" hint="fibre.identityHint" source={identity.source}>
+            <IdentityFields identity={identity} form={form} />
+          </IdentityCard>
+        </Stack>
+        <Stack>
+          <UniCard identity={identity} form={form} />
+          {fake !== undefined && <FakeOkCard form={form} />}
+          <OltLoginCard />
+        </Stack>
+      </Columns>
+      <IdentityBar
+        dirty={isDirty}
+        invalid={Object.keys(errors).length > 0}
+        waits={identity.restart_needed === true}
+        state={state}
+        onDiscard={() => {
+          save.reset();
+          form.reset(initial(identity, fake ?? false));
+        }}
+      />
+    </form>
   );
 }
 
 export function IdentityPage() {
   const { t } = useI18n();
+  const identity = useIdentity();
+  const fake = useFakeOk();
   return (
     <Page title={t("nav.identity")} actions={<FibreState />}>
-      <Columns wide="left">
-        <Stack>
-          <IdentityCard
-            title="fibre.regData"
-            hint="fibre.regDataHint"
-            form={(i) => <RegistrationForm identity={i} />}
-          />
-          <IdentityCard
-            title="fibre.identity"
-            hint="fibre.identityHint"
-            form={(i) => <IdentityForm identity={i} />}
-          />
-        </Stack>
-        <Stack>
-          <UniCard />
-          <FakeOkCard />
-          <OltLoginCard />
-        </Stack>
-      </Columns>
+      <QueryState reads={identity}>
+        {() => identity.data && <IdentityForm identity={identity.data} fake={fake.data} />}
+      </QueryState>
     </Page>
   );
 }

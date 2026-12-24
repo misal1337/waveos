@@ -4834,7 +4834,7 @@
           "values"
         ],
         "summary": "Change identity",
-        "description": "How the stick introduces itself to the OLT, and the subscriber ports it tells the OLT of; a key left out keeps its value. A change registers again.",
+        "description": "How the stick introduces itself to the OLT, and the subscriber ports it tells the OLT of; a key left out keeps its value. A change is stored, and the stick registers under it from its next start.",
         "parameters": [
           {
             "$ref": "#/components/parameters/XPond"
@@ -6451,7 +6451,7 @@
         "tags": [
           "system"
         ],
-        "summary": "Restart the stick a second after the answer",
+        "summary": "Restart the stick a second after the answer, in the system that runs, on trial or not",
         "parameters": [
           {
             "$ref": "#/components/parameters/XPond"
@@ -9397,6 +9397,10 @@
           },
           "loid_password_set": {
             "type": "boolean"
+          },
+          "restart_needed": {
+            "type": "boolean",
+            "description": "A stored change waits for the next start. Absent from a stick whose pond predates it."
           },
           "sw_version": {
             "type": "string"

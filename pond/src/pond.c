@@ -97,6 +97,8 @@ static char g_token[128];
 static char g_monitor[128];
 static volatile sig_atomic_t g_stop;
 static time_t g_restart_at;
+/* A person asked for it: the system that runs comes back, on trial or not. */
+static bool g_restart_keep;
 
 #define SECURITY_HEADERS                                                   \
 	"X-Content-Type-Options: nosniff\r\n"                               \
@@ -882,8 +884,16 @@ static void api_factory_reset(struct mg_connection *c, struct mg_http_message *h
 	reply_json(c, 200, "{\"ok\":true}");
 }
 
+/* Restart into the bank that onu-update has just armed, not the running one. */
+static void restart_other(void)
+{
+	g_restart_keep = false;
+	g_restart_at = time(NULL) + 1;
+}
+
 static void api_restart(struct mg_connection *c)
 {
+	g_restart_keep = true;
 	g_restart_at = time(NULL) + 1;
 	reply_json(c, 200, "{\"ok\":true}");
 }
@@ -896,6 +906,7 @@ static void api_bridge_mode(struct mg_connection *c)
 		reply_err(c, 500, "failed", *out ? out : "could not switch to bridge mode");
 		return;
 	}
+	g_restart_keep = true;
 	g_restart_at = time(NULL) + 1;
 	reply_json(c, 200, "{\"ok\":true}");
 }
@@ -908,7 +919,8 @@ static void restart_when_due(void)
 		return;
 	g_restart_at = 0;
 	sync();
-	if (bus_act("restart", NULL, NULL, 0, NULL, out, sizeof(out)) < 0)
+	if (bus_act(g_restart_keep ? "restart_keep" : "restart", NULL, NULL, 0, NULL, out,
+		    sizeof(out)) < 0)
 		fprintf(stderr, "pond: onu-act did not restart the stick\n");
 }
 
@@ -1363,12 +1375,12 @@ static void handler(struct mg_connection *c, int ev, void *ev_data)
 		if (!post)
 			reply_err(c, 405, "use POST", "start a bank with a POST");
 		else if (firmware_try(c, hm))
-			g_restart_at = time(NULL) + 1;
+			restart_other();
 	} else if (mg_match(hm->uri, mg_str("/api/firmware/return"), NULL)) {
 		if (!post)
 			reply_err(c, 405, "use POST", "go back to the shipped firmware with a POST");
 		else if (firmware_return(c, hm))
-			g_restart_at = time(NULL) + 1;
+			restart_other();
 	} else if (mg_match(hm->uri, mg_str("/api/firmware/commit"), NULL)) {
 		if (!post)
 			reply_err(c, 405, "use POST", "commit the running system with a POST");

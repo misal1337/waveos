@@ -664,6 +664,7 @@ const identity: Identity = {
   uni_ports: 1,
   pots_ports: 0,
   olt_login: null,
+  restart_needed: false,
 };
 /*
  * The rules of the services: the stick's own, which settle a clash of the
@@ -2129,6 +2130,7 @@ const stick = [
     };
     for (const [k, field] of Object.entries(map))
       if (b[k] !== undefined) (identity as unknown as Record<string, string>)[field] = b[k];
+    identity.restart_needed = true;
     if (b.PLOAM) identity.ploam_set = true;
     if (b.LOID_PASSWORD) identity.loid_password_set = true;
     if (b.UNI_REPORT !== undefined) {
@@ -2406,6 +2408,7 @@ const stick = [
 
   http.post("*/api/system/restart", async () => {
     await delay(200);
+    if (signedIn) identity.restart_needed = false;
     return signedIn ? HttpResponse.json({ ok: true }) : unauthorized();
   }),
 ];
