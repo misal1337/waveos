@@ -38,6 +38,11 @@ check '! echo "$out" | grep -q -e "\"-4\"" -e "\"-6\"" -e "\"-P\"" -e "\"-D\""'
 run pppoed setup ses2 '{ "session": 2, "family": "ipv6" }' wan1410
 check 'echo "$out" | grep -q "\"-6\"\]}$"'
 
+run pppoed setup ses2 '{ "session": 2, "family": "ipv6", "service": "internet 1" }' wan1410
+check 'echo "$out" | grep -q "\"-6\",\"-s\",\"internet 1\"\]}$"'
+run pppoed setup ses2 '{ "session": 2, "service": "" }' wan1410
+check '[ $rc -eq 0 ] && ! echo "$out" | grep -q "\"-s\""'
+
 echo "teardown: netifd ends it"
 run pppoed teardown ses1 '{ "session": 1 }' wan1410
 check '[ $rc -eq 0 ] && [ "$out" = "notify ses1 {\"action\":2,\"signal\":15}" ]'

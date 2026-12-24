@@ -24,7 +24,7 @@ static void test_dump(void)
 {
 	char buf[512];
 
-	static const char head[] = "{\"name\":\"pppoed\",\"config\":[[\"session\",5],[\"family\",3],[\"pass\",7],[\"defaultroute\",7]],";
+	static const char head[] = "{\"name\":\"pppoed\",\"config\":[[\"session\",5],[\"family\",3],[\"pass\",7],[\"defaultroute\",7],[\"service\",3]],";
 
 	CHECK(nproto_dump_json(buf, sizeof(buf)) == (int)strlen(buf));
 	CHECK(!strncmp(buf, head, strlen(head)));

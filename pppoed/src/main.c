@@ -589,7 +589,7 @@ static int cmd_sniff(int argc, char **argv)
  */
 static int cmd_proto(int argc, char **argv)
 {
-	char json[1024], family[16] = "both", account[64], dir[64], wait[12];
+	char json[1024], family[16] = "both", account[64], dir[64], wait[12], service[64] = "";
 	const char *iface = argc > 3 ? argv[3] : NULL;
 	const char *config = argc > 4 ? argv[4] : NULL;
 	const char *device = argc > 5 ? argv[5] : NULL;
@@ -613,6 +613,7 @@ static int cmd_proto(int argc, char **argv)
 		return 1;
 	}
 	nproto_string(config, "family", family, sizeof(family));
+	nproto_string(config, "service", service, sizeof(service));
 	snprintf(account, sizeof(account), "/run/onu-pppoe%d", session);
 	snprintf(dir, sizeof(dir), "/run/session/%d", session);
 	snprintf(wait, sizeof(wait), "%d", 3 * (session - 1));
@@ -641,6 +642,10 @@ static int cmd_proto(int argc, char **argv)
 		cmd[c++] = "-P";
 	if (nproto_bool(config, "defaultroute") == 1)
 		cmd[c++] = "-D";
+	if (*service) {
+		cmd[c++] = "-s";
+		cmd[c++] = service;
+	}
 	cmd[c] = NULL;
 	return nproto_run_json(json, sizeof(json), cmd) < 0 || nproto_send(iface, json);
 }
