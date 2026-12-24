@@ -1134,7 +1134,7 @@ const stick = [
   }),
 
   http.get("*/api/health", () =>
-    away() ?? HttpResponse.json({ ok: true, setup: rootSecret === "" }),
+    away() ?? HttpResponse.json({ ok: true, setup: rootSecret === "", trial: "none" }),
   ),
 
   http.get("*/api/auth/session", async () => {

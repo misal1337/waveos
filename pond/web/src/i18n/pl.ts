@@ -120,6 +120,9 @@ export const pl: Dictionary = {
     none: "Brak światła",
   },
   overview: {
+    olt: "OLT operatora",
+    oltSilent: "nie podaje",
+    bridge: "Most",
     uptime: "Czas pracy od uruchomienia",
     cpu: "CPU",
     ram: "RAM",

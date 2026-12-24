@@ -119,6 +119,9 @@ export const en = {
     none: "No light",
   },
   overview: {
+    olt: "ISP OLT",
+    oltSilent: "not announced",
+    bridge: "Bridge",
     uptime: "Time since the start (uptime)",
     cpu: "CPU",
     ram: "RAM",

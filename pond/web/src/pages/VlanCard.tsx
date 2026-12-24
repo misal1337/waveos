@@ -125,20 +125,29 @@ export function VlanCard() {
                   {t(detect === "busy" ? "vlan.detecting" : "vlan.detect")}
                 </button>
                 {detect === "done" &&
-                  found.map((f) => (
-                    <button
-                      key={f.vlan}
-                      type="button"
-                      className="btn btn-sm btn-primary btn-soft"
-                      disabled={f.vlan === p.pvid || f.kind === "voice"}
-                      onClick={() => {
-                        setPick("own");
-                        setTyped(String(f.vlan));
-                      }}
-                    >
-                      {t(f.vlan === p.pvid ? "vlan.foundInUse" : KIND[f.kind], { vlan: f.vlan })}
-                    </button>
-                  ))}
+                  found.map((f) =>
+                    f.vlan === p.pvid || f.kind === "voice" ? (
+                      /* Nothing to choose: a label, not a button that is off. */
+                      <span
+                        key={f.vlan}
+                        className={`badge h-8 text-sm ${f.vlan === p.pvid ? "badge-soft badge-success" : "badge-ghost"}`}
+                      >
+                        {t(f.vlan === p.pvid ? "vlan.foundInUse" : KIND[f.kind], { vlan: f.vlan })}
+                      </span>
+                    ) : (
+                      <button
+                        key={f.vlan}
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => {
+                          setPick("own");
+                          setTyped(String(f.vlan));
+                        }}
+                      >
+                        {t(KIND[f.kind], { vlan: f.vlan })}
+                      </button>
+                    ),
+                  )}
                 <span
                   role="status"
                   className="min-w-0 flex-1 basis-64 text-xs text-base-content/70"

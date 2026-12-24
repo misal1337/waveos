@@ -6998,11 +6998,22 @@
           "setup": {
             "type": "boolean",
             "description": "No password is set yet: a sign-in as admin with an empty one opens a session that may only set it."
+          },
+          "trial": {
+            "type": "string",
+            "enum": [
+              "none",
+              "trial",
+              "committed",
+              "failed"
+            ],
+            "description": "How the trial of a system started for the first time stands: it is kept once committed. None for a start that is no trial."
           }
         },
         "required": [
           "ok",
-          "setup"
+          "setup",
+          "trial"
         ]
       },
       "Ok": {

@@ -454,28 +454,28 @@ static void free_secret(char *s)
 }
 
 /*
- * The first sign-in since the start from an address other than the one the
- * daemon was reached at, in /run/pond/signed-in, as FROM=<address>: proof
- * that a person reached the panel over the network. The trial of a start
- * after the shipped firmware waits for it (onu-trial), as its own look at
- * the daemon, from the stick to itself, proves nothing of the kind.
+ * The first request since the start from an address other than the one the
+ * daemon was reached at, in /run/pond/reached, as FROM=<address>: proof that
+ * the panel can be reached over the network. The trial of a start waits for
+ * it (onu-trial), as its own look at the daemon, from the stick to itself,
+ * proves nothing of the kind; it takes the mark away while the VLAN of the
+ * host's frames is still to change, so the mark is made again then.
  */
-static void mark_person(const struct mg_connection *c)
+static void mark_reached(const struct mg_connection *c)
 {
-	static bool marked;
 	char from[48], rooted[256], tmp[272];
 	const char *path;
 	bool ok;
 	int fd;
 
-	if (marked)
-		return;
 	if (c->rem.is_ip6 == c->loc.is_ip6 &&
 	    !memcmp(c->rem.addr.ip, c->loc.addr.ip, c->rem.is_ip6 ? 16 : 4))
 		return;
 	mg_snprintf(from, sizeof(from), "%M", mg_print_ip, &c->rem);
 	/* Without POND_ROOT the path is the constant, and the buffer is not written. */
-	path = prov_path("/run/pond/signed-in", rooted, sizeof(rooted));
+	path = prov_path("/run/pond/reached", rooted, sizeof(rooted));
+	if (!access(path, F_OK))
+		return;
 	snprintf(tmp, sizeof(tmp), "%s.new", path);
 	fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
 	if (fd < 0)
@@ -483,9 +483,7 @@ static void mark_person(const struct mg_connection *c)
 	ok = dprintf(fd, "FROM=%s\n", from) > 0;
 	if (close(fd))
 		ok = false;
-	if (ok && !rename(tmp, path))
-		marked = true;
-	else
+	if (!ok || rename(tmp, path))
 		unlink(tmp);
 }
 
@@ -515,7 +513,6 @@ static void login_reply(struct mg_connection *c, int rc, const char *id,
 	snprintf(cookie, sizeof(cookie),
 		 "Set-Cookie: pond_sid=%s; Path=/; HttpOnly; SameSite=Strict%s\r\n",
 		 id, secure);
-	mark_person(c);
 	reply_session(c, cookie);
 }
 
@@ -1184,12 +1181,24 @@ static void handler(struct mg_connection *c, int ev, void *ev_data)
 
 		clock_put(c, &k);
 	}
+	mark_reached(c);
 
 	if (mg_match(hm->uri, mg_str("/api/health"), NULL)) {
+		static const char *const states[] = { "trial", "committed", "failed" };
+		const char *trial = "none";
+		char said[16], health[80];
+		size_t i;
+
+		/* trial: how the trial of this start stands (onu-trial). */
+		if (!prov_read_line("/run/onu-trial", said, sizeof(said)))
+			for (i = 0; i < sizeof(states) / sizeof(states[0]); i++)
+				if (!strcmp(said, states[i]))
+					trial = states[i];
 		/* setup: no password is set yet, which the panel then asks for. */
-		reply_json(c, 200, auth_default_password() ?
-				   "{\"ok\":true,\"setup\":true}" :
-				   "{\"ok\":true,\"setup\":false}");
+		snprintf(health, sizeof(health),
+			 "{\"ok\":true,\"setup\":%s,\"trial\":\"%s\"}",
+			 auth_default_password() ? "true" : "false", trial);
+		reply_json(c, 200, health);
 		return;
 	}
 

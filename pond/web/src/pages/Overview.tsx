@@ -6,8 +6,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Activity, ChevronRight, Cpu, EthernetPort, Globe } from "lucide-react";
-import type { ReactNode } from "react";
-import { banksQuery, useFirmware } from "../api/config";
+import { type ReactNode, useMemo } from "react";
+import { banksQuery, useFirmware, useOmci } from "../api/config";
 import { useLive, useTraffic } from "../api/live";
 import { HardwareCutaway } from "../components/HardwareCutaway";
 import { ArcGauge, FlashMap, OpticalRangeBar, SharedFiberBar } from "../components/OverviewGauges";
@@ -15,6 +15,8 @@ import { Page } from "../components/Page";
 import { HistoryNote, TrafficChart } from "../components/TrafficChart";
 import { Badge, Card, Figure } from "../components/ui";
 import { useI18n } from "../i18n";
+import { oltName } from "../lib/oltName";
+import { Mib, unit } from "../lib/omci";
 import { bitrate, dbmText, decimal, duration, integer, percent } from "../lib/format";
 import {
   fibre,
@@ -105,6 +107,8 @@ export function Overview() {
   const { data: banks } = useQuery(banksQuery);
   const traffic = useTraffic();
   const now = traffic.at(-1);
+  const omci = useOmci().data;
+  const olt = useMemo(() => (omci ? unit(new Mib(omci)).olt : null), [omci]);
 
   const f = fibre(live);
   const s = session(live);
@@ -154,6 +158,14 @@ export function Overview() {
               }
             />
             <OpticalRangeBar rxDbm={f.rxDbm} quality={f.quality} />
+            {omci && f.connected && (
+              <div className="mt-1 flex min-w-0 gap-2 text-xs">
+                <span className="shrink-0 text-base-content/70">{t("overview.olt")}</span>
+                <span className="truncate font-medium" title={olt?.version ?? undefined}>
+                  {oltName(olt) ?? t("overview.oltSilent")}
+                </span>
+              </div>
+            )}
           </Tile>
 
           <Tile
@@ -162,7 +174,7 @@ export function Overview() {
             title={t("overview.internet")}
             badge={
               <Badge tone={netTone}>
-                {s.configured ? (s.up ? t("internet.up") : t("internet.down")) : t("internet.off")}
+                {s.configured ? (s.up ? t("internet.up") : t("internet.down")) : t(f.connected ? "overview.bridge" : "internet.off")}
               </Badge>
             }
           >

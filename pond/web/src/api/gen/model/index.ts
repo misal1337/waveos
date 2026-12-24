@@ -115,6 +115,7 @@ export * from "./getThermal200.ts";
 export * from "./getTls200.ts";
 export * from "./getUptime200.ts";
 export * from "./health.ts";
+export * from "./healthTrial.ts";
 export * from "./identity.ts";
 export * from "./identityOltLogin.ts";
 export * from "./identityPreset.ts";
