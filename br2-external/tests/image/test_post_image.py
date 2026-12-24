@@ -548,11 +548,11 @@ class FinishRoot(unittest.TestCase):
             self.assertEqual(handle.read(), SHADOW)
         self.assertEqual(stat.S_IMODE(os.stat(os.path.join(etc, "shadow.image")).st_mode), 0o600)
 
-    def test_a_copy_finished_before_is_refused(self):
+    def test_a_copy_finished_before_keeps_its_accounts(self):
         self.run_finish()
         done = self.run_finish()
-        self.assertNotEqual(done.returncode, 0)
-        self.assertIn("finished before", done.stderr)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(os.readlink(os.path.join(self.root, "etc", "shadow")), "../run/shadow")
         with open(os.path.join(self.root, "etc", "shadow.image")) as handle:
             self.assertEqual(handle.read(), SHADOW)
 

@@ -22,6 +22,11 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 BOARD = os.path.join(os.path.dirname(os.path.dirname(HERE)), "board", "dfp-34x-2c3")
 OVERLAY = os.path.join(BOARD, "overlay")
 RCS = os.path.join(OVERLAY, "etc", "init.d", "rcS")
+FACTORY_RESET = os.path.join(OVERLAY, "usr", "sbin", "onu-factory-reset")
+WAVE = os.path.join(os.path.dirname(BOARD), "ubnt_wave_fiber_onu", "overlay")
+WAVE_RCS = os.path.join(WAVE, "etc", "init.d", "rcS")
+WAVE_FACTORY_RESET = os.path.join(WAVE, "usr", "sbin", "onu-factory-reset")
+WAVE_BUTTON = os.path.join(WAVE, "usr", "sbin", "ubnt-btnmon")
 INIT = os.path.join(OVERLAY, "sbin", "init")
 INITTAB = os.path.join(OVERLAY, "etc", "inittab")
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
@@ -173,12 +178,12 @@ class BootScript(unittest.TestCase):
         self.assertIn("\tonu-run ssh &\n", text)
         self.assertIn("\tnetifd -c /run/config -r /run/resolv.conf.auto -h /usr/sbin/onu-apply &\n", text)
 
-    def test_it_ends_with_the_ready_line_that_the_bench_waits_for(self):
+    def test_the_ready_line_that_the_bench_waits_for_goes_to_the_console(self):
         # procd keeps the script's output for its log: the bench reads the
-        # console, so the last lines go there.
-        lines = read(RCS).rstrip().splitlines()
-        self.assertEqual(lines[-1], "} >/dev/console")
-        self.assertEqual(lines[-2], '\techo "open-dfp-34x-2c: ready"')
+        # console, so these lines go there, once every service is started.
+        text = read(RCS)
+        ready = text.index('\techo "ODI DFP-34X-2C3 SFP: ready"\n} >/dev/console\n')
+        self.assertLess(text.rindex("onu-svc start "), ready)
 
     def test_the_management_vlan_takes_the_shipped_firmwares_address(self):
         # Where the shipped firmware's page was, or its own default, on VLAN
@@ -195,6 +200,25 @@ class BootScript(unittest.TestCase):
         # may give it one.
         self.assertEqual(re.findall(r"^DATA_ADDRESS=(.*)$", read(RCS), re.M), [""])
 
+    def test_the_wave_starts_at_an_address_of_its_own(self):
+        # Most routers have 192.168.1.1 on their own network.
+        text = read(WAVE_RCS)
+        self.assertEqual(re.findall(r"^MGMT_ADDRESS=(.*)$", text, re.M), ["192.168.0.1/24"])
+
+    def test_a_factory_reset_leaves_nothing_of_the_owners(self):
+        # The SSH switch is in hwopt.conf: left behind, ssh would stay off.
+        for path in (RCS, WAVE_RCS, FACTORY_RESET, WAVE_FACTORY_RESET, WAVE_BUTTON):
+            with self.subTest(path=path):
+                text = read(path)
+                self.assertIn("rm -f /config/open-dfp-34x-2c.conf /config/hwopt.conf "
+                              "/config/custom.sh\n", text)
+                self.assertIn("rm -rf /config/init.d\n", text)
+        for path in (RCS, WAVE_RCS):
+            with self.subTest(path=path):  # the settings read before it go too
+                text = read(path)
+                self.assertLess(text.index("rm -f /config/"),
+                                text.index("onu-config load ||", text.index("rm -f /config/")))
+
     def test_the_bench_names_its_own_addresses(self):
         # tools/bench/settings.py: board.control_address and
         # board.data_address are a bench's, which its /etc/board.conf gives
@@ -206,9 +230,9 @@ class BootScript(unittest.TestCase):
 
     def test_the_ports_take_the_shipped_firmwares_mac_address_before_they_come_up(self):
         text = read(RCS)
-        self.assertIn("mac=$(ponid mac 2>/dev/null) &&\n\tfor dev in cpu sfp pon; do\n"
+        self.assertIn("mac=$(ponid mac 2>/dev/null) &&\n\tfor dev in cpu eth0 pon; do\n"
                       '\t\tonu-nl link set "$dev" address "$mac" ||\n', text)
-        for later in ("onu-nl link set cpu up", "onu-nl link set sfp up", "onu-apply identity"):
+        for later in ("onu-nl link set cpu up", "onu-nl link set eth0 up", "onu-apply identity"):
             with self.subTest(later=later):
                 self.assertLess(text.index("ponid mac"), text.index(later))
 
@@ -324,7 +348,7 @@ class ServersOnTheHostSide(unittest.TestCase):
 
     def test_the_host_link_may_have_no_address(self):
         text = read(RCS)
-        self.assertIn('[ -z "$DATA_ADDRESS" ] || onu-net wait sfp "$DATA_ADDRESS" 10', text)
+        self.assertIn('[ -z "$DATA_ADDRESS" ] || onu-net wait eth0 "$DATA_ADDRESS" 10', text)
 
     def test_the_sfp_port_takes_its_stored_pvid(self):
         # onu-pvid apply sets the stored PVID, the management VLAN's on a new
@@ -344,7 +368,7 @@ class ServersOnTheHostSide(unittest.TestCase):
     def test_the_addresses_are_there_before_a_server_listens(self):
         text = read(RCS)
         start = text.index("onu-svc start ssh ")
-        self.assertLess(text.index('onu-net wait sfp "$DATA_ADDRESS" 10'), start)
+        self.assertLess(text.index('onu-net wait eth0 "$DATA_ADDRESS" 10'), start)
         self.assertLess(text.index('onu-net wait mgmt "$MGMT_ADDRESS" 10'), start)
 
     def test_dhcp6d_has_a_directory_for_its_binding_before_the_store_is_read(self):
@@ -376,7 +400,7 @@ class ServersOnTheHostSide(unittest.TestCase):
         # needs none of BusyBox's applet for its own scripts.
         text = read(RCS)
         self.assertIsNone(re.search(r"^\s*ip\s", text, re.M))
-        for dev in ("lo", "cpu", "sfp"):
+        for dev in ("lo", "cpu", "eth0"):
             with self.subTest(dev=dev):
                 self.assertIn(f"onu-nl link set {dev} up", text)
 
@@ -406,7 +430,7 @@ class QuietTowardsThePon(unittest.TestCase):
     def test_proxy_arp_answers_at_once(self):
         # onu-apply's links, which netifd makes later, take the default.
         text = read(RCS)
-        for dev in ("default", "sfp"):
+        for dev in ("default", "eth0"):
             line = f"echo 0 >/proc/sys/net/ipv4/neigh/{dev}/proxy_delay"
             with self.subTest(dev=dev):
                 self.assertIn(line, text)
@@ -416,7 +440,7 @@ class QuietTowardsThePon(unittest.TestCase):
         text = read(RCS)
         self.assertIn("echo 1 >/proc/sys/net/ipv4/conf/all/arp_ignore", text)
         self.assertIn("echo 2 >/proc/sys/net/ipv4/conf/all/arp_announce", text)
-        self.assertLess(text.index("arp_ignore"), text.index("onu-nl link set sfp up"))
+        self.assertLess(text.index("arp_ignore"), text.index("onu-nl link set eth0 up"))
 
 
 class PacketsHeldToTheMemory(unittest.TestCase):
@@ -509,7 +533,7 @@ class Inittab(unittest.TestCase):
 class Layout(unittest.TestCase):
     def test_os_release_names_the_image(self):
         text = read(os.path.join(OVERLAY, "etc", "os-release"))
-        self.assertIn('PRETTY_NAME="open-dfp-34x-2c on the ODI DFP-34X-2C3"', text)
+        self.assertIn('PRETTY_NAME="ReefOS (ODI / Luleey DFP-34X-2C2/2C3 SFP)"', text)
         self.assertNotIn("Buildroot", text)
 
     def test_var_exists_as_the_place_a_temporary_file_system_goes_on(self):
@@ -518,7 +542,11 @@ class Layout(unittest.TestCase):
     def test_no_key_and_no_secret_is_part_of_the_overlay(self):
         for top, _dirs, files in os.walk(OVERLAY):
             for name in files:
-                self.assertNotIn(name, ("authorized_keys", "shadow", "board.conf"), top)
+                self.assertNotIn(name, ("authorized_keys", "shadow"), top)
+        # Its board.conf opens the serial console and holds nothing else: no
+        # address, no key and no password.
+        self.assertEqual(read(os.path.join(OVERLAY, "etc", "board.conf")).split(),
+                         ["CONSOLE_AUTOLOGIN=root"])
         self.assertFalse(os.path.exists(os.path.join(OVERLAY, "root")))
 
 

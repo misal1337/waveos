@@ -71,7 +71,7 @@ ASH_GATED = {"echo": "ASH_ECHO", "printf": "ASH_PRINTF", "test": "ASH_TEST", "["
 SIGNALS = {"HUP", "INT", "QUIT", "KILL", "TERM", "USR1", "USR2", "CONT", "STOP"}
 
 # The applets whose symbol is not the upper-case name.
-APPLET_SYMBOL = {"[": "TEST"}
+APPLET_SYMBOL = {"[": "TEST", "sh": "SH_IS_ASH"}
 
 # Programs of the packages that no install line of this tree names: those of
 # Buildroot's own package, and the ones that a CMake install puts in place. The
@@ -106,7 +106,8 @@ def sources():
     """
     found = [("rcS", os.path.join(OVERLAY, "etc", "init.d", "rcS")),
              ("init", os.path.join(OVERLAY, "sbin", "init")),
-             ("board.sh", os.path.join(OVERLAY, "etc", "profile.d", "board.sh"))]
+             ("board.sh", os.path.join(OVERLAY, "etc", "profile.d", "board.sh")),
+             ("onu-factory-reset", os.path.join(OVERLAY, "usr", "sbin", "onu-factory-reset"))]
     scripts = os.path.join(REPO, "onu-utils", "scripts")
     mk = read(os.path.join(PACKAGES, "onu-utils", "onu-utils.mk"))
     for name in re.findall(r"\$\(@D\)/scripts/(\S+) \$\(TARGET_DIR\)/", mk):

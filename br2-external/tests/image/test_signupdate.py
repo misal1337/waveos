@@ -135,7 +135,7 @@ class Signatures(unittest.TestCase):
         self.assertIn("SIGNATURE=unknown", done.stdout.splitlines())
         with open(IMAGE_KEYS, encoding="utf-8") as handle:
             keys = [line for line in handle if line.startswith("ed25519 ")]
-        self.assertEqual(len(keys), 1)
+        self.assertEqual(len(keys), 2)
 
     def test_a_damaged_file_is_not_signed(self):
         data = bytearray(self.read(self.unsigned))

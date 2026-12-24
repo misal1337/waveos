@@ -19,12 +19,14 @@ SCRIPT = os.path.join(os.path.dirname(os.path.dirname(HERE)), "board", "dfp-34x-
 STUB = """\
 #!/bin/sh
 # Stands in for git: rev-parse prints a hash or fails, log the commit's time
-# in the form asked for, in the zone asked for, status prints changes.
+# in the form asked for, in the zone asked for, describe the tag at the commit
+# or fails without one, status prints changes.
 case "$3" in
 rev-parse) [ -n "$STUB_NO_REPO" ] && exit 128; echo 0123456789ab ;;
 log)
 	[ "$TZ $5 $6" = "UTC0 --format=%cd --date=format-local:%Y.%m.%d-%H%M" ] || exit 2
 	echo 2026.10.19-2130 ;;
+describe) [ -n "$STUB_TAG" ] || exit 128; echo "$STUB_TAG" ;;
 status) [ -n "$STUB_DIRTY" ] && echo " M somefile" ;;
 esac
 exit 0
@@ -66,6 +68,11 @@ class PostBuild(unittest.TestCase):
         self.assertEqual(self.run_script().returncode, 0)
         self.assertEqual(self.read(), RELEASE + 'VERSION="2026.10.19-2130"\n'
                          "VERSION_ID=2026.10.19-2130\nBUILD_ID=0123456789ab\n")
+
+    def test_a_tag_at_the_commit_is_the_version(self):
+        self.assertEqual(self.run_script(STUB_TAG="v1.2.3").returncode, 0)
+        self.assertTrue(self.read().endswith('VERSION="v1.2.3"\nVERSION_ID=v1.2.3\n'
+                                             "BUILD_ID=0123456789ab\n"))
 
     def test_uncommitted_changes_are_said(self):
         self.assertEqual(self.run_script(STUB_DIRTY="1").returncode, 0)
