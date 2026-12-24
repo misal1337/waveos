@@ -744,6 +744,7 @@ static void api_metrics(struct mg_connection *c)
 	b = (struct prov_buf){ .buf = raw, .cap = sizeof(raw) };
 	if (prov_uptime(&b) == 0 && !b.overflow) {
 		struct mg_str js = mg_str_n(raw, b.len);
+
 		if (mg_json_get_num(js, "$.up_s", &v))
 			len += (size_t)snprintf(out + len, sizeof(out) - len,
 						"# TYPE wavefiber_uptime_seconds counter\n"
@@ -753,6 +754,7 @@ static void api_metrics(struct mg_connection *c)
 	b = (struct prov_buf){ .buf = raw, .cap = sizeof(raw) };
 	if (prov_memory(&b) == 0 && !b.overflow) {
 		struct mg_str js = mg_str_n(raw, b.len);
+
 		if (mg_json_get_num(js, "$.total_kb", &v))
 			len += (size_t)snprintf(out + len, sizeof(out) - len,
 						"# TYPE wavefiber_memory_total_bytes gauge\n"
@@ -766,6 +768,7 @@ static void api_metrics(struct mg_connection *c)
 	b = (struct prov_buf){ .buf = raw, .cap = sizeof(raw) };
 	if (prov_thermal(&b) == 0 && !b.overflow) {
 		struct mg_str js = mg_str_n(raw, b.len);
+
 		if (mg_json_get_num(js, "$.die_c", &v))
 			len += (size_t)snprintf(out + len, sizeof(out) - len,
 						"# TYPE wavefiber_soc_temperature_celsius gauge\n"
@@ -775,6 +778,7 @@ static void api_metrics(struct mg_connection *c)
 	b = (struct prov_buf){ .buf = raw, .cap = sizeof(raw) };
 	if (prov_optics(&b) == 0 && !b.overflow) {
 		struct mg_str js = mg_str_n(raw, b.len);
+
 		if (mg_json_get_num(js, "$.temperature_c", &v))
 			len += (size_t)snprintf(out + len, sizeof(out) - len,
 						"# TYPE wavefiber_optics_temperature_celsius gauge\n"
@@ -840,12 +844,13 @@ static void api_set_time(struct mg_connection *c, struct mg_http_message *hm)
 	char arg[32];
 	char out[64];
 	char reply[64];
-	const char *names[] = { "time" };
-	const char *values[] = { arg };
+	const char *const names[] = { "time" };
+	const char *const values[] = { arg };
 
 	if (mg_json_get_num(hm->body, "$.time", &timestamp) && timestamp > 1577836800.0) {
 		time_t old_now = time(NULL);
 		time_t new_now = (time_t)timestamp;
+
 		snprintf(arg, sizeof(arg), "@%llu", (unsigned long long) timestamp);
 		if (bus_act("date_set", names, values, 1, NULL, out, sizeof(out)) == 0) {
 			auth_shift_sessions(new_now - old_now);
@@ -863,8 +868,8 @@ static void api_factory_reset(struct mg_connection *c, struct mg_http_message *h
 {
 	char pw[AUTH_SECRET_MAX + 1];
 	char out[64];
-	const char *names[] = { "password" };
-	const char *values[] = { pw };
+	const char *const names[] = { "password" };
+	const char *const values[] = { pw };
 
 	if (!firmware_confirmed(c, hm, pw, sizeof(pw)))
 		return;

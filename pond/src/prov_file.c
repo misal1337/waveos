@@ -337,7 +337,9 @@ struct mtdoops_hdr {
 	uint32_t seq;
 	uint32_t magic;
 	int64_t timestamp;
-} __attribute__((packed));
+};
+
+_Static_assert(sizeof(struct mtdoops_hdr) == 16, "as on the flash");
 
 struct mtdoops_slot {
 	uint32_t seq;
@@ -814,13 +816,22 @@ int prov_pon_drop(struct prov_buf *out)
 	pv_key(out, "bwmap_crc"); pv_num(out, bwmap_crc); pv_comma(out);
 	pv_key(out, "fec_uncorr"); pv_num(out, fec_uncorr); pv_comma(out);
 	pv_key(out, "rx_uw");
-	if (rx_uw >= 0) pv_num(out, rx_uw); else pv_null(out);
+	if (rx_uw >= 0)
+		pv_num(out, rx_uw);
+	else
+		pv_null(out);
 	pv_comma(out);
 	pv_key(out, "tx_uw");
-	if (tx_uw >= 0) pv_num(out, tx_uw); else pv_null(out);
+	if (tx_uw >= 0)
+		pv_num(out, tx_uw);
+	else
+		pv_null(out);
 	pv_comma(out);
 	pv_key(out, "temp_c");
-	if (temp_mc > -1000000) pv_fixed(out, temp_mc, 3); else pv_null(out);
+	if (temp_mc > -1000000)
+		pv_fixed(out, temp_mc, 3);
+	else
+		pv_null(out);
 	pv_comma(out);
 	pv_key(out, "persisted");
 	pv_bool(out, persisted);
@@ -1069,7 +1080,8 @@ static void emit_tail_file(struct prov_buf *out, size_t limit, const char *path,
 
 	if (!f)
 		return;
-	if (fseek(f, 0, SEEK_END) != 0 || (sz = ftell(f)) <= 0) {
+	sz = fseek(f, 0, SEEK_END) ? -1 : ftell(f);
+	if (sz <= 0) {
 		fclose(f);
 		return;
 	}
@@ -1155,6 +1167,7 @@ int prov_logs(struct prov_buf *out)
 			p = nl + 1;
 		}
 		size_t klimit = out->cap / 3;
+
 		if (klimit < 4096)
 			klimit = 4096;
 		start = count == LOGS_MAX_LINES ? head : 0;

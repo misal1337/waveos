@@ -445,6 +445,7 @@ void firmware_download(struct mg_connection *c, struct mg_http_message *hm)
 	if (mg_http_get_var(&hm->query, "bank", bank_s, sizeof(bank_s)) > 0) {
 		char version[64], slug[PRODUCT_NAME_MAX + 1];
 		int bank;
+
 		if (strcmp(bank_s, "0") == 0)
 			bank = 0;
 		else if (strcmp(bank_s, "1") == 0)
