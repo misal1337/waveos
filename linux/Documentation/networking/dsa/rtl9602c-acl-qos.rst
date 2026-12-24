@@ -392,8 +392,9 @@ reached through the indirect table engine (see the *bridging* page, "The
 indirect table engine").
 
 The driver makes an ACL rule of each ``tc`` flower rule on ingress whose one
-action is ``drop``, ``trap`` or ``pass``, and writes four rules of its own,
-which copy IGMP and MLD to the CPU for the bridge's multicast snooping. It
+action is ``drop``, ``trap`` or ``pass``, and writes five rules of its own,
+which copy ARP from the SFP port, and IGMP and MLD for the bridge's multicast
+snooping, to the CPU. It
 applies only the forwarding class of the action: a rule drops a frame, sends it
 to the CPU, or sends a copy there; a rule that passes lets the frame go on as
 the switch forwards it, and decides for it, so that no rule of lower priority
@@ -849,8 +850,10 @@ to an ACL rule.
 Rules of the driver's own
 -------------------------
 
-With ``CONFIG_BRIDGE_IGMP_SNOOPING`` the driver writes four rules at setup
-(``rtl9602c_acl_snoop_setup()``), so that the bridge sees the IGMP and MLD
+At setup the driver writes a rule that copies the ARP messages entering the SFP
+port to the CPU, so that an address of the host link is heard asked for in any
+VLAN, the CPU a member of it or not. With ``CONFIG_BRIDGE_IGMP_SNOOPING`` it
+writes four more (``rtl9602c_acl_snoop_setup()``), so that the bridge sees the IGMP and MLD
 messages it snoops while the switch forwards them (see the *bridging* page,
 "Multicast snooping"): on the SFP port and on the PON port, one for IGMP and
 one for the MLD messages that go to a group's own address.
@@ -868,7 +871,8 @@ one for the MLD messages that go to a group's own address.
        selector ``RTL9602C_FSEL_SPORT``, the first octet of the ICMPv6 message,
        the types 130 and 131 (``0x8200`` under the mask ``0xfe00``): the MLD
        query and the version 1 report. Each rule names all four fields and
-       ignores those it does not compare, so the four share one template. Their
+       ignores those it does not compare, as the ARP rule does, so the five share one
+       template. Their
        action is ``RTL9602C_ACL_ACT_FWD_MIRROR`` to the CPU port.
      - M
      - 3 of 3 MLDv1 reports to a group in the table were copied, and none of 3
@@ -877,7 +881,7 @@ one for the MLD messages that go to a group's own address.
    * - The rules take priority 65535, the largest a ``tc`` filter can have, and
        the entries after every rule of a smaller priority, so that a ``tc``
        rule that matches the same messages decides for them. Their cookies are
-       1 to 4, which no ``tc`` rule has: a flower rule's cookie is a kernel
+       1 to 5, which no ``tc`` rule has: a flower rule's cookie is a kernel
        address.
      - I
      - Design choice; a ``tc`` drop rule for IGMP on the SFP port would be
@@ -3328,8 +3332,9 @@ state that the driver depends on.
    Purpose: the switch drops a flood to the CPU. (M)
 8. Point field selectors 0 and 1 at the L4 source and destination ports.
    Purpose: ACL rules can match a port. (M)
-9. With bridge multicast snooping in the kernel, add the four rules that copy
-   IGMP and MLD from the SFP and PON ports to the CPU
+9. Add the rule that copies ARP from the SFP port to the CPU and, with bridge
+   multicast snooping in the kernel, the four that copy IGMP and MLD from the
+   SFP and PON ports to the CPU
    (``rtl9602c_acl_snoop_setup()``, see "Rules of the driver's own"). A rule
    that does not fit is logged. Purpose: the bridge snoops every report. (M)
 10. Set ``RTL9602C_RSVDMC_CTRL_STORM_EXEMPT`` on the five control-protocol

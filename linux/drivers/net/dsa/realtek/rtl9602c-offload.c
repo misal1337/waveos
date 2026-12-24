@@ -3077,6 +3077,11 @@ out:
  * copied. The rules take the largest priority, after every tc rule, so that a
  * tc rule matching these messages decides for them; their cookies are no kernel
  * address, so no tc rule has one.
+ *
+ * The ARP messages entering the SFP port are copied the same way, with or
+ * without snooping: a broadcast reaches the CPU only in a VLAN the CPU port is
+ * a member of, and the host asks for the management address in whichever VLAN
+ * its untagged frames get.
  */
 #define RTL9602C_ACL_SNOOP_PRIO		U16_MAX
 #define RTL9602C_ACL_SNOOP_COOKIE(i)	(1UL + (i))
@@ -3125,26 +3130,39 @@ void rtl9602c_fsel_pppoe_setup(struct rtl9602c_priv *p)
 }
 
 /**
- * rtl9602c_acl_snoop_setup() - copy IGMP and MLD to the CPU for snooping
+ * rtl9602c_acl_snoop_setup() - copy ARP, IGMP and MLD to the CPU
  * @p: the switch
  *
- * Writes the four rules, IGMP and MLD on the SFP and the PON port, with a
- * kernel that has bridge multicast snooping. Each rule names the EtherType,
- * the IPv4 protocol, the IPv6 protocol and the ICMPv6 type, ignoring what it
- * does not compare, so that the four share one template.
+ * Writes the rule of ARP on the SFP port, and with a kernel that has bridge
+ * multicast snooping the four of IGMP and MLD on the SFP and the PON port.
+ * Each rule names the EtherType, the IPv4 protocol, the IPv6 protocol and the
+ * ICMPv6 type, ignoring what it does not compare, so that the five share one
+ * template.
  *
  * Context: setup, after rtl9602c_filter_qos_reset().
  */
 void rtl9602c_acl_snoop_setup(struct rtl9602c_priv *p)
 {
 	static const int ports[] = { RTL9602C_PORT_SFP, RTL9602C_PORT_PON };
+	struct rtl9602c_acl_match arp = {};
 	unsigned int i, n = 0;
 
-	if (!IS_ENABLED(CONFIG_BRIDGE_IGMP_SNOOPING))
-		return;
+	rtl9602c_acl_push(&arp, RTL9602C_ACL_TMPL_FIELD_ETHERTYPE, ETH_P_ARP, 0xffff);
+	rtl9602c_acl_push(&arp, RTL9602C_ACL_TMPL_FIELD_IPV4_TOS_PROTO, 0, 0);
+	rtl9602c_acl_push(&arp, RTL9602C_ACL_TMPL_FIELD_IPV6_TC_NH, 0, 0);
+	rtl9602c_acl_push(&arp, RTL9602C_ACL_TMPL_FIELD_USER0 +
+			  RTL9602C_FSEL_SPORT, 0, 0);
 
 	mutex_lock(&p->acl_lock);
-	for (i = 0; i < ARRAY_SIZE(ports); i++) {
+	if (rtl9602c_acl_insert(p, RTL9602C_PORT_SFP, &arp,
+				RTL9602C_ACL_SNOOP_PRIO,
+				RTL9602C_ACL_SNOOP_COOKIE(n++),
+				RTL9602C_ACL_ACT_FWD_MIRROR,
+				BIT(RTL9602C_PORT_CPU),
+				RTL9602C_ACL_COUNT_NONE, -1, NULL))
+		pr_err("no ACL rule for ARP; the management address may not answer in every VLAN\n");
+
+	for (i = 0; IS_ENABLED(CONFIG_BRIDGE_IGMP_SNOOPING) && i < ARRAY_SIZE(ports); i++) {
 		struct rtl9602c_acl_match igmp = {}, mld = {};
 
 		rtl9602c_acl_push(&igmp, RTL9602C_ACL_TMPL_FIELD_ETHERTYPE,

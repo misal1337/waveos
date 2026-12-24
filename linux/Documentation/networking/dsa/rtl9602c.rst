@@ -2158,8 +2158,9 @@ A step that belongs to another page is named and handed over.
     it came (``rtl9602c_svlan_setup()``, *bridging*). Purpose: the VLAN rules
     of tc flower can match and pop S-tags. (M)
 15. Write the two L4-port field selectors (*acl-qos*). (T)
-16. With bridge multicast snooping in the kernel, add the ACL rules that copy
-    IGMP and MLD from the SFP and PON ports to the CPU
+16. Add the ACL rule that copies ARP from the SFP port to the CPU and, with
+    bridge multicast snooping in the kernel, those that copy IGMP and MLD from
+    the SFP and PON ports to the CPU
     (``rtl9602c_acl_snoop_setup()``, *acl-qos*). Purpose: the bridge snoops
     the reports to groups already in the table, which the switch would
     otherwise send only to the group's members. (M)
