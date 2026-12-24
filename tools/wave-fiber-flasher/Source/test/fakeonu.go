@@ -121,6 +121,16 @@ func main() {
 			panic(http.ErrAbortHandler)
 		}
 		if (e3 == nil || e1 == nil && e2 != nil) && q.URL.Path == "/api/health" {
+			if _, e := os.Stat(r + "/keeps-itself"); e == nil && e1 == nil { // WaveOS v0.4
+				state := "trial"
+				if _, e := os.Stat(r + "/never-kept"); e == nil && time.Since(st.ModTime()) > 5*time.Second {
+					state = "failed"
+				} else if e != nil && time.Since(st.ModTime()) > 5*time.Second {
+					state = "committed"
+				}
+				fmt.Fprintf(w, `{"ok":true,"setup":false,"trial":"%s"}`, state)
+				return
+			}
 			fmt.Fprint(w, `{"ok":true}`)
 			return
 		}

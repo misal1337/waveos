@@ -48,6 +48,10 @@ bank0same() { cmp b4 dev/mtd4 && cmp b5 dev/mtd5; }
 unit() { for i in 0 1 2 3 8 9 10 11 12; do cmp "$B/mtd$i-${names[$i]}.bin" dev/mtd$i || return 1; done; }
 t flash-from-bank1 flash 1 OK "on trial" "" spare "flashed 0"
 t flash-from-bank0 flash 0 OK "on trial" "" spare "flashed 1"
+ARGS=--no-backup t flash-no-backup flash 1 OK "on trial" "touch reefbank" spare 'flashed 0 && [ -z "$(ls bk)" ]'
+ARGS=--no-backup t flash-no-backup-fails flash 1 FAILED "read back right" "touch fail-write" spare 'safe 1 && [ -z "$(ls bk)" ]'
+t flash-keeps-itself flash 1 OK "starts it from now on" "touch keeps-itself" spare "flashed 0"
+t flash-keeps-itself-not flash 1 FAILED "it was not kept" "touch keeps-itself never-kept" spare "flashed 0"
 t check check 1 OK "Ubiquiti v4" 'printf "sw_version0=v4.10.3\nsw_version1=v4.11.1\n" >> env' all untouched
 BANK=1 t save-running save 1 OK "Backed up and checked: Ubiquiti" "" all 'untouched && [ "$(head -c 4 "$(find bk -name "*.bin")")" = ONUF ] && cmp -n 1890000 -i 256:0 "$(find bk -name "*.bin")" "$B/mtd6-k1.bin"'
 t save-empty save 1 FAILED "holds no firmware" "head -c 2097152 /dev/zero > dev/mtd4; cp dev/mtd4 x4" skip untouched

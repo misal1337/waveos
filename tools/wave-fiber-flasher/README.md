@@ -12,9 +12,9 @@ Shows, saves, flashes and starts the two firmware banks of a Ubiquiti Wave Fiber
 |---|---|
 | Back up | Saves that bank's firmware as an image next to the exe |
 | Boot this bank | Checks the firmware in the other bank and restarts the ONU into it |
-| Flash image to Bank | Backs up the whole ONU, writes the image to the bank that isn't running, and starts WaveOS on trial |
+| Flash image to Bank | Backs up the whole ONU, unless you untick **Back up the whole ONU before flashing**, writes the image to the bank that isn't running, and starts WaveOS on trial |
 
-WaveOS starts on trial. When it runs, type your WaveOS password in the app and click **Keep WaveOS**: the app logs in over SSH and waits until WaveOS made its bank the one that starts. The first time, set your password on its web page first (the original ReefOS: sign in there as `root` / `admin`; use Edge, Firefox has trouble with it). From a WaveOS that already runs, the app does this by itself. It needs the fiber to be online (O5). A sign-in on the web page alone was not enough on a Wave Fiber (v1.12.3). Otherwise the ONU goes back to the other bank after about 5 minutes. The Ubiquiti firmware has no trial: Boot this bank switches to it for good.
+WaveOS starts on trial. From v0.4 on it keeps itself once this app reaches it, with nothing to do for you. Before v0.4: when it runs, type your WaveOS password in the app and click **Keep WaveOS**: the app logs in over SSH and waits until WaveOS made its bank the one that starts. The first time, set your password on its web page first (the original ReefOS: sign in there as `root` / `admin`). From a WaveOS that already runs, the app does this by itself. It needs the fiber to be online (O5). From WaveOS v0.3 on, a sign-in on its web page is enough too. Otherwise the ONU goes back to the other bank after about 5 minutes. The Ubiquiti firmware has no trial: Boot this bank switches to it for good.
 
 ## What it writes
 

@@ -7,8 +7,8 @@
 //   - U-Boot variables that choose the bank, through the running firmware's own tool (nv, onu-update)
 // boot, hw (laser calibration), sec (identity), config and the running bank are only ever read.
 // WaveOS is started once, on trial (sw_tryactive); sw_commit keeps naming the running bank, so any failure ends
-// in the firmware that runs now. WaveOS commits itself once the PON is up and someone signed in: the Wave's web
-// page does not count (v1.12.3), an SSH login does, so the app logs in and waits for it (waitKept). The Ubiquiti
+// in the firmware that runs now. WaveOS commits itself once the PON is up and someone signed in: the web
+// page does not count before WaveOS v0.3, an SSH login does, so the app logs in and waits for it (waitKept). The Ubiquiti
 // firmware cannot do that, so it is only started when asked to, and then for good (sw_commit).
 //
 // The stock shell has no "command", tr, sync, mktemp, head -c...: the scripts use only what is there.
@@ -40,6 +40,7 @@ typedef struct {
     wchar_t file[MAX_PATH];
     wchar_t host[128], user[64], pw[128];
     BOOL forgetKey, noOpen, otherUser;                           // otherUser: the other WaveOS name is being tried
+    BOOL noBackup;                                               // flash without the full backup first
     BOOL keep;                                                   // in: WaveOS was just started on trial; out: it waits for its password
     // results
     BOOL err, keyChanged, talked, gone;                                  // talked: the ONU took a command; gone: WaveOS went back before it was kept
@@ -211,7 +212,7 @@ static BOOL ssh(Job* j, const wchar_t* remote, const void* in, size_t inLen, DWO
         if (!ok) wcscpy(j->user, typed);
         return ok;
     }
-    if (strstr(e, "Permission denied") && j->keep) return fail(j, L"WaveOS refused that password. If you haven't set your own yet: open https://%s in Edge and set one (original ReefOS: sign in there as root / admin first). Then type it here and click Keep WaveOS.", host);
+    if (strstr(e, "Permission denied") && j->keep) return fail(j, L"WaveOS refused that password. If you haven't set your own yet: open https://%s and set one (original ReefOS: sign in there as root / admin first). Then type it here and click Keep WaveOS.", host);
     if (strstr(e, "Permission denied")) return fail(j, L"The ONU refused the username or password.\nUbiquiti firmware: usually ubnt / ubnt. WaveOS: admin (original ReefOS: root), with the password you set on its web page. It takes none here until you have set one.");
     if (strstr(e, "refused")) return fail(j, L"%s does not accept SSH. Turn SSH on in the ONU's settings.", host);
     if (strstr(e, "timed out") || strstr(e, "No route") || strstr(e, "unreachable") || strstr(e, "resolve"))
@@ -574,7 +575,7 @@ static void saveBank(Job* j) {
 static const char SCRIPT_REBOOT[] = "{\n" SETPATH "( sleep 2; reboot ) >/dev/null 2>&1 </dev/null &\necho OK\nexit 0\n}\n";
 
 // WaveOS answers GET /api/health on port 80 with "ok":true; the Ubiquiti firmware does not.
-static BOOL reefAnswers(const Job* j) {
+static BOOL reefHealth(const Job* j, char* trial) {              // trial, 16: how its trial stands, empty before WaveOS v0.4
     wchar_t host[128];
     bareHost(j, host, 128);
     BOOL yes = FALSE;
@@ -588,12 +589,15 @@ static BOOL reefAnswers(const Job* j) {
     if (q && WinHttpSendRequest(q, NULL, 0, NULL, 0, 0, 0) && WinHttpReceiveResponse(q, NULL) && WinHttpReadData(q, b, sizeof b - 1, &got)) {
         b[got] = 0;
         yes = strstr(b, "\"ok\":true") != NULL;
+        const char* t = strstr(b, "\"trial\":\"");
+        if (trial && t) sscanf(t + 9, "%15[a-z]", trial);
     }
     if (q) WinHttpCloseHandle(q);
     if (c) WinHttpCloseHandle(c);
     if (s) WinHttpCloseHandle(s);
     return yes;
 }
+static BOOL reefAnswers(const Job* j) { return reefHealth(j, NULL); }
 
 // WaveOS on trial: the SSH logins made here are the sign-in it waits for. Wait until it made its bank the one that starts.
 static const char SCRIPT_TRIAL[] = "{\n" SETPATH
@@ -641,7 +645,7 @@ static BOOL waitKept(Job* j) {
 // The ONU was told to try WaveOS in bank j->target: restart it and see it come up.
 static BOOL restartReef(Job* j, const char* ver) {
     Res res;
-    wchar_t host[128], lim[16], t[120], kept[MAX_PATH + 20] = L"";
+    wchar_t host[128], lim[16], t[200], kept[MAX_PATH + 20] = L"";
     bareHost(j, host, 128);
     if (j->folder[0]) swprintf(kept, MAX_PATH + 20, L"\nBackup: %s", j->folder);
     say(j, 85, L"Restarting the ONU into WaveOS…");
@@ -653,7 +657,7 @@ static BOOL restartReef(Job* j, const char* ver) {
     BOOL up = FALSE, down = !j->reef;                            // a WaveOS that answers before it went down is the old one
     while (!up && GetTickCount64() - t0 < limit) {
         int sec = (int)((GetTickCount64() - t0) / 1000);
-        swprintf(t, 120, L"Waiting for WaveOS to start… %d s", sec);
+        swprintf(t, 200, sec < 60 ? L"Waiting for WaveOS to start… %d s" : L"Waiting for WaveOS to start… %d s\nIf your router reaches the ONU through a script, run that script again now.", sec);
         say(j, 88 + min(10, sec / 12), t);
         BOOL a = reefAnswers(j);
         if (!a) down = TRUE;
@@ -670,10 +674,32 @@ static BOOL restartReef(Job* j, const char* ver) {
         swprintf(j->msg, 1000, L"WaveOS %hs runs from bank %d, and the ONU starts it from now on.%s", ver, want, kept);
         return TRUE;
     }
+    // from WaveOS v0.4 on it keeps itself once this app reached it, with no sign-in
+    char trial[16] = "";
+    reefHealth(j, trial);
+    BOOL self = trial[0] != 0, stays = FALSE;
+    int lost = 0;
+    t0 = GetTickCount64(); limit = GetEnvironmentVariableW(L"WAVEFLASH_WAIT", lim, 16) ? limit : 330000;
+    while (self && !stays && GetTickCount64() - t0 < limit) {
+        say(j, 98, L"WaveOS runs. Checking that it stays reachable, then it is kept. This can take a few minutes…");
+        char now[16] = "";
+        if (reefHealth(j, now)) {
+            lost = 0;
+            stays = !strcmp(now, "committed");
+            if (now[0]) strcpy(trial, now);
+            if (!strcmp(now, "failed")) break;
+        } else if (++lost >= 20) break;
+        if (!stays) Sleep(1500);
+    }
+    if (self && !stays) return fail(j, L"WaveOS started, but it was not kept: it could not be reached, or the fiber was not online. The ONU goes back to the firmware it ran before by itself. Click Check in a few minutes.%s", kept);
     if (!j->noOpen) {
-        wchar_t url[200];                                        // in Edge: the page has trouble in Firefox
-        swprintf(url, 200, wcschr(host, L':') ? L"microsoft-edge:https://[%s]/" : L"microsoft-edge:https://%s/", host);
-        if ((INT_PTR)ShellExecuteW(NULL, L"open", url, NULL, NULL, SW_SHOWNORMAL) <= 32) ShellExecuteW(NULL, L"open", url + 15, NULL, NULL, SW_SHOWNORMAL);
+        wchar_t url[200];
+        swprintf(url, 200, wcschr(host, L':') ? L"https://[%s]/" : L"https://%s/", host);
+        ShellExecuteW(NULL, L"open", url, NULL, NULL, SW_SHOWNORMAL);
+    }
+    if (stays) {
+        swprintf(j->msg, 1000, L"WaveOS %hs runs, and the ONU starts it from now on.\nIts page is https://%s: the user is admin. If you haven't set a password yet, the page asks for one.%s", ver, host, kept);
+        return TRUE;
     }
     j->keep = TRUE;
     SYSTEMTIME st;
@@ -683,8 +709,12 @@ static BOOL restartReef(Job* j, const char* ver) {
     ULONGLONG by = ((ULONGLONG)ft.dwHighDateTime << 32 | ft.dwLowDateTime) + 4ULL * 60 * 10000000;   // of about 5 minutes from its start
     ft.dwLowDateTime = (DWORD)by; ft.dwHighDateTime = (DWORD)(by >> 32);
     FileTimeToSystemTime(&ft, &st);
-    swprintf(j->msg, 1000, L"WaveOS %hs is running, on trial. To keep it, type your WaveOS password above and click Keep WaveOS before %02d:%02d.\n"
-             L"First time? Open https://%s in Edge and set your password first (original ReefOS: sign in there as root / admin).%s", ver, st.wHour, st.wMinute, host, kept);
+    // a sign-in on the page counts from WaveOS v0.3 on
+    int a = 1, m = 0;
+    BOOL page = sscanf(ver, "v%d.%d", &a, &m) == 2 && a == 0 && m >= 3;
+    swprintf(j->msg, 1000, L"WaveOS %hs is running, on trial. To keep it, %stype your WaveOS password above and click Keep WaveOS before %02d:%02d.\n"
+             L"First time? Open https://%s and set your password first%s.%s", ver, page ? L"sign in on its page, or " : L"", st.wHour, st.wMinute, host,
+             page ? L"" : L" (original ReefOS: sign in there as root / admin)", kept);
     return TRUE;
 }
 
@@ -804,13 +834,13 @@ static void flash(Job* j) {
     const wchar_t* why = imgLoad(j->file, &im);
     if (why) { fail(j, L"%s Nothing was changed on the ONU.", why); return; }
     if (j->target == j->run) fail(j, L"Bank %d is running, so it can't be overwritten. Choose the other bank.", j->run);
-    else if (isSettled(j) && backup(j) && (j->reef ? flashReef(j, &im) : flashStock(j, &im))) {
+    else if (isSettled(j) && (j->noBackup || backup(j)) && (j->reef ? flashReef(j, &im) : flashStock(j, &im))) {
         if (im.kind == K_REEF) restartReef(j, im.ver);
         else {                                                   // it can't confirm a trial, so it starts only when asked to
             Bank* b = &j->bank[j->target];
             b->kind = im.kind; b->cut = FALSE;
             strcpy(b->ver, im.ver);
-            swprintf(j->msg, 1000, L"Ubiquiti %hs is in bank %d, written and checked. The ONU still runs bank %d.\nTo use it, click Boot this bank next to bank %d.\nBackup: %s", im.ver, j->target, j->run, j->target, j->folder);
+            swprintf(j->msg, 1000, L"Ubiquiti %hs is in bank %d, written and checked. The ONU still runs bank %d.\nTo use it, click Boot this bank next to bank %d.%s%s", im.ver, j->target, j->run, j->target, j->folder[0] ? L"\nBackup: " : L"", j->folder);
         }
     }
     imgFree(&im);
