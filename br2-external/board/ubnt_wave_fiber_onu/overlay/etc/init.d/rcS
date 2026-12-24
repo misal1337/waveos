@@ -109,9 +109,14 @@ umask 077
 onu-config load || warn "no identity in the configuration store or the factory configuration"
 if grep -q "rst2dfl=1" /proc/cmdline 2>/dev/null; then
 	echo "Ubiquiti Wave Fiber ONU: Boot-time factory reset requested via reset button (rst2dfl=1)" >/dev/console
+	# The load above mounted /config read-only.
+	mount -o remount,rw /config 2>/dev/null
 	rm -f /config/open-dfp-34x-2c.conf /config/hwopt.conf /config/custom.sh
 	rm -rf /config/init.d
+	# From now on the identity of a new unit (onu-config load).
+	: >/config/onu-fresh-identity
 	sync
+	mount -o remount,ro /config 2>/dev/null
 	# What the load above read is of before the reset.
 	rm -f /run/onu.conf /run/onu-pppoe[1-9]
 	onu-config load || warn "the defaults are not in force until the next start"

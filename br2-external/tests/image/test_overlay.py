@@ -214,6 +214,13 @@ class BootScript(unittest.TestCase):
                 self.assertIn("rm -f /config/open-dfp-34x-2c.conf /config/hwopt.conf "
                               "/config/custom.sh\n", text)
                 self.assertIn("rm -rf /config/init.d\n", text)
+        for path in (WAVE_RCS, WAVE_FACTORY_RESET, WAVE_BUTTON):
+            with self.subTest(path=path):  # /config is mounted read-only
+                text = read(path)
+                mark = text.index(": >/config/onu-fresh-identity\n")
+                self.assertLess(text.index("mount -o remount,rw /config"),
+                                text.index("rm -f /config/"))
+                self.assertLess(mark, text.index("mount -o remount,ro /config"))
         for path in (RCS, WAVE_RCS):
             with self.subTest(path=path):  # the settings read before it go too
                 text = read(path)
