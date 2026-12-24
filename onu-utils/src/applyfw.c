@@ -573,7 +573,8 @@ void guard_fw(void)
 	for (int i = 0; i < cl; i++)
 		buf_printf(&b, "lan %s%s mgmt\n", lan_if(l[i], v),
 			   strcmp(lan_setting(l[i], "DHCP"), "on") ? "" : " dhcp");
-	buf_puts(&b, "ping in\n");
+	if (!strcmp(kv_get("FW_PING_IN"), "allow"))
+		buf_puts(&b, "ping in\n");
 	if (!strcmp(kv_get("FW_PING_LANS"), "allow"))
 		buf_puts(&b, "ping lans\n");
 	PATHF(conf, "%s/run/onu-guard.conf", g_root);
