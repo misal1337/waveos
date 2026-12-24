@@ -182,8 +182,10 @@ bool prov_present(const struct prov *p);
 /*
  * Files: a path under POND_ROOT when it is set (the tests point it at
  * tests/fixtures), the whole of a file, its first line, and a number from a
- * "key: value" text.
+ * "key: value" text. The path is what prov_path() returns: without POND_ROOT,
+ * on the stick, @buf is left as it was.
  */
+__attribute__((warn_unused_result))
 const char *prov_path(const char *path, char *buf, size_t cap);
 int prov_slurp(const char *path, char *out, size_t cap, size_t *len);
 int prov_read_line(const char *path, char *out, size_t cap);

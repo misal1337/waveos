@@ -463,7 +463,8 @@ static void free_secret(char *s)
 static void mark_person(const struct mg_connection *c)
 {
 	static bool marked;
-	char from[48], path[256], tmp[272];
+	char from[48], rooted[256], tmp[272];
+	const char *path;
 	bool ok;
 	int fd;
 
@@ -473,7 +474,8 @@ static void mark_person(const struct mg_connection *c)
 	    !memcmp(c->rem.addr.ip, c->loc.addr.ip, c->rem.is_ip6 ? 16 : 4))
 		return;
 	mg_snprintf(from, sizeof(from), "%M", mg_print_ip, &c->rem);
-	prov_path("/run/pond/signed-in", path, sizeof(path));
+	/* Without POND_ROOT the path is the constant, and the buffer is not written. */
+	path = prov_path("/run/pond/signed-in", rooted, sizeof(rooted));
 	snprintf(tmp, sizeof(tmp), "%s.new", path);
 	fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
 	if (fd < 0)
