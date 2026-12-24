@@ -233,6 +233,31 @@ static void test_a_reader_is_given_the_frames_from_its_number_on(void)
 	CHECK(strstr(g_out, "{\"seq\":5,") != NULL);
 }
 
+static void test_the_first_frames_of_the_start_stay(void)
+{
+	uint8_t f[OMCI_FRAME_LEN];
+
+	memset(&g_h, 0, sizeof(g_h));
+	frame(f, GET, ONU_DATA);
+	for (unsigned int i = 0; i < OMCI_HISTORY_LEN; i++)
+		omci_history_add(&g_h, i, 0, OMCI_CTL_TAP_RX_DISPATCH, 9u, f);
+
+	/* While every frame is there, none is given twice. */
+	publish(0, 1);
+	CHECK(strstr(g_out, "boot_frames") == NULL);
+
+	/* Once the oldest is gone, a reader from the start gets the first ones. */
+	omci_history_add(&g_h, 5000u, 0, OMCI_CTL_TAP_RX_DISPATCH, 9u, f);
+	publish(0, 1);
+	CHECK(strstr(g_out, "\"boot_frames\":[{\"seq\":0,\"sec\":0,") != NULL);
+	CHECK_EQ(count(g_out, "\"seq\":"), 1u + OMCI_BOOT_HISTORY_LEN);
+	CHECK(strstr(g_out, "{\"seq\":199,\"sec\":199,") != NULL);
+
+	/* One that goes on from a number does not. */
+	publish(1, 1);
+	CHECK(strstr(g_out, "boot_frames") == NULL);
+}
+
 static void test_the_logical_password_is_never_kept(void)
 {
 	uint8_t f[OMCI_FRAME_LEN];
@@ -311,6 +336,7 @@ int main(void)
 {
 	RUN(test_a_frame_is_kept_with_its_time_and_fate);
 	RUN(test_a_reader_is_given_the_frames_from_its_number_on);
+	RUN(test_the_first_frames_of_the_start_stay);
 	RUN(test_the_logical_password_is_never_kept);
 	return OMCI_T_REPORT("test_history");
 }
