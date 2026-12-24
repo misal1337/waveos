@@ -3,7 +3,7 @@
 # SPDX-FileCopyrightText: 2026 Paweł Phan <szop.hektar_1w@icloud.com>
 #
 # Tests of onu-fw's rules in the ACL against the kernel it runs on, read back
-# with tc, on dummy interfaces named as the stick's, sfp and pon. A dummy
+# with tc, on dummy interfaces named as the stick's, eth0 and pon. A dummy
 # interface offloads nothing, so the filters are kept in software
 # (ONU_FW_ACL_SW) and their skip_sw is the stick's to try. The kernel must
 # give back for each of onu-fw's requests the filter it gives back for the
@@ -24,14 +24,14 @@ check() {
 	fi
 }
 
-if ! command -v tc >/dev/null 2>&1 || [ -e /sys/class/net/sfp ] ||
-	! ip link add sfp type dummy 2>/dev/null; then
-	echo "test_onu_fw_acl: SKIPPED: it needs root with CAP_NET_ADMIN, tc, and no interface sfp"
+if ! command -v tc >/dev/null 2>&1 || [ -e /sys/class/net/eth0 ] ||
+	! ip link add eth0 type dummy 2>/dev/null; then
+	echo "test_onu_fw_acl: SKIPPED: it needs root with CAP_NET_ADMIN, tc, and no interface eth0"
 	exit 0
 fi
 T=$(mktemp -d)
 cleanup() {
-	ip link del sfp 2>/dev/null
+	ip link del eth0 2>/dev/null
 	ip link del pon 2>/dev/null
 	rm -rf "$T"
 }
@@ -72,32 +72,32 @@ cat >"$T/acl.conf" <<-EOF
 EOF
 
 echo "the rules into the ACL, beside a filter of another writer"
-tc qdisc add dev sfp clsact
-tc filter add dev sfp ingress pref 1 protocol 802.1Q flower vlan_id 4094 action drop
+tc qdisc add dev eth0 clsact
+tc filter add dev eth0 ingress pref 1 protocol 802.1Q flower vlan_id 4094 action drop
 "$FW" acl "$T/acl.conf" "$T/status" 2>"$T/err"
 rc=$?
 check '[ $rc -eq 0 ] && [ ! -s "$T/err" ]'
 check '[ "$(cat "$T/status")" = "$(printf "%s\n" "1 in 2" "2 in 6" "3 in 4" "4 in 2" "5 part 1 dmz" "6 in 1" "7 in 1" "8 out 0 ipv6")" ]'
-# On sfp: 1 and its answers, the passes of the two networks, broadcast and
+# On eth0: 1 and its answers, the passes of the two networks, broadcast and
 # the groups, 2, 3, the answers of 4 and 7; on pon the answers of 3, 4, 5, 6.
-check '[ "$(prefs sfp | wc -l)" -eq 16 ] && [ "$(prefs pon | wc -l)" -eq 5 ]'
-check '[ "$(prefs sfp | head -n 1)" = 400 ] && [ "$(prefs sfp | tail -n 1)" = 415 ]'
+check '[ "$(prefs eth0 | wc -l)" -eq 16 ] && [ "$(prefs pon | wc -l)" -eq 5 ]'
+check '[ "$(prefs eth0 | head -n 1)" = 400 ] && [ "$(prefs eth0 | tail -n 1)" = 415 ]'
 check 'filters pon | grep -q "protocol ppp_ses pref 402 flower" && filters pon | grep -q "ppp_proto ip"'
-check 'filters sfp | grep -q "dst_port 6000/0xfff8"'
-check 'filters sfp | grep -q "protocol 802.1Q pref 1 flower"'
-filters sfp >"$T/ours.sfp"
+check 'filters eth0 | grep -q "dst_port 6000/0xfff8"'
+check 'filters eth0 | grep -q "protocol 802.1Q pref 1 flower"'
+filters eth0 >"$T/ours.uni"
 filters pon >"$T/ours.pon"
 
 echo "the same filters as tc's for the commands acl-show prints"
 "$FW" acl-clear
-check '[ -z "$(prefs sfp)" ] && [ -z "$(prefs pon)" ]'
-check 'filters sfp | grep -q "protocol 802.1Q pref 1 flower"'
+check '[ -z "$(prefs eth0)" ] && [ -z "$(prefs pon)" ]'
+check 'filters eth0 | grep -q "protocol 802.1Q pref 1 flower"'
 tc qdisc add dev pon clsact 2>/dev/null
 "$FW" acl-show "$T/acl.conf" | grep "^tc " | sed "s/ skip_sw//" >"$T/tc.sh"
 check '[ "$(wc -l <"$T/tc.sh")" -eq 21 ]'
 sh -e "$T/tc.sh"; rc=$?
 check '[ $rc -eq 0 ]'
-check 'filters sfp | cmp -s - "$T/ours.sfp"'
+check 'filters eth0 | cmp -s - "$T/ours.uni"'
 check 'filters pon | cmp -s - "$T/ours.pon"'
 "$FW" acl-clear
 
@@ -105,11 +105,11 @@ echo "a new set in place of the one there is, and none without a rule in force"
 "$FW" acl "$T/acl.conf" "$T/status"
 grep -v "^rule [2-8]_" "$T/acl.conf" >"$T/one.conf"
 "$FW" acl "$T/one.conf" "$T/status"
-check '[ "$(prefs sfp | tr "\n" " ")" = "400 401 " ] && [ -z "$(prefs pon)" ]'
+check '[ "$(prefs eth0 | tr "\n" " ")" = "400 401 " ] && [ -z "$(prefs pon)" ]'
 check '[ "$(cat "$T/status")" = "1 in 2" ]'
 sed "s/_on$/_off/" "$T/one.conf" >"$T/off.conf"
 "$FW" acl "$T/off.conf" "$T/status"
-check '[ -z "$(prefs sfp)" ] && [ "$(cat "$T/status")" = "1 out 0 off" ]'
+check '[ -z "$(prefs eth0)" ] && [ "$(cat "$T/status")" = "1 out 0 off" ]'
 
 echo "a file that is none, and an interface that is not there"
 echo "rule 1_allow_lans" >"$T/bad.conf"

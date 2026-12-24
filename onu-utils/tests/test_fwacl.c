@@ -89,7 +89,7 @@ static int golden(const char *const *lines, int room, const char *const *want)
 	return 1;
 }
 
-#define SFP "tc filter add dev sfp ingress pref "
+#define SFP "tc filter add dev eth0 ingress pref "
 #define PON "tc filter add dev pon ingress pref "
 #define IP " protocol ip flower skip_sw"
 #define PPP " protocol ppp_ses flower skip_sw ppp_proto ip"

@@ -79,10 +79,10 @@ setup() {
 	chmod +x "$MODE_SCRIPT"
 	export ONU_ROOT=$T/root LOG APPLY=$MODE_SCRIPT STANDIN=$T/netifd
 	mkdir -p "$ONU_ROOT/run" "$ONU_ROOT/etc" "$ONU_ROOT/proc/sys/net/ipv4" \
-		"$ONU_ROOT/sys/class/net/sfp" "$ONU_ROOT/sys/class/net/pon" \
+		"$ONU_ROOT/sys/class/net/eth0" "$ONU_ROOT/sys/class/net/pon" \
 		"$ONU_ROOT/sys/class/net/gem4095" "$ONU_ROOT/sys/class/net/gem1024" \
 		"$ONU_ROOT/sys/class/net/gem256" "$T/bin" "$STANDIN"
-	echo 00:00:5e:00:53:01 >"$ONU_ROOT/sys/class/net/sfp/address"
+	echo 00:00:5e:00:53:01 >"$ONU_ROOT/sys/class/net/eth0/address"
 	# The accounts' groups, which onu-apply gives the files they read: root
 	# can give any; another account one of its own groups.
 	GID=4242
@@ -92,7 +92,7 @@ setup() {
 	mkdir -p "$ONU_ROOT/proc/sys/net/ipv6/conf/all"
 	echo 0 >"$ONU_ROOT/proc/sys/net/ipv6/conf/all/forwarding"
 	# The links to the host the tests make: the host link itself and VLANs.
-	for lan in sfp lan410 lan36 lan37; do
+	for lan in eth0 lan410 lan36 lan37; do
 		mkdir -p "$ONU_ROOT/proc/sys/net/ipv6/conf/$lan" \
 			"$ONU_ROOT/proc/sys/net/ipv4/conf/$lan" \
 			"$ONU_ROOT/proc/sys/net/ipv4/neigh/$lan"
@@ -150,7 +150,7 @@ setup() {
 	printf '#!/bin/sh\necho "onu-drop $*" >>"$LOG"\n[ "$1" = -c ] && shift 2\nshift\nexec "$@"\n' \
 		>"$ONU_ROOT/usr/lib/onu/onu-drop"
 	chmod +x "$ONU_ROOT/usr/lib/onu/onu-drop"
-	# onu-nl lists, on the ingress of sfp and pon, the priority of the boot's
+	# onu-nl lists, on the ingress of eth0 and pon, the priority of the boot's
 	# filter of the management VLAN, 1, and those of two of omcid's VLAN rules.
 	# It makes the interfaces it is told to add, and takes away those it is
 	# told to delete, as the kernel would.
@@ -256,7 +256,7 @@ check '[ "$(cat "$ONU_ROOT/run/onu-mode")" = bridge ] && ! logged "^onu-fw"'
 printf 'VLAN=4094\nADDRESS=198.51.100.2/30\nIFACE=mgmt\nNAME=mgmt\nPREF=1\nDATA_ADDRESS=192.0.2.2/30\n' \
 	>"$ONU_ROOT/run/onu-mgmt"
 "$MODE_SCRIPT" guard 2>/dev/null
-check '[ "$(cat "$T/guard.conf")" = "$(printf "mgmt mgmt*\ndata sfp 192.0.2.2")" ]'
+check '[ "$(cat "$T/guard.conf")" = "$(printf "mgmt mgmt*\ndata eth0 192.0.2.2")" ]'
 # A ping answered from either side, in bridge mode as well, as the settings say.
 printf 'FW_PING_IN=allow\n' >"$ONU_ROOT/run/onu.conf"
 "$MODE_SCRIPT" reload 2>/dev/null
@@ -373,7 +373,7 @@ echo "user secret" >"$ONU_ROOT/etc/onu-pppoe"
 "$MODE_SCRIPT" start 2>/dev/null
 "$MODE_SCRIPT" sync 2>/dev/null
 told
-check 'has nets "device: type=8021q ifname=sfp vid=100 name=net1 rpfilter=strict ipv6=0"'
+check 'has nets "device: type=8021q ifname=eth0 vid=100 name=net1 rpfilter=strict ipv6=0"'
 check 'has nets "interface net1: device=net1 proto=static ipaddr=192.168.1.1/24"'
 check 'has nets "rule: src=192.168.1.0/24 lookup=101"'
 check 'has nets "route: interface=ses1 target=0.0.0.0/0 table=101"'
@@ -411,11 +411,11 @@ printf '%s\n' SESSION1_VLAN=410 SESSION1_FAMILY=ipv4 SESSION1_PASS=off LAN1_CONN
 	LAN1_ADDRESS=10.0.0.1/24 LAN1_DHCP=on LAN1_LEASE=86400 >"$ONU_ROOT/run/onu.conf"
 : >"$LOG"
 "$MODE_SCRIPT" reload 2>/dev/null
-check 'has nets "interface net1: device=sfp proto=static ipaddr=10.0.0.1/24"'
+check 'has nets "interface net1: device=eth0 proto=static ipaddr=10.0.0.1/24"'
 check '! part nets | grep -q "8021q"'
-check 'grep -qx "interface sfp" "$U" && grep -qx "start 10.0.0.1" "$U" && grep -qx "end 10.0.0.254" "$U"'
-check 'grep -qx "lan sfp 10.0.0.0/24" "$T/fw.conf"'
-check 'grep -qx "lan sfp dhcp" "$T/guard.conf" && ! grep -q "net1" "$T/guard.conf"'
+check 'grep -qx "interface eth0" "$U" && grep -qx "start 10.0.0.1" "$U" && grep -qx "end 10.0.0.254" "$U"'
+check 'grep -qx "lan eth0 10.0.0.0/24" "$T/fw.conf"'
+check 'grep -qx "lan eth0 dhcp" "$T/guard.conf" && ! grep -q "net1" "$T/guard.conf"'
 
 echo "a network without DHCP has no server"
 printf '%s\n' SESSION1_VLAN=410 SESSION1_FAMILY=ipv4 SESSION1_PASS=off LAN1_CONN=pppoe:1 \
@@ -423,8 +423,8 @@ printf '%s\n' SESSION1_VLAN=410 SESSION1_FAMILY=ipv4 SESSION1_PASS=off LAN1_CONN
 : >"$LOG"
 "$MODE_SCRIPT" reload 2>/dev/null
 check 'logged "procd stop udhcpd-net1" && [ ! -e "$U" ]'
-check 'has nets "interface net1: device=sfp proto=static ipaddr=10.0.0.1/24"'
-check 'grep -qx "lan sfp" "$T/guard.conf"'
+check 'has nets "interface net1: device=eth0 proto=static ipaddr=10.0.0.1/24"'
+check 'grep -qx "lan eth0" "$T/guard.conf"'
 
 echo "the network gone"
 printf '%s\n' SESSION1_VLAN=410 SESSION1_FAMILY=ipv4 SESSION1_PASS=off >"$ONU_ROOT/run/onu.conf"
@@ -545,10 +545,10 @@ check 'grep -qx "default out block" "$F" && grep -qx "default between block" "$F
 # From a network's interface, and a device's MAC address there, to a
 # device's interface and its fixed address; from a part of the internet.
 check '[ "$(grep "^allow" "$F")" = "$(printf "%s\n" \
-	"allow between iif sfp oif net1 daddr 192.168.1.10 tcp 9100" \
+	"allow between iif eth0 oif net1 daddr 192.168.1.10 tcp 9100" \
 	"allow in saddr 198.51.100.0/24 oif net1 daddr 192.168.1.10 tcp 8000-8100" \
 	"allow in saddr 198.51.100.0/24 oif net1 daddr 192.168.1.10 udp 8000-8100" \
-	"allow out iif sfp ether 00:00:5e:00:53:a2" \
+	"allow out iif eth0 ether 00:00:5e:00:53:a2" \
 	"allow between iif net1 udp" \
 	"allow out iif net1 daddr 203.0.113.7 icmp")" ]'
 # Blocks, rules of IPv6 alone or of an IPv6 address, and one off are none.
@@ -678,11 +678,11 @@ check '[ "$(cat "$ONU_ROOT/run/onu-held-vlans")" = 410 ]'
 check 'logged "^onu-nl link del omcibr0"'
 check '[ "$(cat "$ONU_ROOT/proc/sys/net/ipv4/ip_forward")" = 1 ]'
 # The link forwards only the handed address's packets (BCP 38).
-check 'has links "device: type=8021q ifname=sfp vid=36 name=lan36 rpfilter=strict ipv6=0"'
+check 'has links "device: type=8021q ifname=eth0 vid=36 name=lan36 rpfilter=strict ipv6=0"'
 check 'has links "interface lan36: device=lan36 proto=static ipaddr=169.254.0.1/32"'
 # The stick is no hop: the switch routes with the TTL unchanged.
 check 'logged "^onu-nl param l3_ttl_decrement false"'
-check '[ "$(cat "$ONU_ROOT/proc/sys/net/ipv4/conf/sfp/rp_filter")" = 0 ]'
+check '[ "$(cat "$ONU_ROOT/proc/sys/net/ipv4/conf/eth0/rp_filter")" = 0 ]'
 check '! logged "^udhcpd"'
 # It answers.
 rm "$STANDIN/held"
@@ -767,7 +767,7 @@ check 'group_of "$ONU_ROOT/run/onu-pppoe2"'
 check 'ls -l "$ONU_ROOT/run/onu-pppoe2" | grep -q "^-rw-r-----"'
 check '[ "$(grep -c "^dhcp6d" "$LOG")" = 1 ]'
 check '[ "$(cat "$ONU_ROOT/proc/sys/net/ipv6/conf/all/forwarding")" = 1 ]'
-check 'has links "device: type=8021q ifname=sfp vid=36 name=lan36 rpfilter=strict ipv6=1"'
+check 'has links "device: type=8021q ifname=eth0 vid=36 name=lan36 rpfilter=strict ipv6=1"'
 check '[ "$(cat "$ONU_ROOT/run/session/2/family")" = ipv6 ]'
 check '[ "$(cat "$ONU_ROOT/run/session/2/lan")" = lan36 ]'
 check '[ "$(cat "$ONU_ROOT/run/onu-pass")" = 192.0.2.2 ]'
@@ -911,15 +911,15 @@ setup
 : >"$ONU_ROOT/run/onu.conf"
 echo "user secret" >"$ONU_ROOT/run/onu-pppoe1"
 "$MODE_SCRIPT" reload 2>/dev/null
-check 'has links "interface sfp: device=sfp proto=static ipaddr=169.254.0.1/32"'
+check 'has links "interface eth0: device=eth0 proto=static ipaddr=169.254.0.1/32"'
 check '[ "$(cat "$ONU_ROOT/run/onu-mode")" = passthrough ]'
 # The host link itself is the LAN link: it checks the sources, until the
 # stick leaves passthrough with the account.
-check 'has links "device: name=sfp rpfilter=strict ipv6=1"'
+check 'has links "device: name=eth0 rpfilter=strict ipv6=1"'
 rm "$ONU_ROOT/run/onu-pppoe1"
 "$MODE_SCRIPT" reload 2>/dev/null
 check '[ "$(cat "$ONU_ROOT/run/onu-mode")" = bridge ]'
-check '[ "$(cat "$ONU_ROOT/proc/sys/net/ipv4/conf/sfp/rp_filter")" = 0 ]'
+check '[ "$(cat "$ONU_ROOT/proc/sys/net/ipv4/conf/eth0/rp_filter")" = 0 ]'
 teardown
 
 echo "an account in a VLAN beside a running omcid: its bridge stays, without that VLAN"
@@ -1064,7 +1064,7 @@ la=$(printf %02x 2):00:5e:00:53:01
 turned=$(printf %02x 2):00:5e:00:53:00
 check 'logged "^onu-nl link set wan410 address $la"'
 "$MODE_SCRIPT" stop 2>/dev/null
-echo "$la" >"$ONU_ROOT/sys/class/net/sfp/address"
+echo "$la" >"$ONU_ROOT/sys/class/net/eth0/address"
 : >"$LOG"
 "$MODE_SCRIPT" start 2>/dev/null
 "$MODE_SCRIPT" sync 2>/dev/null
@@ -1098,8 +1098,8 @@ conf SESSION1_VLAN=410 SESSION1_FAMILY=ipv4 SESSION2_VLAN=410 SESSION2_FAMILY=ip
 echo "user secret" >"$ONU_ROOT/run/onu-pppoe1"
 echo "user2 secret" >"$ONU_ROOT/run/onu-pppoe2"
 "$MODE_SCRIPT" start 2>/dev/null
-check 'has links "device: type=8021q ifname=sfp vid=410 name=lan410 rpfilter=strict ipv6=0"'
-check 'has links "device: type=8021q ifname=sfp vid=37 name=lan37 rpfilter=strict ipv6=0"'
+check 'has links "device: type=8021q ifname=eth0 vid=410 name=lan410 rpfilter=strict ipv6=0"'
+check 'has links "device: type=8021q ifname=eth0 vid=37 name=lan37 rpfilter=strict ipv6=0"'
 "$MODE_SCRIPT" sync 2>/dev/null
 "$MODE_SCRIPT" sync 2>/dev/null
 told
@@ -1174,7 +1174,7 @@ echo "user2/ipv6 secret" >"$ONU_ROOT/run/onu-pppoe2"
 told
 check 'logged "^dhcp6d -w ppp1 -l lan410 -m wan410 -o $ONU_ROOT/run/session/1 -b $ONU_ROOT/run/dhcp6d/pd1 -x $ONU_ROOT/usr/lib/onu/onu-call -n ses1$"'
 check 'logged "^dhcp6d -w ppp1 -l lan37 -m wan410 -o $ONU_ROOT/run/session/2 -b $ONU_ROOT/run/dhcp6d/pd2 -x $ONU_ROOT/usr/lib/onu/onu-call -n ses2 -t 102$"'
-check 'has links "device: type=8021q ifname=sfp vid=37 name=lan37 rpfilter=strict ipv6=1"'
+check 'has links "device: type=8021q ifname=eth0 vid=37 name=lan37 rpfilter=strict ipv6=1"'
 "$MODE_SCRIPT" stop 2>/dev/null
 teardown
 
@@ -1183,8 +1183,8 @@ setup
 conf SESSION1_VLAN=410 SESSION1_FAMILY=ipv4 SESSION1_HOST_VLAN=untagged
 echo "user secret" >"$ONU_ROOT/run/onu-pppoe1"
 "$MODE_SCRIPT" start 2>/dev/null
-check 'has links "device: name=sfp rpfilter=strict ipv6=1"'
-check 'has links "interface sfp: device=sfp proto=static ipaddr=169.254.0.1/32"'
+check 'has links "device: name=eth0 rpfilter=strict ipv6=1"'
+check 'has links "interface eth0: device=eth0 proto=static ipaddr=169.254.0.1/32"'
 check '[ "$(part links | wc -l)" -eq 2 ]'
 "$MODE_SCRIPT" stop 2>/dev/null
 check '[ ! -e "$ONU_ROOT/run/network.d/links" ]'
@@ -1195,7 +1195,7 @@ setup
 conf SESSION1_VLAN=410 SESSION1_FAMILY=ipv4 LAN_VLAN=
 echo "user secret" >"$ONU_ROOT/run/onu-pppoe1"
 "$MODE_SCRIPT" start 2>/dev/null
-check 'has links "interface sfp: device=sfp proto=static ipaddr=169.254.0.1/32"'
+check 'has links "interface eth0: device=eth0 proto=static ipaddr=169.254.0.1/32"'
 check '! part links | grep -q "type=8021q"'
 "$MODE_SCRIPT" stop 2>/dev/null
 teardown
