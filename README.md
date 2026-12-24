@@ -177,7 +177,7 @@ ReefOS ships with a responsive single-page web interface (`pond`) featuring **bu
    # On the ONU:
    sh /tmp/install-wavefiber.sh /tmp/k0.uImage /tmp/r0.squashfs
    ```
-5. Within **5 minutes**, open `https://192.168.1.1/` and set a password for `admin` (`ssh admin@192.168.1.1` then takes it too). Once verified, `onu-trial` automatically commits the new bank! *(Pass `--commit` if you want to skip trial boot and commit immediately.)*
+5. Within **5 minutes**, open the ONU's page over HTTPS and set a password for `admin`, which SSH then takes too. Once verified, `onu-trial` automatically commits the new bank! *(Pass `--commit` if you want to skip trial boot and commit immediately.)*
 
 ### Method 2: U-Boot Serial TFTP Install (Recovery / Bench)
 

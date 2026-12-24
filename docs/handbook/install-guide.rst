@@ -256,9 +256,8 @@ Step 5: Sign in
 The user is ``admin``.
 
 * If the page shows "Set a new password", none is set yet: type one of 8 to
-  128 characters twice and press "Save password". The panel opens, and ssh
-  takes the same password: ``ssh admin@192.168.1.1``. Until then ssh takes
-  keys only.
+  128 characters twice and press "Save password". The panel opens, and
+  ``ssh admin@192.168.1.1`` takes it too. Until then ssh takes keys only.
 * If it shows "Sign in", the password of the shipped firmware's administrator
   was taken: type it into "Password" and press "Sign in". ssh takes it too.
 
