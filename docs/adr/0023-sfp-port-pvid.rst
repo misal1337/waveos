@@ -128,6 +128,17 @@ Decision
   frames the service's VLAN on the fibre and takes it away on the way down,
   the service's translation then working upstream alone. A PVID that leads
   nowhere drops the untagged frames, as a switch does.
+  While the bridge filters VLANs that VLAN is also the PVID of ``sfp`` in the
+  bridge: without one an untagged frame is in no VLAN and the switch drops it.
+* **The management address answers untagged with a service's PVID too.** The
+  switch traps the IPv4 packets for it to the CPU, the CPU is a member of the
+  PVID's VLAN and so hears the ARP requests, and in software both get the
+  management VLAN's tag, which its frames lose on ``sfp``'s egress. Measured on
+  an operator's line whose OLT provisions a VLAN filter, 2026-12-24 (M): with
+  the PVID 744 the router got its lease untagged and the panel answered at its
+  address, untagged, at the same time. With the PVID 1 the panel answers in the
+  management VLAN alone. Behind a PVID that leads nowhere the untagged ARP is
+  trapped rather than dropped, so that the panel answers there as well.
 * **The data path stays as the OLT provisions it** but for these rules.
 * **A change runs on trial**, ten minutes, kept from the panel or taken back
   by itself, as the lane's mode is. A new management pair in another VLAN,

@@ -8,7 +8,7 @@
  *
  *   onu-nl clsact add|del DEV
  *   onu-nl filter add DEV [egress] [pref N]
- *                         [vlan VID | untagged | dst ADDRESS[/LEN]] [hw | sw]
+ *                         [vlan VID | untagged | dst ADDRESS[/LEN] | arp ADDRESS] [hw | sw]
  *                         trap|drop|redirect TO|push VID|modify VID|pop
  *   onu-nl filter del DEV [egress] pref N
  *   onu-nl filter prefs DEV
@@ -21,7 +21,8 @@
  * "clsact add" leaves a clsact qdisc that is there already. A filter is on
  * the ingress of DEV, or with "egress" on its egress; "vlan" takes the frames
  * of a VLAN, "untagged" those without a tag, "dst" the IPv4 packets to an
- * address of a prefix (/32 without LEN), and without any it takes every
+ * address of a prefix (/32 without LEN), "arp" the ARP messages whose target
+ * is an address, and without any it takes every
  * frame; "hw" keeps it in the switch alone, "sw" in software alone;
  * "redirect" hands what it takes to the ingress of TO, "push" gives it an
  * 802.1Q tag of VLAN VID, "modify" sets the VID of its tag and "pop" takes
@@ -201,7 +202,7 @@ static int help(void)
 	fprintf(stderr,
 		"usage: onu-nl clsact add|del DEV\n"
 		"       onu-nl filter add DEV [egress] [pref N]\n"
-		"                         [vlan VID | untagged | dst ADDRESS[/LEN]] [hw | sw]\n"
+		"                         [vlan VID | untagged | dst ADDRESS[/LEN] | arp ADDRESS] [hw | sw]\n"
 		"                         trap|drop|redirect TO|push VID|modify VID|pop\n"
 		"       onu-nl filter del DEV [egress] pref N\n"
 		"       onu-nl filter prefs DEV\n"
@@ -255,7 +256,7 @@ static int clsact_cmd(int argc, char **argv)
 }
 
 /*
- * DEV [egress] [pref N] [vlan VID | untagged | dst ADDRESS[/LEN]] [hw | sw]
+ * DEV [egress] [pref N] [vlan VID | untagged | dst ADDRESS[/LEN] | arp ADDRESS] [hw | sw]
  * trap|drop|redirect TO|push VID|modify VID|pop, into @r.
  */
 static bool rule_args(int argc, char **argv, struct tc_rule *r)
@@ -274,16 +275,16 @@ static bool rule_args(int argc, char **argv, struct tc_rule *r)
 			r->pref = (uint16_t)v;
 			pref = true;
 		} else if (!strcmp(argv[i], "vlan") && !r->has_vlan &&
-			   !r->untagged && !r->has_dst && i + 1 < argc) {
+			   !r->untagged && !r->has_dst && !r->has_arp && i + 1 < argc) {
 			if (!decimal(argv[++i], 0, 4095, &v))
 				return false;
 			r->vlan = (uint16_t)v;
 			r->has_vlan = true;
 		} else if (!strcmp(argv[i], "untagged") && !r->has_vlan &&
-			   !r->untagged && !r->has_dst) {
+			   !r->untagged && !r->has_dst && !r->has_arp) {
 			r->untagged = true;
 		} else if (!strcmp(argv[i], "dst") && !r->has_vlan &&
-			   !r->untagged && !r->has_dst && i + 1 < argc) {
+			   !r->untagged && !r->has_dst && !r->has_arp && i + 1 < argc) {
 			char addr[INET_ADDRSTRLEN];
 			const char *slash = strchr(argv[++i], '/');
 			size_t n = slash ? (size_t)(slash - argv[i]) : strlen(argv[i]);
@@ -301,6 +302,15 @@ static bool rule_args(int argc, char **argv, struct tc_rule *r)
 			r->dst = in.s_addr;
 			r->dst_len = (uint8_t)v;
 			r->has_dst = true;
+		} else if (!strcmp(argv[i], "arp") && !r->has_vlan &&
+			   !r->untagged && !r->has_dst && !r->has_arp &&
+			   i + 1 < argc) {
+			struct in_addr in;
+
+			if (inet_pton(AF_INET, argv[++i], &in) != 1)
+				return false;
+			r->dst = in.s_addr;
+			r->has_arp = true;
 		} else if (!strcmp(argv[i], "hw") && !r->hw && !r->sw) {
 			r->hw = true;
 		} else if (!strcmp(argv[i], "sw") && !r->hw && !r->sw) {

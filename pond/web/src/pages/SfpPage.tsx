@@ -19,6 +19,7 @@ import {
   ExternalLink,
   Info,
   RotateCcw,
+  Search,
   TriangleAlert,
   Undo2,
 } from "lucide-react";
@@ -30,6 +31,7 @@ import {
   useLaneChange,
   useMgmt,
   useMgmtChange,
+  useOmci,
   usePvidChange,
   useServiceRules,
   useSfpLane,
@@ -49,7 +51,7 @@ import { ip4, net4 } from "../lib/ipv4";
 import { vlan, z } from "../lib/schemas";
 import { hostLink, laneMode, linkSpeed, port } from "../lib/state";
 import { lans as getLans } from "../lib/state";
-import { hostSide, useStickServices } from "./internet/shared";
+import { hostSide, useServices, useStickServices } from "./internet/shared";
 
 /*
  * The lane's modes: the stick's own search, and the four it keeps to, each
@@ -491,6 +493,8 @@ function PvidCard() {
   const pvid = useSfpPvid();
   const rules = useServiceRules();
   const { list } = useStickServices();
+  const { list: internet } = useServices();
+  const omci = useOmci();
   const change = usePvidChange();
   const state = useChangeState(change);
   const p = pvid.data;
@@ -499,6 +503,23 @@ function PvidCard() {
   const left = useCountdown(p?.trial?.until_s, live?.uptime.up_s, dataUpdatedAt);
   const [pick, setPick] = useState<string | null>(null);
   const [other, setOther] = useState("");
+  const [detect, setDetect] = useState<"no" | "busy" | "done" | "failed">("no");
+
+  /*
+   * The VLANs of the operator's services, television aside, as the OLT gave
+   * them to the ONU: nothing is sent to find them.
+   */
+  const detected = [
+    ...new Set([
+      ...internet.filter((s) => !s.multicast).flatMap(hostSide),
+      ...(u?.host != null ? [u.host] : []),
+    ]),
+  ].sort((a, b) => a - b);
+  const runDetect = async () => {
+    setDetect("busy");
+    const read = await Promise.all([omci.refetch(), rules.refetch()]);
+    setDetect(read.some((r) => r.isError) ? "failed" : "done");
+  };
 
   const rows: VlanRow[] = [];
   const seen = new Set<number>();
@@ -529,7 +550,9 @@ function PvidCard() {
   const chosen = pick ?? current;
   const value = chosen === "other" ? other.trim() : chosen;
   const valid = /^\d+$/.test(value) && +value >= 1 && +value <= 4094;
-  const mgmtOff = m != null && p != null && valid && +value !== m.vlan;
+  /* Only with the PVID 1 does the panel answer tagged alone (onu-pvid). */
+  const mgmtOff = m != null && p != null && valid && +value === 1 && m.vlan !== 1;
+  const service = valid && +value !== 1 && m != null && +value !== m.vlan;
   const what = (v: number) => rows.find((r) => r.vlan === v)?.what ?? t("sfp.vlanNothing");
   /* The SFP port's membership of a VLAN, as the PVID in force makes it. */
   const sfpCell = (r: VlanRow) => (p?.pvid === r.vlan ? "U" : r.sfp ? "T" : "-");
@@ -607,7 +630,7 @@ function PvidCard() {
       {p && m && u?.clash && u.host != null && (
         <div role="alert" className="alert alert-warning alert-soft text-base-content">
           <TriangleAlert className="size-4 shrink-0 text-warning" aria-hidden />
-          <span className="text-sm">{t("sfp.pvidOltService", { vlan: u.host, mgmt: m.vlan })}</span>
+          <span className="text-sm">{t("sfp.pvidOltService", { vlan: u.host })}</span>
         </div>
       )}
       {p && m && u?.bridged && p.pvid !== 1 && (
@@ -650,6 +673,36 @@ function PvidCard() {
         </div>
       ) : (
         <div className="grid gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={!p || detect === "busy"}
+              onClick={runDetect}
+            >
+              <Search className="size-4" />
+              {t(detect === "busy" ? "sfp.detecting" : "sfp.detect")}
+            </button>
+            {detect === "done" &&
+              detected.map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  className="btn btn-sm btn-primary btn-soft"
+                  disabled={String(v) === current}
+                  onClick={() => setPick(String(v))}
+                >
+                  {t(String(v) === current ? "sfp.detectInUse" : "sfp.detectUse", { vlan: v })}
+                </button>
+              ))}
+            <span role="status" className="min-w-0 flex-1 basis-64 text-xs text-base-content/70">
+              {detect === "failed"
+                ? t("sfp.detectFailed")
+                : detect === "done"
+                  ? t(detected.length ? "sfp.detectFound" : "sfp.detectNone", { try: t("sfp.pvidTry") })
+                  : t("sfp.detectHint")}
+            </span>
+          </div>
           <label className="grid gap-1">
             <span className="text-sm font-medium">{t("sfp.pvidLabel")}</span>
             <select
@@ -694,6 +747,11 @@ function PvidCard() {
               </span>
             );
           })()}
+          {service && (
+            <span className="text-xs text-base-content/70">
+              {t("sfp.pvidKeepsPanel", { vlan: value, ip: m.address?.split("/")[0] ?? "" })}
+            </span>
+          )}
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"

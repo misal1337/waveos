@@ -99,8 +99,16 @@ run filter add $D0 pref 6 dst 192.0.2.300 drop
 check '[ $rc -eq 2 ] && [ -z "$(at 6)" ]'
 run filter add $D0 pref 6 vlan 5 dst 192.0.2.1 drop
 check '[ $rc -eq 2 ] && [ -z "$(at 6)" ]'
+run filter add $D0 pref 5 arp 192.0.2.10 sw drop
+check '[ $rc -eq 0 ] && [ -z "$out$err" ]'
+check 'at 5 | grep -q "filter protocol arp pref 5 flower .*arp_tip 192.0.2.10 .*gact action drop"'
+run filter add $D0 pref 6 arp 192.0.2.300 drop
+check '[ $rc -eq 2 ] && [ -z "$(at 6)" ]'
+run filter add $D0 pref 6 dst 192.0.2.1 arp 192.0.2.1 drop
+check '[ $rc -eq 2 ] && [ -z "$(at 6)" ]'
 run filter del $D0 pref 3
 run filter del $D0 pref 4
+run filter del $D0 pref 5
 
 echo "every frame handed to the ingress of another interface, at the priority the kernel picks"
 run filter add $D0 redirect $D1

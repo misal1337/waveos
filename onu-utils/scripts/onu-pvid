@@ -26,7 +26,11 @@
 # that VLAN on sfp's ingress and takes it away from the VLAN's frames on its
 # egress. A service's VLAN, or one that leads nowhere, omcid takes care of:
 # a rule of the classifier that gives the untagged frames the service's VLAN
-# on the fibre, or a drop. The management of the stick may come untagged, so
+# on the fibre, or a drop. With such a PVID the management address answers
+# untagged all the same: the switch traps the IPv4 packets for it to the CPU,
+# and in software they and the ARP messages that ask for it get the management
+# VLAN's tag on sfp's ingress, which that VLAN's frames lose on its egress;
+# every other untagged frame is the service's. The management of the stick may come untagged, so
 # a PVID that cuts it off goes back by itself unless kept. TRIAL_UNTIL is in
 # seconds of /proc/uptime. ONU_ROOT, when set, is put in front of /run and
 # /proc, for the tests, and TRIAL_LIMIT names another length of the trial.
@@ -42,6 +46,8 @@ LIMIT=${TRIAL_LIMIT:-600}
 # The priorities of its rules on sfp: the switch's trap (TC_PRIO_PVID of
 # omcid/target/tcprio.h), and in software the tag given to untagged frames
 # and the VID given to a priority tag; on sfp's egress, the tag taken away.
+# For a PVID not the stick's own, the same three for the management address:
+# its IPv4 trapped, tagged, and its ARP tagged.
 PVID_TRAP=3
 PVID_PUSH=4
 PVID_PRIO=5
@@ -110,6 +116,20 @@ rules_on() {
 		onu-nl filter add eth0 pref "$PVID_TRAP" untagged hw trap
 }
 
+# The rules that keep the management address answering untagged while the
+# untagged frames are a service's.
+rules_page() {
+	vlan=$(field VLAN "$MGMT")
+	address=$(field ADDRESS "$MGMT")
+	address=${address%/*}
+	valid "$vlan" && [ -n "$address" ] || return 1
+	onu-nl clsact add eth0 &&
+		onu-nl filter add eth0 pref "$PVID_PUSH" dst "$address" sw push "$vlan" &&
+		onu-nl filter add eth0 pref "$PVID_PRIO" arp "$address" sw push "$vlan" &&
+		onu-nl filter add eth0 egress pref "$PVID_POP" vlan "$vlan" sw pop &&
+		onu-nl filter add eth0 pref "$PVID_TRAP" dst "$address" hw trap
+}
+
 # The PVID $1 in force: recorded for omcid, and the rules of the stick's own
 # VLAN when it is one. When PVID is 1 and /run/onu-pvid-hgu is present (an
 # untagged HGU LAN on eth0), trap untagged frames directly to the CPU without
@@ -126,6 +146,12 @@ use() {
 	elif [ "$1" != 1 ] && stick_vlan "$1"; then
 		rules_on "$1" || {
 			log "the untagged frames do not reach VLAN $1 of the stick's"
+			return 1
+		}
+	elif [ "$1" != 1 ] && [ -e "$MGMT" ]; then
+		rules_page || {
+			rules_off
+			log "the management address does not answer untagged with the PVID $1"
 			return 1
 		}
 	fi

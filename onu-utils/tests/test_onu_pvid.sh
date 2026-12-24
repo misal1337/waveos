@@ -84,7 +84,18 @@ check '[ $rc -eq 0 ] && [ "$(state)" = 10 ] && logged "onu-nl filter add sfp pre
 check 'grep -qx SFP_PVID=10 "$T/stored"'
 : >"$LOG"
 run set 35
-check '[ $rc -eq 0 ] && [ "$(state)" = 35 ] && ! grep -q "filter add" "$LOG"'
+check '[ $rc -eq 0 ] && [ "$(state)" = 35 ] && ! grep -q " untagged " "$LOG"'
+# The management address answers untagged all the same, and nothing else does.
+check 'logged "onu-nl filter add sfp pref 4 dst 198.51.100.2 sw push 4094"'
+check 'logged "onu-nl filter add sfp pref 5 arp 198.51.100.2 sw push 4094"'
+check 'logged "onu-nl filter add sfp egress pref 3 vlan 4094 sw pop"'
+check 'logged "onu-nl filter add sfp pref 3 dst 198.51.100.2 hw trap"'
+check '[ "$(grep -c "filter add" "$LOG")" -eq 4 ]'
+check '[ "$(grep -n "sw push" "$LOG" | tail -n 1 | cut -d: -f1)" -lt "$(grep -n "hw trap" "$LOG" | cut -d: -f1)" ]'
+: >"$LOG"
+run set 1
+check '[ $rc -eq 0 ] && ! grep -q "filter add" "$LOG"'
+run set 35
 run set 0
 check '[ $rc -eq 2 ] && [ "$(state)" = 35 ]'
 run set 4095

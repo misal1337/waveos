@@ -369,9 +369,12 @@ commit() {
 	# A pair in another VLAN was confirmed through that VLAN, tagged, and is
 	# kept so: an SFP PVID of the old VLAN's goes back to the PON side's, 1
 	# (onu-pvid, ADR 0023).
-	if [ "$vlan" != "$old_vlan" ] &&
-		[ "$(onu-pvid status 2>/dev/null | sed -n 's/^PVID=//p')" = "$old_vlan" ]; then
+	pvid=$(onu-pvid status 2>/dev/null | sed -n 's/^PVID=//p')
+	if [ "$vlan" != "$old_vlan" ] && [ "$pvid" = "$old_vlan" ]; then
 		onu-pvid set 1 || log "the SFP port's PVID stays $old_vlan, a VLAN no longer the stick's"
+	elif [ -n "$pvid" ] && [ "$pvid" != 1 ] && [ "$pvid" != "$vlan" ]; then
+		# A service's PVID keeps the old address untagged: the new one instead.
+		onu-pvid runtime "$pvid" || log "the address $address does not answer untagged"
 	fi
 	# One ssh server again, on the new address and the data path's: procd
 	# starts the server of the boot again (onu-run) once it ends, with the

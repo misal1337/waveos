@@ -1579,6 +1579,17 @@ static bool g_br_discard;
 static uint16_t g_br_sub[OMCI_HW_VLAN_MAX_RULES];
 static size_t g_br_sub_n;
 
+/*
+ * The VLAN on the fibre that a rule in force gives the subscriber's untagged
+ * frames, 0 for none, and whether that rule works upstream only; and the VLAN
+ * that is the UNI's PVID in the bridge for it (see bridge_vlans_complete()).
+ */
+static uint16_t g_br_untag;
+static bool g_br_untag_up_only;
+static uint16_t g_br_uni_pvid;
+/* That VLAN once the CPU is in it, 0 while it is not (cpu_vlan_sync()). */
+static uint16_t g_br_cpu_vid;
+
 static void uni_discard_sync(const uint16_t *vids, size_t n);
 
 /* Router mode, and whether the log has said what it leaves out. */
@@ -1936,6 +1947,8 @@ static int bridge_ensure(int *ifindex)
 
 	g_bridge_filtering = 0;
 	g_br_extra_n = 0;
+	g_br_uni_pvid = 0;
+	g_br_cpu_vid = 0;
 
 	*ifindex = (int)if_nametoindex(BRIDGE_IFNAME);
 	return *ifindex ? 0 : -ENODEV;
@@ -1975,13 +1988,18 @@ static int bridge_set_filtering(int ifindex, bool on)
 	return rtnl_talk(req, off, NULL, 0, NULL);
 }
 
-/* Add a VID to a bridge port, or remove it. */
-static int bridge_vlan(int ifindex, uint16_t vid, bool add)
+/*
+ * Add a VID with @flags of BRIDGE_VLAN_INFO_*, in place of those it had, to a
+ * bridge port or, with @self, to the bridge @ifindex itself, or remove it.
+ */
+static int bridge_vlan_req(int ifindex, bool self, uint16_t vid, uint16_t flags,
+			   bool add)
 {
 	uint8_t req[NL_HDRLEN + sizeof(struct ifinfomsg) + 64] __aligned(4);
 	struct ifinfomsg ifi = { .ifi_family = AF_BRIDGE,
 				 .ifi_index = ifindex };
-	struct bridge_vlan_info vinfo = { .flags = 0, .vid = vid };
+	struct bridge_vlan_info vinfo = { .flags = flags, .vid = vid };
+	const uint16_t to = BRIDGE_FLAGS_SELF;
 	size_t off, spec;
 
 	memset(req, 0, sizeof(req));
@@ -1993,12 +2011,19 @@ static int bridge_vlan(int ifindex, uint16_t vid, bool add)
 
 	spec = off;
 	off += NLA_HDRLEN_;
+	if (self)
+		off = nla_put(req, off, IFLA_BRIDGE_FLAGS, &to, sizeof(to));
 	off = nla_put(req, off, IFLA_BRIDGE_VLAN_INFO, &vinfo, sizeof(vinfo));
 	*(uint16_t *)(req + spec) = (uint16_t)(off - spec);
 	*(uint16_t *)(req + spec + 2) = IFLA_AF_SPEC | NLA_F_NESTED;
 
 	*(uint32_t *)&req[0] = (uint32_t)off;
 	return rtnl_talk(req, off, NULL, 0, NULL);
+}
+
+static int bridge_vlan(int ifindex, uint16_t vid, uint16_t flags, bool add)
+{
+	return bridge_vlan_req(ifindex, false, vid, flags, add);
 }
 
 /* The interface of a bridge port: sfp for the UNI, gemN for a GEM port. */
@@ -2232,6 +2257,20 @@ static size_t held_strip(const struct omci_hw_bridge_port *ports, size_t n,
 	return kept;
 }
 
+/*
+ * The flags of VLAN @vid on bridge port @port_id: the UNI's PVID for the VLAN
+ * its untagged frames get, which leaves the UNI untagged unless the rule works
+ * upstream only.
+ */
+static uint16_t br_vlan_flags(uint16_t port_id, uint16_t vid)
+{
+	if (port_id != OMCI_HW_BRIDGE_UNI || vid != g_br_untag)
+		return 0;
+	return g_br_untag_up_only ?
+		       BRIDGE_VLAN_INFO_PVID :
+		       BRIDGE_VLAN_INFO_PVID | BRIDGE_VLAN_INFO_UNTAGGED;
+}
+
 static bool br_extra_has(uint16_t port_id, uint16_t vid)
 {
 	for (size_t i = 0; i < g_br_extra_n; i++)
@@ -2242,6 +2281,78 @@ static bool br_extra_has(uint16_t port_id, uint16_t vid)
 }
 
 /*
+ * Make the CPU a member of VLAN @vid, the UNI's PVID, 0 for none, and of no
+ * other for its sake: with VLAN filtering on, the switch gives the CPU no
+ * frame of a VLAN it is not in, and the host's untagged ARP requests for the
+ * management address, which onu-pvid hands to management, are frames of the
+ * PVID (measured on an operator's line, 2026-12-24).
+ */
+static void cpu_vlan_sync(uint16_t vid)
+{
+	const int br = (int)if_nametoindex(BRIDGE_IFNAME);
+	int err;
+
+	if (!br)
+		return;
+	if (g_br_cpu_vid && g_br_cpu_vid != vid) {
+		err = bridge_vlan_req(br, true, g_br_cpu_vid, 0, false);
+		if (err)
+			OMCI_WARN("bridge: the CPU stays in VLAN %u: %s (%s)",
+				  g_br_cpu_vid, strerror(-err),
+				  omci_hw_last_extack());
+		g_br_cpu_vid = 0;
+	}
+	if (!vid || g_br_cpu_vid == vid)
+		return;
+	err = bridge_vlan_req(br, true, vid, BRIDGE_VLAN_INFO_UNTAGGED, true);
+	if (err) {
+		OMCI_WARN(
+			"bridge: the CPU does not join VLAN %u, so management may not answer untagged: %s (%s)",
+			vid, strerror(-err), omci_hw_last_extack());
+		return;
+	}
+	g_br_cpu_vid = vid;
+}
+
+/*
+ * Make the VLAN of the untagged frames the PVID of the UNI, @ifindex, when it
+ * is one of the @n VLANs @vids the UNI carries, and the VLAN that was its PVID
+ * before a tagged one again.
+ */
+static void uni_pvid_sync(int ifindex, const uint16_t *vids, size_t n)
+{
+	const uint16_t pvid = vid_in(vids, n, g_br_untag) ? g_br_untag : 0;
+	int err;
+
+	if (g_br_uni_pvid && g_br_uni_pvid != pvid &&
+	    vid_in(vids, n, g_br_uni_pvid)) {
+		err = bridge_vlan(ifindex, g_br_uni_pvid, 0, true);
+		if (err)
+			OMCI_WARN(
+				"bridge: VLAN %u is still the UNI's PVID: %s (%s)",
+				g_br_uni_pvid, strerror(-err),
+				omci_hw_last_extack());
+	}
+	if (pvid) {
+		err = bridge_vlan(ifindex, pvid,
+				  br_vlan_flags(OMCI_HW_BRIDGE_UNI, pvid),
+				  true);
+		if (err) {
+			OMCI_WARN(
+				"bridge: VLAN %u as the UNI's PVID, which its untagged frames need, refused: %s (%s)",
+				pvid, strerror(-err), omci_hw_last_extack());
+			return;
+		}
+		if (g_br_uni_pvid != pvid)
+			OMCI_INFO(
+				"bridge: the UNI's untagged frames are in VLAN %u",
+				pvid);
+	}
+	g_br_uni_pvid = pvid;
+	cpu_vlan_sync(pvid);
+}
+
+/*
  * Complete the VLANs of the bridge ports while the bridge filters VLANs.
  * A port the OLT gave no VLAN filter, the UNI as a rule, takes every frame,
  * so it carries every VLAN of the other ports. And a translation changes a
@@ -2249,7 +2360,13 @@ static bool br_extra_has(uint16_t port_id, uint16_t vid)
  * switch forwards the frame by the VID it arrived with (measured on an
  * operator's line, 2026-10-05): a port that carries one VID of a
  * translation carries the other as well, or the bridge stops its frames in
- * one direction or both. A rule that pushes a tag adds nothing here.
+ * one direction or both.
+ *
+ * A rule that gives the untagged frames a tag needs the UNI's PVID as well: an
+ * untagged frame arrives with the VID of its port's PVID, and without one with
+ * VID 0, which is no VLAN's, so the switch drops it however the rule tags it
+ * (measured on an operator's line, 2026-12-24: no DHCP lease without the PVID,
+ * one with it). So the VLAN the rule gives is the UNI's PVID.
  *
  * While the rules discard the single-tagged frames no rule takes, the VIDs
  * the UNI carries that no rule takes from the subscriber, which it carries
@@ -2315,6 +2432,9 @@ static void bridge_vlans_complete(void)
 				break;
 		}
 
+		if (p->port_id == OMCI_HW_BRIDGE_UNI)
+			uni_pvid_sync((int)ifindex, want, n_want);
+
 		if (p->port_id == OMCI_HW_BRIDGE_UNI && g_br_discard)
 			for (size_t v = 0; v < n_want; v++)
 				if (!vid_in(g_br_sub, g_br_sub_n, want[v]))
@@ -2333,7 +2453,8 @@ static void bridge_vlans_complete(void)
 			if (vid_in(p->vlan, p->num_vlan, vid) ||
 			    br_extra_has(p->port_id, vid))
 				continue;
-			err = bridge_vlan((int)ifindex, vid, true);
+			err = bridge_vlan((int)ifindex, vid,
+					  br_vlan_flags(p->port_id, vid), true);
 			if (err) {
 				OMCI_WARN(
 					"bridge: VLAN %u on %s %u, which its frames need, refused: %s (%s)",
@@ -2463,7 +2584,10 @@ kernel_bridge_apply(const struct omci_hw_bridge_port *ports, size_t n,
 		}
 
 		for (uint8_t v = 0; v < ports[i].num_vlan; v++) {
-			err = bridge_vlan((int)ifindex, ports[i].vlan[v], true);
+			err = bridge_vlan((int)ifindex, ports[i].vlan[v],
+					  br_vlan_flags(ports[i].port_id,
+							ports[i].vlan[v]),
+					  true);
 			if (err) {
 				OMCI_WARN(
 					"bridge: VLAN %u on Port-ID %u: %s (%s)",
@@ -3523,6 +3647,8 @@ kernel_vlan_apply(const struct omci_hw_vlan_xlate *rules, size_t n,
 	struct omci_hw_vlan_xlate xlate[OMCI_HW_VLAN_MAX_RULES];
 	uint16_t sub[OMCI_HW_VLAN_MAX_RULES];
 	size_t n_xlate = 0, n_sub = 0;
+	uint16_t untag = 0;
+	bool untag_up_only = false;
 	bool discard = false;
 	int err;
 
@@ -3639,6 +3765,10 @@ kernel_vlan_apply(const struct omci_hw_vlan_xlate *rules, size_t n,
 		}
 		if (r->kind == OMCI_HW_VLAN_CVID_XLATE)
 			xlate[n_xlate++] = *r;
+		if (r->kind == OMCI_HW_VLAN_CVID_PUSH && !untag) {
+			untag = r->assign_cvid;
+			untag_up_only = r->up_only;
+		}
 		if (r->kind != OMCI_HW_VLAN_CVID_PUSH &&
 		    r->kind != OMCI_HW_VLAN_SCVID_PUSH)
 			sub[n_sub++] = r->match_cvid;
@@ -3684,6 +3814,8 @@ kernel_vlan_apply(const struct omci_hw_vlan_xlate *rules, size_t n,
 	g_br_xlate_n = n_xlate;
 	memcpy(g_br_sub, sub, n_sub * sizeof(*sub));
 	g_br_sub_n = n_sub;
+	g_br_untag = untag;
+	g_br_untag_up_only = untag_up_only;
 	g_br_discard = discard;
 	bridge_vlans_complete();
 
@@ -3716,6 +3848,10 @@ static void bridge_remove(void)
 	g_br_n = 0;
 	g_br_xlate_n = 0;
 	g_br_sub_n = 0;
+	g_br_untag = 0;
+	g_br_untag_up_only = false;
+	g_br_uni_pvid = 0;
+	g_br_cpu_vid = 0;
 	g_br_extra_n = 0;
 	g_bridge_filtering = -1;
 }
@@ -3981,7 +4117,10 @@ static int tc_gact_add(int ifindex, unsigned int prio,
 
 /*
  * Untagged frames from the host dropped as they come in, while the PVID
- * leads nowhere: a flower rule on sfp's ingress at TC_PRIO_UNTAGGED.
+ * leads nowhere: a flower rule on sfp's ingress after the first priority of
+ * TC_PRIO_UNTAGGED, at which their ARP goes to the CPU alone, so that the
+ * management address still answers (onu-pvid) and a wrong PVID locks nobody
+ * out.
  */
 static int g_untagged_dropped = -1;
 
@@ -3994,17 +4133,26 @@ static enum omci_status kernel_untagged_discard(bool on)
 		.untagged = true,
 		.action = TC_ACT_SHOT,
 	};
+	const struct tc_gact_rule arp = {
+		.proto = ETH_P_ARP,
+		.icmp_type = -1,
+		.untagged = true,
+		.action = TC_ACT_TRAP,
+	};
 	int err = 0;
 
 	if (!uni)
 		return OMCI_ERR_HW;
 	if (g_untagged_dropped == (int)on)
 		return OMCI_OK;
+	(void)tc_filter_del(uni, TC_PRIO_UNTAGGED + 1u);
 	(void)tc_filter_del(uni, TC_PRIO_UNTAGGED);
 	if (on) {
 		err = tc_clsact_ensure(uni);
 		if (!err)
-			err = tc_gact_add(uni, TC_PRIO_UNTAGGED, &r);
+			err = tc_gact_add(uni, TC_PRIO_UNTAGGED, &arp);
+		if (!err)
+			err = tc_gact_add(uni, TC_PRIO_UNTAGGED + 1u, &r);
 	}
 	if (err) {
 		OMCI_WARN(

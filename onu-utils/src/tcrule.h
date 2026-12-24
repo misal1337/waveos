@@ -16,6 +16,8 @@
  *	[skip_sw|skip_hw] num_of_vlans 0 action ACTION
  *   tc filter add dev DEV ingress|egress [pref N] protocol ip flower
  *	[skip_sw|skip_hw] dst_ip ADDRESS/LEN action ACTION
+ *   tc filter add dev DEV ingress|egress [pref N] protocol arp flower
+ *	[skip_sw|skip_hw] arp_tip ADDRESS action ACTION
  *   tc filter add dev DEV ingress|egress [pref N] matchall [skip_sw|skip_hw]
  *	action ACTION
  *   tc filter del dev DEV ingress|egress pref N
@@ -59,6 +61,8 @@ enum tc_rule_action {
  *	@has_vlan
  * @has_dst: it takes the IPv4 packets to an address of @dst/@dst_len; not
  *	with @has_vlan or @untagged
+ * @has_arp: it takes the ARP messages whose target is the address @dst; not
+ *	with @has_vlan, @untagged or @has_dst
  * @dst: that address, in network order
  * @dst_len: the length of its prefix, 0 to 32
  * @hw: in the switch alone, never in software (tc's skip_sw)
@@ -77,6 +81,7 @@ struct tc_rule {
 	uint16_t vlan;
 	bool untagged;
 	bool has_dst;
+	bool has_arp;
 	uint32_t dst;
 	uint8_t dst_len;
 	bool hw;
