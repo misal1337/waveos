@@ -1713,7 +1713,7 @@ function IdentityBar({
   };
   const now = said();
   return (
-    <div className="sticky -bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-t-xl border border-base-300 bg-base-200 px-4 py-3 shadow-lg sm:-bottom-6">
+    <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 rounded-t-xl border border-base-300 bg-base-200 px-4 py-3 shadow-lg">
       <button
         type="submit"
         className="btn btn-primary btn-sm"

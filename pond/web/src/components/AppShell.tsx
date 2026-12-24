@@ -2,33 +2,32 @@
 // SPDX-FileCopyrightText: 2026 Paweł Phan <szop.hektar_1w@icloud.com>
 
 /*
- * The frame around every page: the menu (a drawer on a phone), with the
- * pages of the internet, of the switch, of the operator and of the system
- * under an entry each, the internet's with how many things each holds;
- * whether the stick
- * answers, the panel's own settings (its theme and language, kept in the
- * browser) and the user. When the stick stops answering,
- * the pages keep the last figures and a bar says since when. A change of the
- * settings on trial is confirmed here, whatever the page (ADR 0011), and a
- * restart after a kernel error is told here, with the way to its record.
+ * The frame around every page: a section's pages as tabs at the top, the
+ * sections as icons at the left (at the bottom on a phone), whether the ONU
+ * answers, and the panel's own settings, kept in the browser. When the ONU
+ * stops answering, the pages keep the last figures and a bar says since when.
+ * A change of the settings on trial is confirmed here, whatever the page
+ * (ADR 0011), and a restart after a kernel error is told here.
  */
 
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   CircleAlert,
+  EthernetPort,
   FileWarning,
+  Fingerprint,
   Globe,
+  House,
   KeyRound,
-  LayoutDashboard,
   LogOut,
-  Menu,
+  type LucideIcon,
   Monitor,
   Moon,
-  Network,
   RadioTower,
-  Settings2,
+  Settings,
   ShieldCheck,
   Sun,
+  Tags,
   WifiOff,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -42,72 +41,84 @@ import { crashLine, crashWhen, kernelRecord } from "../lib/crash";
 import { clock } from "../lib/format";
 import { useProductName } from "../lib/product";
 import { reason } from "../lib/read";
-import { WaveLogo } from "./WaveLogo";
 import { THEMES, type Theme, useTheme } from "../lib/theme";
 import { confirmable, trialsToConfirm } from "../lib/trial";
 import { INTERNET_PAGES, useInternetCounts } from "../pages/Internet";
+import { conns } from "../pages/internet/conns";
 import { Busy, Reading, Retry, useKept } from "./Read";
+import { WaveLogo } from "./WaveLogo";
 
-/** A page of the menu. */
+/** A page of a section, a tab at the top. */
 interface Entry {
   to: string;
   key: Key;
 }
 
-/** A section of the menu: an entry that folds its pages. */
+/** A section of the panel: an icon of the menu, and its pages. */
 interface Section {
   key: Key;
-  icon: ReactNode;
+  icon: LucideIcon;
   pages: Entry[];
+  /** At the foot of the menu. */
+  foot?: boolean;
 }
 
-/* The switch with its ports, and what the operator set up on the fibre. */
-const SWITCH: Section = {
-  key: "nav.switch",
-  icon: <Network className="size-4" />,
-  pages: [
-    { to: "/switch/sfp", key: "nav.sfp" },
-    { to: "/switch/vlans", key: "nav.vlans" },
-    { to: "/switch/fibre", key: "nav.fibre" },
-    { to: "/switch/mac", key: "nav.mac" },
-    { to: "/switch/stats", key: "nav.stats" },
-  ],
-};
-const OPERATOR: Section = {
-  key: "nav.operator",
-  icon: <RadioTower className="size-4" />,
-  pages: [
-    { to: "/operator/services", key: "nav.services" },
-    { to: "/operator/channels", key: "nav.channels" },
-    { to: "/operator/identity", key: "nav.identity" },
-    { to: "/operator/phone", key: "nav.phone" },
-    { to: "/operator/tv", key: "nav.tv" },
-    { to: "/operator/omci", key: "nav.omci" },
-  ],
-};
+/* The pages of a router, which a bridge has no use for. */
+const ROUTER: Entry[] = INTERNET_PAGES.filter((p) => p !== "wan").map((p) => ({
+  to: `/internet/${p}`,
+  key: `nav.${p}`,
+}));
 
-/* The stick itself: what it has, what it runs, what it is, and every way into it. */
-const SYSTEM: Section = {
-  key: "nav.system",
-  icon: <Settings2 className="size-4" />,
-  pages: [
-    { to: "/system/resources", key: "nav.resources" },
-    { to: "/system/software", key: "nav.software" },
-    { to: "/system/device", key: "nav.device" },
-    { to: "/system/panel", key: "nav.panelAccess" },
-    { to: "/system/ssh", key: "nav.ssh" },
-    { to: "/system/https", key: "nav.https" },
-    { to: "/system/about", key: "nav.about" },
-  ],
-};
-
-/* The menu; "internet" stands for the internet's section, whose pages show their counts. */
-const NAV: ((Entry & { icon: ReactNode }) | Section | "internet")[] = [
-  { to: "/", key: "nav.overview", icon: <LayoutDashboard className="size-4" /> },
-  "internet",
-  SWITCH,
-  OPERATOR,
-  SYSTEM,
+const NAV: Section[] = [
+  { key: "nav.overview", icon: House, pages: [{ to: "/", key: "nav.overview" }] },
+  { key: "nav.internet", icon: Globe, pages: [{ to: "/internet/wan", key: "nav.wan" }, ...ROUTER] },
+  {
+    key: "nav.vlans",
+    icon: Tags,
+    pages: [
+      { to: "/switch/vlans", key: "nav.vlans" },
+      { to: "/switch/mac", key: "nav.mac" },
+    ],
+  },
+  {
+    key: "nav.identity",
+    icon: Fingerprint,
+    pages: [{ to: "/operator/identity", key: "nav.identity" }],
+  },
+  {
+    key: "nav.sfp",
+    icon: EthernetPort,
+    pages: [
+      { to: "/switch/sfp", key: "nav.sfp" },
+      { to: "/switch/stats", key: "nav.stats" },
+    ],
+  },
+  {
+    key: "nav.fibre",
+    icon: RadioTower,
+    pages: [
+      { to: "/switch/fibre", key: "nav.fibre" },
+      { to: "/operator/services", key: "nav.services" },
+      { to: "/operator/channels", key: "nav.channels" },
+      { to: "/operator/phone", key: "nav.phone" },
+      { to: "/operator/tv", key: "nav.tv" },
+      { to: "/operator/omci", key: "nav.omci" },
+    ],
+  },
+  {
+    key: "nav.system",
+    icon: Settings,
+    foot: true,
+    pages: [
+      { to: "/system/resources", key: "nav.resources" },
+      { to: "/system/software", key: "nav.software" },
+      { to: "/system/device", key: "nav.device" },
+      { to: "/system/panel", key: "nav.panelAccess" },
+      { to: "/system/ssh", key: "nav.ssh" },
+      { to: "/system/https", key: "nav.https" },
+      { to: "/system/about", key: "nav.about" },
+    ],
+  },
 ];
 
 /** The time now, again every @ms milliseconds. */
@@ -240,72 +251,30 @@ function ThemeMenu() {
   );
 }
 
-/*
- * A section's pages in the menu, each with how many things it holds where
- * @counts says. The section of the page open stands unfolded and the others
- * folded, so that the menu fits a laptop's screen whole; a click on a
- * section's name folds or unfolds it, until another page is opened.
- */
-function MenuSection({
-  section,
-  counts = {},
-  path,
-  onGo,
-}: {
-  section: Section;
-  counts?: Record<string, number | null>;
-  path: string;
-  onGo: () => void;
-}) {
+/* The menu: an icon for each section, its name beside it on hover or focus. */
+function Rail({ here }: { here: Section | undefined }) {
   const { t } = useI18n();
-  const here = section.pages.some((p) => path === p.to);
-  const [open, setOpen] = useState(here);
-  useEffect(() => setOpen(here), [here]);
   return (
-    <li>
-      <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-        <summary>
-          {section.icon}
-          {t(section.key)}
-        </summary>
-        <ul className="mt-1 flex flex-col gap-1">
-          {section.pages.map((p) => (
-            <li key={p.to}>
-              <Link
-                to={p.to}
-                className={`flex ${path === p.to ? "menu-active" : ""}`}
-                onClick={onGo}
-              >
-                {t(p.key)}
-                {counts[p.to] != null && (
-                  <span className="tabular ml-auto text-xs text-base-content/70">
-                    {counts[p.to]}
-                  </span>
-                )}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </details>
-    </li>
-  );
-}
-
-/* The internet's section, with the counts of its pages. */
-function InternetSection({ path, onGo }: { path: string; onGo: () => void }) {
-  const counts = useInternetCounts();
-  const section: Section = {
-    key: "nav.internet",
-    icon: <Globe className="size-4" />,
-    pages: INTERNET_PAGES.map((p) => ({ to: `/internet/${p}`, key: `nav.${p}` })),
-  };
-  return (
-    <MenuSection
-      section={section}
-      counts={Object.fromEntries(INTERNET_PAGES.map((p) => [`/internet/${p}`, counts[p]]))}
-      path={path}
-      onGo={onGo}
-    />
+    <nav className="z-30 flex shrink-0 gap-1 border-base-300 bg-base-100 p-2 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:justify-around max-md:border-t md:w-13 md:flex-col md:border-r">
+      {NAV.map((x) => {
+        const Icon = x.icon;
+        const on = x === here;
+        return (
+          <Link
+            key={x.key}
+            to={x.pages[0]?.to ?? "/"}
+            aria-label={t(x.key)}
+            aria-current={on ? "page" : undefined}
+            className={`rail-item group relative grid size-9 place-items-center rounded-lg transition-colors ${
+              x.foot ? "md:mt-auto" : ""
+            } ${on ? "bg-primary/20 text-primary" : "text-base-content/60 hover:bg-base-300 hover:text-base-content"}`}
+          >
+            <Icon className="size-[1.15rem] transition-transform duration-200 group-hover:scale-110" />
+            <span className="rail-name">{t(x.key)}</span>
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 
@@ -435,131 +404,121 @@ export function AppShell({ children }: { children?: ReactNode }) {
   const product = t("app.product", { name: productName });
   const now = useNow();
 
-  /* On a phone the menu is a drawer, which a chosen page closes. */
-  const shut = () => {
-    const box = document.getElementById("nav-drawer") as HTMLInputElement | null;
-    if (box) box.checked = false;
-  };
-  const nav = (
-    <ul className="menu w-full gap-1 p-0">
-      {NAV.map((n) =>
-        n === "internet" ? (
-          <InternetSection key={n} path={path} onGo={shut} />
-        ) : "pages" in n ? (
-          <MenuSection key={n.key} section={n} path={path} onGo={shut} />
-        ) : (
-          <li key={n.to}>
-            <Link to={n.to} className={path === n.to ? "menu-active" : ""} onClick={shut}>
-              {n.icon}
-              {t(n.key)}
-            </Link>
-          </li>
-        ),
-      )}
-    </ul>
-  );
+  const here = NAV.find((x) => x.pages.some((p) => p.to === path));
+  const router = conns(live.data).length > 0;
+  const counts = useInternetCounts();
+  const tabs = (here?.pages ?? []).filter((p) => router || p.to === path || !ROUTER.includes(p));
 
   return (
-    <div className="drawer lg:drawer-open">
-      <input id="nav-drawer" type="checkbox" className="drawer-toggle" />
-      <div className="drawer-content flex min-h-dvh flex-col lg:h-dvh lg:min-h-0">
-        <header className="navbar sticky top-0 z-20 gap-2 border-b border-base-300 bg-base-100 px-3">
-          <label
-            htmlFor="nav-drawer"
-            className="btn btn-ghost btn-square btn-sm lg:hidden"
-            aria-label="menu"
+    <div className="flex h-dvh flex-col">
+      <header className="z-20 flex h-11 shrink-0 items-center gap-2 border-b border-base-300 bg-base-100 pr-3">
+        <Link to="/" className="grid w-13 shrink-0 place-items-center" title={product}>
+          <WaveLogo className="size-6 text-primary" />
+        </Link>
+        <nav className="flex h-full min-w-0 flex-1 gap-5 overflow-x-auto [scrollbar-width:none]">
+          {tabs.map((p) => {
+            const n =
+              router && ROUTER.includes(p)
+                ? counts[INTERNET_PAGES.find((i) => p.to.endsWith(`/${i}`)) ?? "wan"]
+                : null;
+            return (
+              <Link
+                key={p.to}
+                to={p.to}
+                aria-current={p.to === path ? "page" : undefined}
+                className={`flex h-full shrink-0 items-center gap-1.5 border-b-2 text-sm transition-colors ${
+                  p.to === path
+                    ? "border-primary text-primary"
+                    : "border-transparent text-base-content/70 hover:text-base-content"
+                }`}
+              >
+                {t(p.key)}
+                {n != null && <span className="tabular text-xs opacity-70">{n}</span>}
+              </Link>
+            );
+          })}
+        </nav>
+        {name && (
+          <span className="hidden truncate text-xs text-base-content/60 lg:inline">{name}</span>
+        )}
+        <Busy />
+        <LastAnswer now={now} />
+        <Clock now={now} />
+        <ThemeMenu />
+        <div className="dropdown dropdown-end">
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm gap-1"
+            aria-label={t("nav.language")}
           >
-            <Menu className="size-5" />
-          </label>
-          <div className="min-w-0 flex-1">
-            <div className="truncate">
-              <span className="font-semibold">{product}</span>
-              {name && <span className="text-sm text-base-content/70"> · {name}</span>}
-            </div>
+            <Globe className="size-4" />
+            <span className="uppercase">{lang}</span>
+          </button>
+          <ul className="menu dropdown-content z-30 mt-2 w-36 rounded-box border border-base-300 bg-base-100 p-1">
+            <li>
+              <button type="button" onClick={() => setLang("en")}>
+                English
+              </button>
+            </li>
+            <li>
+              <button type="button" onClick={() => setLang("es")}>
+                Español
+              </button>
+            </li>
+            <li>
+              <button type="button" onClick={() => setLang("pl")}>
+                Polski
+              </button>
+            </li>
+          </ul>
+        </div>
+        <div className="dropdown dropdown-end">
+          <button type="button" className="btn btn-ghost btn-sm btn-square" aria-label="user">
+            <KeyRound className="size-4" />
+          </button>
+          <ul className="menu dropdown-content z-30 mt-2 w-52 rounded-box border border-base-300 bg-base-100 p-1">
+            <li>
+              <Link to="/system/panel">
+                <KeyRound className="size-4" />
+                {t("nav.changePassword")}
+              </Link>
+            </li>
+            <li>
+              <button
+                type="button"
+                disabled={signOut.isPending}
+                onClick={() =>
+                  signOut.mutate(undefined, { onSettled: () => navigate({ to: "/login" }) })
+                }
+              >
+                <LogOut className="size-4" />
+                {t("nav.signOut")}
+              </button>
+            </li>
+          </ul>
+        </div>
+      </header>
+      <div className="flex min-h-0 flex-1">
+        <Rail here={here} />
+        <main className="min-w-0 flex-1 overflow-auto max-md:pb-14">
+          <div
+            key={path}
+            className={`page-in mx-auto flex min-h-full flex-col ${path === "/" ? "" : "max-w-7xl p-4 sm:p-6"}`}
+          >
+            <LiveBar />
+            <TrialBar />
+            <CrashBar />
+            {/*
+             * Every page shows the live figures: until their first answer, or
+             * their first failure, which the bar above says, that they are read.
+             */}
+            {live.data === undefined && live.errorUpdatedAt === 0 ? (
+              <Reading />
+            ) : (
+              (children ?? <Outlet />)
+            )}
           </div>
-          <Busy />
-          <LastAnswer now={now} />
-          <Clock now={now} />
-          <ThemeMenu />
-          <div className="dropdown dropdown-end">
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm gap-1"
-              aria-label={t("nav.language")}
-            >
-              <Globe className="size-4" />
-              <span className="uppercase">{lang}</span>
-            </button>
-            <ul className="menu dropdown-content z-30 mt-2 w-36 rounded-box border border-base-300 bg-base-100 p-1">
-              <li>
-                <button type="button" onClick={() => setLang("en")}>
-                  English
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => setLang("es")}>
-                  Español
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => setLang("pl")}>
-                  Polski
-                </button>
-              </li>
-            </ul>
-          </div>
-          <div className="dropdown dropdown-end">
-            <button type="button" className="btn btn-ghost btn-sm btn-square" aria-label="user">
-              <KeyRound className="size-4" />
-            </button>
-            <ul className="menu dropdown-content z-30 mt-2 w-52 rounded-box border border-base-300 bg-base-100 p-1">
-              <li>
-                <Link to="/system/panel">
-                  <KeyRound className="size-4" />
-                  {t("nav.changePassword")}
-                </Link>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  disabled={signOut.isPending}
-                  onClick={() =>
-                    signOut.mutate(undefined, { onSettled: () => navigate({ to: "/login" }) })
-                  }
-                >
-                  <LogOut className="size-4" />
-                  {t("nav.signOut")}
-                </button>
-              </li>
-            </ul>
-          </div>
-        </header>
-        <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col p-4 sm:p-6 lg:min-h-0 lg:overflow-auto">
-          <LiveBar />
-          <TrialBar />
-          <CrashBar />
-          {/*
-           * Every page shows the live figures: until their first answer, or
-           * their first failure, which the bar above says, that they are read.
-           */}
-          {live.data === undefined && live.errorUpdatedAt === 0 ? (
-            <Reading />
-          ) : (
-            (children ?? <Outlet />)
-          )}
         </main>
-      </div>
-      <div className="drawer-side z-30">
-        <label htmlFor="nav-drawer" aria-label="close" className="drawer-overlay" />
-        <aside className="flex min-h-full w-60 flex-col gap-4 border-r border-base-300 bg-base-100 p-3">
-          <div className="flex items-center gap-2 px-2 pt-1">
-            <WaveLogo className="size-6 shrink-0 text-primary" />
-            <span className="truncate font-semibold" title={product}>
-              {product}
-            </span>
-          </div>
-          {nav}
-        </aside>
       </div>
     </div>
   );

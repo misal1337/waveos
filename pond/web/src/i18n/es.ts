@@ -451,7 +451,7 @@ export const es: Dictionary = {
       "Se abre el formulario de una nueva conexión PPPoE con este usuario y contraseña; elige allí su VLAN y guarda.",
     potsPorts: "Puertos de teléfono",
     potsPortsHint:
-      "Tantos como los puertos de teléfono de la ONT. La ONU no tiene salida telefónica: Operador → Teléfono muestra la configuración SIP.",
+      "Tantos como los puertos de teléfono de la ONT. La ONU no tiene salida telefónica: Fibra → Teléfono muestra la configuración SIP.",
     omccList: "Las versiones OMCI",
     omccNoMatch: "Ninguna versión coincide: se conserva lo escrito.",
     ruleAuto: "Resuelto por la ONU",

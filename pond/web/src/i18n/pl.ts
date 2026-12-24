@@ -445,7 +445,7 @@ export const pl: Dictionary = {
       "Otworzy się formularz nowego połączenia PPPoE z tym loginem i hasłem; wybierasz w nim VLAN i zapisujesz.",
     potsPorts: "Gniazda telefonu",
     potsPortsHint:
-      "Tyle, ile gniazd telefonu ma ONT. Wkładka nie ma kabla telefonu: dane SIP pokazuje strona Operator → Telefon.",
+      "Tyle, ile gniazd telefonu ma ONT. Wkładka nie ma kabla telefonu: dane SIP pokazuje strona Światłowód → Telefon.",
     omccList: "Lista wersji OMCI",
     omccNoMatch: "Żadna wersja nie pasuje: zostanie wpisana.",
     ruleAuto: "Rozwiązany automatycznie",

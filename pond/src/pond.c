@@ -961,7 +961,8 @@ static void serve_web(struct mg_connection *c, struct mg_http_message *hm)
 	opts.extra_headers =
 		"Cache-Control: no-store\r\n" SECURITY_HEADERS
 		"Content-Security-Policy: default-src 'self'; script-src 'self'; "
-		"style-src 'self'; img-src 'self' data:; connect-src 'self'; "
+		"style-src 'self'; img-src 'self' data: https://static.ui.com; "
+		"connect-src 'self' https://speed.cloudflare.com; "
 		"frame-ancestors 'none'; base-uri 'none'; form-action 'self'\r\n";
 	mg_http_serve_file(c, hm, path, &opts);
 }

@@ -449,7 +449,7 @@ export const en = {
       "The form of a new PPPoE connection opens with this user and password; pick its VLAN there and save.",
     potsPorts: "Phone sockets",
     potsPortsHint:
-      "As many as the ONT's phone sockets. The ONU has no phone wire: Operator → Phone shows the SIP settings.",
+      "As many as the ONT's phone sockets. The ONU has no phone wire: Fiber → Phone shows the SIP settings.",
     omccList: "The OMCI versions",
     omccNoMatch: "No version matches: what is typed is kept.",
     ruleAuto: "Settled by the ONU",

@@ -98,12 +98,12 @@ svg rect {
   name: "onu-dark";
   prefersdark: true;
   color-scheme: dark;
-  --color-base-100: oklch(13% 0.005 260);
-  --color-base-200: oklch(8% 0.004 260);
-  --color-base-300: oklch(23% 0.01 260);
-  --color-base-content: oklch(95% 0.006 260);
-  --color-primary: oklch(72% 0.14 262);
-  --color-primary-content: oklch(16% 0.04 262);
+  --color-base-100: #1b1d21;
+  --color-base-200: #0d0f12;
+  --color-base-300: #2b2e34;
+  --color-base-content: #eef0f3;
+  --color-primary: #4797ff;
+  --color-primary-content: #ffffff;
   --color-secondary: oklch(75% 0.13 50);
   --color-secondary-content: oklch(18% 0.04 50);
   --color-accent: oklch(76% 0.11 190);
@@ -112,7 +112,7 @@ svg rect {
   --color-neutral-content: oklch(94% 0.006 260);
   --color-info: oklch(75% 0.12 240);
   --color-info-content: oklch(16% 0.03 240);
-  --color-success: oklch(76% 0.14 150);
+  --color-success: #25c466;
   --color-success-content: oklch(16% 0.04 150);
   --color-warning: oklch(82% 0.14 80);
   --color-warning-content: oklch(18% 0.04 80);
@@ -130,8 +130,8 @@ svg rect {
 
 @theme {
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --color-down: var(--color-primary);
-  --color-up: var(--color-secondary);
+  --color-down: var(--color-success);
+  --color-up: var(--color-primary);
 }
 
 html,
@@ -189,4 +189,54 @@ body {
 
 .btn:not(.btn-primary, .btn-ghost, .btn-outline, .btn-soft, .btn-error, :disabled, :has(:checked)):hover {
   background: color-mix(in oklab, var(--color-base-content) 20%, var(--color-base-100));
+}
+
+/* A section's name beside its icon in the menu. */
+.rail-name {
+  position: absolute;
+  left: calc(100% + 0.6rem);
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.4rem;
+  background: var(--color-base-300);
+  color: var(--color-base-content);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-0.3rem);
+  transition:
+    opacity 140ms ease-out,
+    transform 140ms ease-out;
+}
+
+.rail-item:is(:hover, :focus-visible) .rail-name {
+  opacity: 1;
+  transform: none;
+}
+
+@media (width < 48rem) {
+  .rail-name {
+    display: none;
+  }
+}
+
+/* A page opened comes in softly. */
+.page-in {
+  animation: page-in 180ms ease-out;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.3rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-in {
+    animation: none;
+  }
+  .rail-name {
+    transition: none;
+  }
 }

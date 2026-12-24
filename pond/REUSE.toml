@@ -23,3 +23,9 @@ SPDX-License-Identifier = "GPL-2.0-only"
 path = "web/src/api/gen/**"
 SPDX-FileCopyrightText = "2026 Paweł Phan <szop.hektar_1w@icloud.com>"
 SPDX-License-Identifier = "GPL-2.0-only"
+
+# The product picture of the device, its owner's and not under the panel's licence.
+[[annotations]]
+path = "web/src/assets/wave-fiber.webp"
+SPDX-FileCopyrightText = "Ubiquiti Inc."
+SPDX-License-Identifier = "LicenseRef-Wave-Fiber-Picture"

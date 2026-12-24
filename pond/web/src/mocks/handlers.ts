@@ -93,6 +93,7 @@ const SCENARIO =
  * rules), the firmware it shipped with still in the other bank, as after an
  * install through that firmware's page, and a person signed in already, for a
  * look at what the panel says of what is not on the stick yet.
+ * POND_MOCK_SCENARIO=bridge: the same without a connection of its own.
  */
 /* A browser of another computer, signed in an hour ago, and a script's token. */
 function elsewhere() {
@@ -102,7 +103,7 @@ function elsewhere() {
   token = "5f".repeat(32);
 }
 
-if (SCENARIO === "stick") {
+if (SCENARIO === "stick" || SCENARIO === "bridge") {
   rootSecret = "scenario-only";
   signedIn = { user: "admin", must_change: false, idle_timeout_s: 900 };
   elsewhere();
@@ -115,6 +116,9 @@ if (SCENARIO === "stick") {
     signer: null,
   });
 }
+
+if (SCENARIO === "bridge")
+  Object.assign(settings, { mode: "bridge", sessions: [], pass: null, dns: null });
 
 /* The VID on the fibre of each service the stand-in OLT translates, as onu-apply names its interface. */
 const FIBRE: Record<string, string> = { "410": "100", "420": "200", "421": "300" };
