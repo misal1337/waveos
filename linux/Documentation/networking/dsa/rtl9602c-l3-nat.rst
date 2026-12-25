@@ -2491,9 +2491,11 @@ The neighbour notifier
    ``rtl9602c_l2_nexthop_place()`` (see "The address-table entries the engine
    uses"). Purpose: the next hop names its slot. (T)
 4. Choose the next-hop row: the row that already holds this address, else the
-   first free one, from row 0 for a neighbour on the PON port and from row 1
-   otherwise. Purpose: the external addresses that the address notifier writes
-   send their frames to next hop 0, so row 0 must hold the uplink's gateway. (M)
+   first free one from row 0 for a neighbour on the PON port, and the last free
+   one, never row 0, otherwise. Purpose: the external addresses that the address
+   notifier writes send their frames to next hop 0, so row 0 must hold the
+   uplink's gateway; and a PPPoE WAN needs one of the rows 1 to 7, without which
+   the CPU carries all of its flows. (M)
 5. Write the next-hop row (Ethernet, the L3-interface row, the address-table
    slot) and the CAM row at the same index (address, slot, valid). Purpose: the
    route rows resolve a gateway against the address that the driver records for

@@ -8788,7 +8788,7 @@ static int rtl9602c_l34_neigh_set(struct rtl9602c_priv *p, struct neighbour *n)
 	unsigned int nh_words = rtl9602c_nat_tbl_words[RTL9602C_L3TBL_CTRL_TABLE_NEXTHOP];
 	unsigned int arp_words = rtl9602c_nat_tbl_words[RTL9602C_L3TBL_CTRL_TABLE_NEIGH];
 	u32 e[RTL9602C_L3TBL_DATA_WORDS] = {};
-	unsigned int slot, row, first;
+	unsigned int slot, row;
 	__be32 addr;
 	int netif, i, port;
 	u16 vid;
@@ -8816,22 +8816,26 @@ static int rtl9602c_l34_neigh_set(struct rtl9602c_priv *p, struct neighbour *n)
 		return err;
 
 	/*
-	 * The row already holding the address, else the first free one: from
-	 * row 0 on the PON port, from row 1 elsewhere. The external addresses
-	 * send their frames to the default route's gateway, and to row 0 until
-	 * that is known, so row 0 is kept for the PON side: with a LAN-side
-	 * neighbour there the switch drops the translated frames at their
-	 * ingress port (measured on this board).
+	 * The row already holding the address, else a free one: on the PON
+	 * port the first, from row 0; elsewhere the last, never row 0. The
+	 * external addresses send their frames to the default route's gateway,
+	 * and to row 0 until that is known, so row 0 is kept for the PON side:
+	 * with a LAN-side neighbour there the switch drops the translated
+	 * frames at their ingress port (measured on this board). A PPPoE WAN
+	 * takes one of the rows 1 to 7 alone, so the LAN's neighbours, of
+	 * which there may be many, fill the table from its other end: with
+	 * those rows taken, the CPU carried every flow of the session
+	 * (measured).
 	 */
-	first = port == RTL9602C_PORT_PON ? 0 : 1;
 	row = UINT_MAX;
 	for (i = 0; i < (int)ARRAY_SIZE(p->l34_nh_addr); i++) {
 		if (p->l34_nh_addr[i] == addr) {
 			row = i;
 			break;
 		}
-		if (i >= (int)first && !p->l34_nh_addr[i] &&
-		    ipv6_addr_any(&p->l34_nh_addr6[i]) && row == UINT_MAX)
+		if (p->l34_nh_addr[i] || !ipv6_addr_any(&p->l34_nh_addr6[i]))
+			continue;
+		if (port == RTL9602C_PORT_PON ? row == UINT_MAX : i > 0)
 			row = i;
 	}
 	if (row == UINT_MAX) {
@@ -8892,7 +8896,9 @@ static void rtl9602c_l34_neigh_del(struct rtl9602c_priv *p, __be32 addr)
  * event (address, device held) is queued and a work item applies the queue
  * under flow_lock, looking the neighbour up again so that its state and address
  * are current. A neighbour in a valid state becomes a next hop, any other is
- * removed. The routes are committed after each event, since a gateway route
+ * removed, and so is one that is gone: the kernel frees a neighbour that
+ * nobody holds in the state it had, a valid one, and says so by the same
+ * event. The routes are committed after each event, since a gateway route
  * resolves only once its neighbour has a row.
  */
 static void rtl9602c_l34_neigh_work(struct work_struct *work)
@@ -8925,11 +8931,12 @@ static void rtl9602c_l34_neigh_work(struct work_struct *work)
 			struct neighbour *n = neigh_lookup(&arp_tbl, &ev->addr,
 							   ev->dev);
 
-			if (n) {
-				if (n->nud_state & NUD_VALID)
-					rtl9602c_l34_neigh_set(p, n);
+			if (n && (n->nud_state & NUD_VALID))
+				rtl9602c_l34_neigh_set(p, n);
+			else
+				rtl9602c_l34_neigh_del(p, ev->addr);
+			if (n)
 				neigh_release(n);
-			}
 		} else {
 			rtl9602c_l34_neigh_del(p, ev->addr);
 		}
