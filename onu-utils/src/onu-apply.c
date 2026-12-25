@@ -830,6 +830,9 @@ int main(int argc, char **argv)
 	paths();
 	openlog("onu-apply", 0, LOG_USER);
 	signal(SIGPIPE, SIG_IGN);
+	/* Asked by a program that an onu-apply runs under the lock, and does itself. */
+	if (!strcmp(cmd, "guard") && getenv("ONU_APPLY_WITHIN"))
+		return 0;
 	if (is_one_of(cmd, locked))
 		lock();
 	if (!strcmp(cmd, "start")) {

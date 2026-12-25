@@ -42,6 +42,7 @@
 #include "applyutil.h"
 
 static bool state_field(const char *path, const char *key, char *out);
+static bool cidr4_overlap(const char *a, const char *b);
 
 /*
  * The address network $1 had before the change on trial, where it has another
@@ -66,6 +67,26 @@ static char *addr_before(int n, char *out)
 		return out;
 	state_field(path, addr, out);
 	if (!only_of(out, "0123456789./") || !strcmp(out, lan_setting(n, "ADDRESS")))
+		out[0] = '\0';
+	return out;
+}
+
+/*
+ * The management address, when a change on trial gives the host link's network
+ * @addr, which takes the place of the management interface (lan_mgmt_sync()),
+ * another address of the same subnet: whoever made the change is at the
+ * management address and must reach it to confirm. Empty otherwise.
+ */
+static char *mgmt_before(const char *addr, char *out)
+{
+	char path[PATH_MAX];
+
+	out[0] = '\0';
+	if (!g_in_trial && !exists(TRIAL))
+		return out;
+	PATHF(path, "%s/run/onu-mgmt", g_root);
+	if (!state_field(path, "ADDRESS", out) || !only_of(out, "0123456789./") ||
+	    !strcmp(out, addr) || !cidr4_overlap(addr, out))
 		out[0] = '\0';
 	return out;
 }
@@ -106,7 +127,10 @@ void lans_net(void)
 		buf_printf(&b,
 			   "config interface 'net%d'\n\toption device '%s'\n\toption proto 'static'\n",
 			   l[i], ifn);
-		if (*addr_before(l[i], was))
+		addr_before(l[i], was);
+		if (!*was && !strcmp(ifn, "eth0"))
+			mgmt_before(lan_setting(l[i], "ADDRESS"), was);
+		if (*was)
 			buf_printf(&b, "\tlist ipaddr '%s'\n\tlist ipaddr '%s'\n\n",
 				   lan_setting(l[i], "ADDRESS"), was);
 		else
@@ -340,6 +364,15 @@ static bool cidr4_overlap(const char *a, const char *b)
  * interface from netifd so eth0 is the sole owner of that subnet. When a
  * separate out-of-band management subnet is configured (e.g. 192.168.10.1/24),
  * both remain active simultaneously.
+ *
+ * A change on trial does so at once: with the subnet on both interfaces, and
+ * what is for the address still handed to the management VLAN, the answers to
+ * the stick's ARP requests on eth0 went there too, so eth0 reached no host of
+ * the network by IPv4, the one that is to confirm the change among them
+ * (measured, 2026-12-25). What the trial leaves as it was is the management
+ * interface suppressed while a network of the stick's own is there: the
+ * address of before is on eth0 (addr_before()). Without a network it is back
+ * at once, as nothing else has the address.
  */
 void lan_mgmt_sync(bool active)
 {
@@ -347,8 +380,6 @@ void lan_mgmt_sync(bool active)
 	int l[MAX_LANS], c = active ? lans(l) : 0;
 	bool overlap = false;
 
-	if (getenv("ONU_ROOT") || g_in_trial || exists(TRIAL))
-		return;
 	PATHF(marker, "%s/run/onu-mgmt-suppressed", g_root);
 	PATHF(mgmt_path, "%s/run/onu-mgmt", g_root);
 	if (state_field(mgmt_path, "ADDRESS", mgmt_addr) && *mgmt_addr) {
@@ -363,6 +394,8 @@ void lan_mgmt_sync(bool active)
 			}
 		}
 	}
+	if (!overlap && c && (g_in_trial || exists(TRIAL)))
+		return;
 	if (overlap) {
 		if (!exists(marker)) {
 			write_text(marker, "1\n", 2);
@@ -375,7 +408,14 @@ void lan_mgmt_sync(bool active)
 		if (state_field(mgmt_path, "VLAN", vlan) && *vlan && *mgmt_addr) {
 			state_field(mgmt_path, "DATA_ADDRESS", data);
 			state_field(mgmt_path, "GATEWAY", gw);
+			/*
+			 * onu-mgmt has "onu-apply guard" run, which would wait
+			 * for the lock held here: this one does it instead.
+			 */
+			setenv("ONU_APPLY_WITHIN", "1", 1);
 			run(RUN_QUIET_ERR, "onu-mgmt", "start", vlan, mgmt_addr, data, gw, NULL);
+			unsetenv("ONU_APPLY_WITHIN");
+			guard_fw();
 		}
 	}
 }
@@ -383,7 +423,8 @@ void lan_mgmt_sync(bool active)
 /*
  * An untagged network of the stick's own has the host's untagged frames,
  * whatever PVID the store holds, a service's too: onu-pvid keeps that one for
- * when the network goes.
+ * when the network goes. In a trial it follows the management interface: the
+ * untagged frames are the network's once that is suppressed (lan_mgmt_sync()).
  */
 void lan_pvid_sync(bool active)
 {
@@ -392,7 +433,8 @@ void lan_pvid_sync(bool active)
 	int l[MAX_LANS], c = active ? lans(l) : 0;
 	bool has_untagged = false;
 
-	if (getenv("ONU_ROOT") || g_in_trial || exists(TRIAL))
+	PATHF(marker, "%s/run/onu-mgmt-suppressed", g_root);
+	if (c && (g_in_trial || exists(TRIAL)) && !exists(marker))
 		return;
 	for (int i = 0; i < c; i++) {
 		if (!strcmp(lan_if(l[i], ifn), "eth0")) {

@@ -715,6 +715,67 @@ check 'logged "negotiated again" && [ "$(cat "$ONU_ROOT/run/onu-mode")" = bridge
 check '[ ! -e "$ONU_ROOT/run/onu-wan-up" ]'
 teardown
 
+# From bridge mode to a network at the management address itself, as the panel
+# makes it: the trial must leave one interface with the subnet, and the
+# untagged frames must be its own, or IPv4 with its hosts stops both ways and
+# nobody can confirm (seen on an operator's line, 2026-12-25).
+echo "a network on trial at the management address takes that interface's place at once"
+setup
+echo "1234.56 99.0" >"$ONU_ROOT/proc/uptime"
+mkdir -p "$ONU_ROOT/sys/class/net/ppp0"
+printf 'VLAN=4094\nADDRESS=192.168.1.1/24\nGATEWAY=\nIFACE=mgmt\nNAME=mgmt\nPREF=1\nDATA_ADDRESS=\n' \
+	>"$ONU_ROOT/run/onu-mgmt"
+echo PVID=410 >"$ONU_ROOT/run/onu-pvid"
+# onu-mgmt asks for the guard, as the real one does, with the lock held.
+printf '#!/bin/sh\necho "onu-mgmt $*" >>"$LOG"\n[ "$1" != start ] || timeout 5 "$APPLY" guard || echo "guard hangs" >>"$LOG"\n' \
+	>"$T/bin/onu-mgmt"
+printf '#!/bin/sh\necho "onu-pvid $*" >>"$LOG"\n' >"$T/bin/onu-pvid"
+chmod +x "$T/bin/onu-mgmt" "$T/bin/onu-pvid"
+echo "# bridge" >"$ONU_ROOT/run/onu.conf"
+"$MODE_SCRIPT" start 2>/dev/null
+check '! logged "^onu-net del mgmt" && ! logged "^onu-pvid"'
+tomode() {
+	mkdir -p "$ONU_ROOT/run/onu-pending"
+	if [ -n "$1" ]; then
+		lanconf "$1" "$ONU_ROOT/run/onu-pending/onu.conf"
+		echo "user secret" >"$ONU_ROOT/run/onu-pending/onu-pppoe1"
+	else
+		echo "# bridge" >"$ONU_ROOT/run/onu-pending/onu.conf"
+		: >"$ONU_ROOT/run/onu-pending/onu-pppoe1"
+	fi
+	: >"$LOG"
+	TRIAL_LIMIT=30 "$MODE_SCRIPT" try 2>/dev/null
+}
+tomode 192.168.1.1/24
+check 'logged "^onu-net del mgmt$" && [ -e "$ONU_ROOT/run/onu-mgmt-suppressed" ]'
+check 'logged "^onu-pvid runtime 1$" && [ -e "$ONU_ROOT/run/onu-pvid-hgu" ]'
+check 'has nets "interface net1: device=eth0 proto=static ipaddr=192.168.1.1/24"'
+# Unconfirmed, all of it goes back, and nothing waits for its own lock.
+: >"$LOG"
+"$MODE_SCRIPT" revert 2>/dev/null
+check 'logged "^onu-mgmt start 4094 192.168.1.1/24" && ! logged "guard hangs"'
+check 'logged "^onu-pvid apply$" && [ ! -e "$ONU_ROOT/run/onu-pvid-hgu" ]'
+check '[ ! -e "$ONU_ROOT/run/onu-mgmt-suppressed" ] && [ "$(cat "$ONU_ROOT/run/onu-mode")" = bridge ]'
+# Another address of the subnet: the one the panel was opened at stays as well.
+tomode 192.168.1.9/24
+check 'logged "^onu-net del mgmt$"'
+check 'grep -q "list ipaddr .192.168.1.1/24" "$ONU_ROOT/run/network.d/nets"'
+"$MODE_SCRIPT" revert 2>/dev/null
+# A subnet of its own leaves the management interface alone.
+tomode 192.168.50.1/24
+check '! logged "^onu-net del mgmt$" && ! logged "^onu-pvid runtime"'
+"$MODE_SCRIPT" revert 2>/dev/null
+# Kept, then bridge mode on trial: the management address is back for that.
+tomode 192.168.1.1/24
+"$MODE_SCRIPT" confirm 2>/dev/null
+check '[ -e "$ONU_ROOT/run/onu-mgmt-suppressed" ] && grep -qx 192.168.1.1 "$ONU_ROOT/run/onu-lan-addrs"'
+tomode ""
+check 'logged "^onu-mgmt start 4094 192.168.1.1/24" && ! logged "guard hangs"'
+"$MODE_SCRIPT" revert 2>/dev/null
+check '[ -e "$ONU_ROOT/run/onu-mgmt-suppressed" ] && [ "$(cat "$ONU_ROOT/run/onu-mode")" = passthrough ]'
+"$MODE_SCRIPT" stop 2>/dev/null
+teardown
+
 echo "a session whose interface went with the GEM interface under it is made again"
 setup
 mkdir -p "$ONU_ROOT/sys/class/net/ppp0"

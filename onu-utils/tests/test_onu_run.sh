@@ -241,6 +241,22 @@ run time
 check 'logged "timed -n \$(reboot) $FILES" && ! grep -q "^reboot" "$LOG"'
 teardown
 
+echo "a local network that has taken the management address: the servers stay on it"
+setup
+sed -i.bak "s#^DATA_ADDRESS=.*#DATA_ADDRESS=#" "$ONU_ROOT/run/onu-mgmt"
+: >"$ONU_ROOT/run/onu-mgmt-suppressed"
+# On trial its address is not told yet, and the management address is there.
+run ssh
+check 'grep -q "^dropbear .* -p 198.51.100.2:22" "$LOG"'
+run pond
+check 'grep -q "^pond .*-l http://198.51.100.2:80" "$LOG"'
+# Confirmed, they answer at the address of the network, once.
+: >"$LOG"
+echo 198.51.100.1 >"$ONU_ROOT/run/onu-lan-addrs"
+run ssh
+check 'grep -q "^dropbear .* -p 198.51.100.1:22" "$LOG" && ! grep -q 198.51.100.2:22 "$LOG"'
+teardown
+
 echo "what is not a server"
 setup
 run sshd

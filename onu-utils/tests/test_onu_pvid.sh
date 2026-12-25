@@ -218,6 +218,11 @@ check '[ "$(grep -c -x -- "-U -c 1 -w 1 -I mgmt 198.51.100.2" "$T/arping")" -ge 
 follow_from 0 4
 "$pause" 1
 check '[ ! -s "$T/arping" ]'
+# But one that has taken the management address is told on the port itself.
+: >"$ONU_ROOT/run/onu-mgmt-suppressed"
+follow_from 0 4
+"$pause" 1
+check '[ "$(grep -c -x -- "-U -c 1 -w 1 -I eth0 198.51.100.2" "$T/arping")" -ge 3 ]'
 teardown
 
 echo "rules that went missing are set again, once two looks agree"

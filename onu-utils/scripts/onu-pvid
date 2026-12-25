@@ -629,8 +629,12 @@ mend() {
 # The management address and its MAC address told to the host. In the
 # background, as arping stays a second after it sent.
 announce() {
-	[ ! -e "$RUN/onu-pvid-hgu" ] || return 0
 	dev=$(field IFACE "$MGMT")
+	if [ -e "$RUN/onu-pvid-hgu" ]; then
+		# A network of the stick's own has the address, on the port itself.
+		[ -e "$RUN/onu-mgmt-suppressed" ] || return 0
+		dev=eth0
+	fi
 	address=$(field ADDRESS "$MGMT")
 	[ -n "$dev" ] && [ -n "$address" ] || return 0
 	arping -U -c 1 -w 1 -I "$dev" "${address%/*}" >/dev/null 2>&1 &

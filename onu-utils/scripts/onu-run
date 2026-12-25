@@ -184,6 +184,13 @@ if [ -z "$mgmt" ]; then
 	exit 1
 fi
 
+# Whether a local network has taken the management interface's place and its
+# addresses are told. In a change on trial they are not yet, and the management
+# address answers on the network's interface.
+lan_has_mgmt() {
+	[ -e "$RUN/onu-mgmt-suppressed" ] && [ -r "$RUN/onu-lan-addrs" ]
+}
+
 case ${1:-} in
 ssh)
 	# The host key that onu-config ssh wrote from the store, or made and
@@ -213,13 +220,13 @@ ssh)
 	# Include any active HGU LAN gateway addresses so clients on the LAN
 	# can manage the ONU directly on its LAN IP (e.g. 192.168.1.1).
 	set --
-	[ -e "$RUN/onu-mgmt-suppressed" ] || [ -z "$mgmt" ] || set -- -p "$mgmt:22"
+	lan_has_mgmt || [ -z "$mgmt" ] || set -- -p "$mgmt:22"
 	[ -z "$data" ] || set -- "$@" -p "$data:22"
 	if [ -r "$RUN/onu-lan-addrs" ]; then
 		while IFS= read -r lan_ip; do
 			case $lan_ip in
 			"") continue ;;
-			"$mgmt") [ -e "$RUN/onu-mgmt-suppressed" ] || continue ;;
+			"$mgmt") lan_has_mgmt || continue ;;
 			"$data") [ -z "$data" ] || continue ;;
 			esac
 			set -- "$@" -p "$lan_ip:22"
@@ -239,13 +246,13 @@ pond)
 	# takes the place of those the daemon makes from the key (pond -c).
 	if [ -r "$RUN/pond/tls.key" ]; then
 		set --
-		[ -e "$RUN/onu-mgmt-suppressed" ] || [ -z "$mgmt" ] || set -- -l "https://$mgmt:443" -l "http://$mgmt:80"
+		lan_has_mgmt || [ -z "$mgmt" ] || set -- -l "https://$mgmt:443" -l "http://$mgmt:80"
 		[ -z "$data" ] || set -- "$@" -l "https://$data:443" -l "http://$data:80"
 		if [ -r "$RUN/onu-lan-addrs" ]; then
 			while IFS= read -r lan_ip; do
 				case $lan_ip in
 				"") continue ;;
-			"$mgmt") [ -e "$RUN/onu-mgmt-suppressed" ] || continue ;;
+			"$mgmt") lan_has_mgmt || continue ;;
 			"$data") [ -z "$data" ] || continue ;;
 				esac
 				set -- "$@" -l "https://$lan_ip:443" -l "http://$lan_ip:80"
@@ -257,13 +264,13 @@ pond)
 	fi
 	echo "onu-run: no key for HTTPS: the panel over HTTP" >>"$log"
 	set --
-	[ -e "$RUN/onu-mgmt-suppressed" ] || [ -z "$mgmt" ] || set -- -l "http://$mgmt:80"
+	lan_has_mgmt || [ -z "$mgmt" ] || set -- -l "http://$mgmt:80"
 	[ -z "$data" ] || set -- "$@" -l "http://$data:80"
 	if [ -r "$RUN/onu-lan-addrs" ]; then
 		while IFS= read -r lan_ip; do
 			case $lan_ip in
 			"") continue ;;
-			"$mgmt") [ -e "$RUN/onu-mgmt-suppressed" ] || continue ;;
+			"$mgmt") lan_has_mgmt || continue ;;
 			"$data") [ -z "$data" ] || continue ;;
 			esac
 			set -- "$@" -l "http://$lan_ip:80"
