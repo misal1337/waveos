@@ -907,10 +907,6 @@ static void api_bridge_mode(struct mg_connection *c)
 		reply_err(c, 500, "failed", *out ? out : "could not switch to bridge mode");
 		return;
 	}
-#ifndef POND_LIVE_MODES
-	g_restart_keep = true;
-	g_restart_at = time(NULL) + 1;
-#endif
 	reply_json(c, 200, "{\"ok\":true}");
 }
 

@@ -20,7 +20,7 @@
 #define ISP_URL "https://" ISP_HOST "/geo"
 /* The name servers of the connection in force: there while it is up. */
 #ifndef ISP_UP
-#define ISP_UP "/run/onu-dns"
+#define ISP_UP "/run/onu-wan-up"
 #endif
 #define ASK_MS 10000
 #define AGAIN_MS 30000

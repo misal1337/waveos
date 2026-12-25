@@ -270,6 +270,15 @@ Private to one program or to onu-utils
      - The name servers, the address handed on to the host, the gateway the
        peer is given and the link it is on. Told as the line ``dns`` and
        the lines whose names begin with ``pass.``.
+   * - ``/run/onu-wan-up``
+     - The connection that keeps an address on the stick and that its default
+       route goes by, and that address (for DS-Lite the gateway's): there while
+       the stick has a way to the internet of its own. ``pond`` asks for the
+       operator's name when it is written anew.
+   * - ``/run/onu-lan-given``
+     - What the local networks give their devices, a line each, or ``none``, as
+       ``onu-apply`` last put it in force outside a trial: when it changes, the
+       host link is negotiated again so that they ask for new addresses.
    * - ``/run/onu-feeds``, ``/run/onu-feeds.key``
      - The GEM interfaces that carry a rule handing their frames to a
        session's GEM interface, one per line, to take them off again, and the
