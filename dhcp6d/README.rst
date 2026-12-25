@@ -13,8 +13,8 @@ prefix to the one host there, and a router that advertises itself (RFC 4861)
 with the session's MTU and the name servers (RFC 8106)::
 
    dhcp6d -w WAN -l LAN [-m IFACE] [-o DIR] [-b FILE] [-t TABLE]
-          [-x PROGRAM] [-n NAME] [-d DNS]... [-a slaac|static|off]
-          [-A auto|NAME|ADDRESS] [-4 TABLE]... [-v]  # the stick
+          [-x PROGRAM] [-n NAME] [-d DNS]... [-a slaac|static|off] [-v]
+                                                   # the stick
    dhcp6d -c IFACE [-m IFACE] [-v]                 # the client alone
    dhcp6d -s PREFIX/LEN -l LAN [-d DNS] [-v]       # the server alone
 
@@ -82,16 +82,6 @@ first /64 of the prefix, of which the hosts make their addresses; with
 prefix is the stick's own. ``-d`` gives the hosts these name servers in place of
 the operator's. The program of ``-x`` is then told when
 the prefix comes, changes or goes.
-
-``-A`` carries IPv4 over a session that has IPv6 alone, DS-Lite (RFC 6333): the
-operator's gateway, the AFTR, is the one DHCPv6 names (option 64, RFC 6334)
-with ``auto``, or the name or IPv6 address given. dhcp6d asks the operator's
-name servers for its address, again as that ends, takes the address ``::b4`` of
-the prefix on ``lo`` as the stick's end, and makes the interface ``dslite``
-(IPv4 in IPv6, 192.0.0.2, an MTU 40 below the session's) with an IPv4 default
-route through it in each TABLE of ``-4``. The file ``aftr`` of ``-o`` has the
-gateway's address while the tunnel stands. The kernel needs
-``CONFIG_IPV6_TUNNEL``; the NAT is the operator's, so no port can be forwarded.
 
 Building and testing::
 

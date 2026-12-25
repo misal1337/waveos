@@ -53,7 +53,6 @@
 #define DHCP6_OPT_RAPID_COMMIT 14
 #define DHCP6_OPT_DNS_SERVERS 23
 #define DHCP6_OPT_IA_PD 25
-#define DHCP6_OPT_AFTR_NAME 64 /* RFC 6334 */
 #define DHCP6_OPT_IAPREFIX 26
 
 /* Status codes (RFC 8415, section 21.13). */
@@ -79,7 +78,6 @@
 #define DHCP6_MSG_MAX 1232 /* the IPv6 minimum MTU less the headers */
 #define DHCP6_DUID_MAX 130
 #define DHCP6_DNS_MAX 3
-#define AFTR_NAME_MAX 253
 
 static inline uint16_t get16(const uint8_t *p)
 {
@@ -161,7 +159,6 @@ enum client_state {
 #define CLIENT_EV_BOUND 1u /* a prefix came, or another one */
 #define CLIENT_EV_LOST 2u /* the prefix is gone */
 #define CLIENT_EV_DNS 4u /* the name servers changed */
-#define CLIENT_EV_AFTR 8u /* the AFTR's name changed */
 
 struct client {
 	enum client_state state;
@@ -189,9 +186,6 @@ struct client {
 	int64_t t2_at;
 	uint8_t dns[DHCP6_DNS_MAX][16];
 	unsigned int ndns;
-	/* the operator's gateway of DS-Lite (option 64), or ""; asked for with @want_aftr */
-	bool want_aftr;
-	char aftr[AFTR_NAME_MAX + 1];
 	uint32_t rand;
 };
 
@@ -215,15 +209,6 @@ int64_t client_deadline(const struct client *c);
 
 /* A Release of the binding, to send as the client stops; 0 without one. */
 size_t client_release(struct client *c, int64_t now, uint8_t *out, size_t cap);
-
-/* aftr.c */
-/* The name of the option's bytes @in as text; false for one that is none. */
-bool aftr_name(const uint8_t *in, size_t len, char *out, size_t cap);
-/* The question for the IPv6 address of @name, numbered @id: its length, or 0. */
-size_t aftr_query(const char *name, uint16_t id, uint8_t *out, size_t cap);
-/* The first address of an answer to @query, and how long it holds, in seconds. */
-bool aftr_answer(const uint8_t *in, size_t len, const uint8_t *query, size_t qlen,
-		 uint8_t addr[16], uint32_t *ttl);
 
 /* server.c */
 #define SERVER_EV_ROUTE 1u /* the host's binding came or changed: route to it */
