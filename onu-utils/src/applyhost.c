@@ -149,10 +149,10 @@ void lans_net(void)
  */
 void lan_dhcp(int n)
 {
-	char name[32], conf[PATH_MAX], leases[PATH_MAX], path[PATH_MAX];
+	char name[32], conf[PATH_MAX], leases[PATH_MAX];
 	char host[VAL], from[VAL], to[VAL], v[VAL], prefix[32];
 	struct words lines = { 0 }, dns = { 0 };
-	struct buf b = { 0 }, text = { 0 };
+	struct buf b = { 0 };
 	const char *addr, *conn;
 	uint32_t mask, net;
 	long long count;
@@ -184,8 +184,7 @@ void lan_dhcp(int n)
 		/* udhcpd gives IPv4 name servers alone. */
 		struct words all = { 0 };
 
-		cat(PATHF(path, "%s/%s/dns", IPOE_DIR, after_colon(conn)), &text);
-		words_split(&all, buf_str(&text));
+		ipoe_dns((int)num_of(after_colon(conn)), &all);
 		for (size_t i = 0; i < all.n; i++)
 			if (!strchr(all.v[i], ':'))
 				words_add(&dns, all.v[i]);
@@ -231,7 +230,6 @@ void lan_dhcp(int n)
 	words_free(&lines);
 	words_free(&dns);
 	buf_free(&b);
-	buf_free(&text);
 }
 
 /*

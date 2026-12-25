@@ -64,7 +64,8 @@ Shared by two components
    * - ``/run/session/N/``
      - ``pppoed`` (``ppp``, ``ipv4``, ``peer``, ``dns``, ``ipv6``);
        ``onu-apply`` (``dev``, ``gem``, ``family``, ``hands``, ``role``,
-       ``lan`` and the rest)
+       ``lan``, ``gateway``, ``dns_used`` and the rest); ``dhcp6d``
+       (``prefix``, ``host``, ``aftr``)
      - ``onu-apply``
      - What session N has and what it brought. The directory belongs to the
        group ``onu``, so that ``pppoed`` can write in it
@@ -72,7 +73,7 @@ Shared by two components
    * - ``/run/ipoe/K/``
      - ``onu-dhcpc``, udhcpc's script (``ipv4``, ``router``, ``dns``,
        ``until``, of a lease); ``onu-apply`` (``dev``, ``gem``, ``kind``,
-       ``makings``, ``net``, and the addresses of a static connection)
+       ``makings``, ``net``, ``dns_used``, and the addresses of a static connection)
      - ``onu-apply``
      - What IPoE connection K has and what it brought. The directory belongs
        to the group ``onu``, so that the DHCP client can write in it.

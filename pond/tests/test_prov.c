@@ -1985,6 +1985,11 @@ static void test_settings(void)
 	check(strstr(s, "\"lan\":\"lan410\",\"gateway\":\"192.0.2.1\","
 			"\"dns\":\"198.51.100.53 198.51.100.54\"}") != NULL,
 	      "and where it hands its address down, with the gateway and name servers");
+	put("/run/session/1/dns_used", "9.9.9.9\n", 0644);
+	s = render(prov_settings, buf, sizeof(buf), &rc);
+	check(strstr(s, "\"gateway\":\"192.0.2.1\",\"dns\":\"9.9.9.9\"}") != NULL,
+	      "the name servers set are the ones in force, and shown");
+	unlink(prov_path("/run/session/1/dns_used", file, sizeof(file)));
 	put("/run/ubus/dhcp6d.ses1",
 	    "name=ses1\nprefix=2001:db8:1200::/56\nhost=fe80::2\nbound=true\n", 0644);
 	s = render(prov_settings, buf, sizeof(buf), &rc);
@@ -2402,7 +2407,7 @@ static void test_ipoe(void)
 	put("/run/ipoe/1/gem", "gem256\n", 0644);
 	put("/run/ipoe/1/ipv4", "192.0.2.10/24\n", 0644);
 	put("/run/ipoe/1/router", "192.0.2.1\n", 0644);
-	put("/run/ipoe/1/dns", "198.51.100.53 198.51.100.54\n", 0644);
+	put("/run/ipoe/1/dns_used", "198.51.100.53 198.51.100.54\n", 0644);
 	put("/run/ipoe/1/until", "999999999\n", 0644);
 	s = render(prov_settings, buf, sizeof(buf), &rc);
 	check(strstr(s, "\"dev\":\"wan420\",\"gem_dev\":\"gem256\",\"up\":true,"

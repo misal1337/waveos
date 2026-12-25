@@ -83,7 +83,8 @@
  * directory /run/session/N: gem, dev and family, hands, the families it hands
  * down ("ipv4 ipv6", one of them or nothing), role, lan where it hands down,
  * and once it is up ppp, ipv4, peer, ipv6 and dns, which pppoed writes, and
- * pass and gateway once its address went down. Each session is an interface
+ * pass once its address went down, and gateway, the concentrator's address or
+ * the one the router is given; dns_used has the name servers in force. Each session is an interface
  * of netifd, sesN, of the protocol "pppoed": netifd keeps pppoed and starts it
  * again when it ends, puts what the session brought in place, and runs
  * "onu-apply iface" when the interface comes up or goes down (ADR 0011).
@@ -675,7 +676,7 @@ static void expire(const char *token)
  * which asks for them through onu-act and reads no file of /run itself: the
  * mode, the name servers, the address handed to the router and where, what
  * became of the settings in the store, each session's facts (session.N.dev,
- * gem, hands, ipv6, lan, gateway), each IPoE connection's (ipoe.K.dev, gem,
+ * gem, hands, ipv6, lan, gateway, aftr, and dns, the name servers in force), each IPoE connection's (ipoe.K.dev, gem,
  * ipv4, router, dns, ipv6, prefix, and lease, the seconds left of a DHCP
  * lease), and when each change on trial goes back (trial.NAME, and
  * trial.mgmt.address). A fact that is not there is left out. This is the one
@@ -694,7 +695,7 @@ static void state(void)
 {
 	static const char *const sfacts[] = { "dev", "gem", "hands", "ipv6", "lan", "gateway",
 					      "aftr" };
-	static const char *const ifacts[] = { "dev", "gem", "ipv4", "router", "dns", "ipv6",
+	static const char *const ifacts[] = { "dev", "gem", "ipv4", "router", "ipv6",
 					      "prefix" };
 	struct words names = { 0 }, lines = { 0 };
 	char path[PATH_MAX], name[64];
@@ -714,6 +715,10 @@ static void state(void)
 			snprintf(name, sizeof(name), "session.%d.%s", n, sfacts[f]);
 			state_line(name, PATHF(path, "%s/%d/%s", SESSIONS, n, sfacts[f]));
 		}
+	for (int n = 1; n <= MAX_SESSIONS; n++) {
+		snprintf(name, sizeof(name), "session.%d.dns", n);
+		state_line(name, PATHF(path, "%s/%d/dns_used", SESSIONS, n));
+	}
 	up = uptime_s();
 	dir_names(IPOE_DIR, &names);
 	for (size_t i = 0; i < names.n; i++) {
@@ -726,6 +731,8 @@ static void state(void)
 			snprintf(name, sizeof(name), "ipoe.%s.%s", names.v[i], ifacts[f]);
 			state_line(name, PATHF(path, "%s/%s/%s", IPOE_DIR, names.v[i], ifacts[f]));
 		}
+		snprintf(name, sizeof(name), "ipoe.%s.dns", names.v[i]);
+		state_line(name, PATHF(path, "%s/%s/dns_used", IPOE_DIR, names.v[i]));
 		if (readable(PATHF(path, "%s/%s/until", IPOE_DIR, names.v[i])))
 			read_line(path, until);
 		u = strtol(until, &end, 10);

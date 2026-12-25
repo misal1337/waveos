@@ -294,7 +294,7 @@ static void pv_sessions(struct prov_buf *out, const struct account acct[SESSIONS
 
 	pv_open(out, '[');
 	for (int n = 0; n < SESSIONS; n++) {
-		char prefix[16], object[48], ses[3][BUS_VALUE], pd[2][BUS_VALUE];
+		char prefix[16], object[48], ses[3][BUS_VALUE], pd[2][BUS_VALUE], used[BUS_VALUE];
 		size_t plen;
 
 		if (!*acct[n].user)
@@ -378,8 +378,13 @@ static void pv_sessions(struct prov_buf *out, const struct account acct[SESSIONS
 		pv_key(out, "gateway");
 		pv_session_fact(out, st, n, "gateway");
 		pv_comma(out);
+		/* The name servers in force: the ones set, else the ones it brought. */
 		pv_key(out, "dns");
-		pv_str_or_null(out, ses[2]);
+		snprintf(object, sizeof(object), "session.%d.dns", n + 1);
+		if (!line_value(st, object, used, sizeof(used)))
+			pv_str_or_null(out, ses[2]);
+		else
+			pv_session_fact(out, st, n, "dns");
 		pv_close(out, '}');
 	}
 	pv_close(out, ']');

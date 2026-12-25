@@ -124,6 +124,21 @@ static void pd_up(int n, const char *ppp, const char *dev)
 	log_msg("session %d: its IPv6 prefix goes to the router on %s", n, lan);
 }
 
+/* The IPv4 name servers in force for session $1 while it is up, noted for state(). */
+static void dns_used(int n)
+{
+	struct words dns = { 0 };
+	struct buf b = { 0 };
+	char v[VAL];
+
+	if (*fact_of(n, "ppp", v))
+		session_dns(n, '.', &dns);
+	words_join(&dns, " ", &b);
+	note(n, "dns_used", buf_str(&b));
+	words_free(&dns);
+	buf_free(&b);
+}
+
 /*
  * The stick's own IPv6 address in the network that gets session $1's IPv6, as
  * netifd's part "lan6-N": ::1 of the first /64 of the prefix, of which the
@@ -370,6 +385,7 @@ static void session_brought(int n)
 		return;
 	guard(dev);
 	fact_of(n, "ipv4", addr);
+	dns_used(n);
 	if (*addr && strcmp(fact_of(n, "pass", v), addr) && strcmp(fact_of(n, "up", v), addr)) {
 		char peer[VAL], conn[VAL];
 
@@ -390,6 +406,8 @@ static void session_brought(int n)
 		}
 		if (!strcmp(role, "pass") || !strcmp(role, "routed"))
 			pass_lease(n, addr, dev, fact_of(n, "peer", peer));
+		else
+			note(n, "gateway", fact_of(n, "peer", peer));
 		/*
 		 * Its networks' devices get its name servers, and what is
 		 * forwarded to them comes in by its interface, to its address.
@@ -429,6 +447,8 @@ static void session_lost(int n)
 	}
 	if (!strcmp(role, "pass") || !strcmp(role, "routed"))
 		pass_lease_down(n);
+	note(n, "gateway", NULL);
+	note(n, "dns_used", NULL);
 	rm_f(PATHF(path, "%s/%d/v6", SESSIONS, n));
 	lan6_net(n);
 	rm_f(PATHF(path, "%s/%d/up", SESSIONS, n));
@@ -952,6 +972,7 @@ void sessions_sync(void)
 		}
 		buf_free(&mk);
 		buf_free(&have_mk);
+		dns_used(n);
 		lan6_sync(n);
 	}
 	pd_keep();

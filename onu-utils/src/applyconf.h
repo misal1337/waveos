@@ -88,6 +88,7 @@ const char *lan6_mode(int l);
 bool lan6_main(int n);
 int dslite_session(void);
 void session_dns(int n, char sep, struct words *out);
+void ipoe_dns(int k, struct words *out);
 int table_of(int n);
 char *table_of_conn(const char *conn, char *out);
 void pass_links(struct words *out);

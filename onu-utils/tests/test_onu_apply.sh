@@ -414,6 +414,12 @@ echo "SESSION1_DNS_SET=9.9.9.9 2620:fe::fe" >>"$ONU_ROOT/run/onu.conf"
 : >"$LOG"
 "$MODE_SCRIPT" reload 2>/dev/null
 check 'grep -qx "opt dns 9.9.9.9" "$U" && ! logged "^onu-net del ses1$"'
+# What the panel shows: the name servers in force, the concentrator as gateway.
+"$MODE_SCRIPT" state >"$T/state" 2>/dev/null
+check 'grep -qx "session.1.dns=9.9.9.9" "$T/state" && grep -qx "session.1.gateway=192.0.2.1" "$T/state"'
+sed -i.bak -e "/^SESSION1_DNS_SET/d" "$ONU_ROOT/run/onu.conf"
+"$MODE_SCRIPT" reload 2>/dev/null
+check '"$MODE_SCRIPT" state | grep -qx "session.1.dns=198.51.100.53" && grep -qx "opt dns 198.51.100.53" "$U"'
 
 echo "a network untagged on the host link, its pool all of its addresses"
 printf '%s\n' SESSION1_VLAN=410 SESSION1_FAMILY=ipv4 SESSION1_PASS=off LAN1_CONN=pppoe:1 \
@@ -1752,6 +1758,12 @@ check 'grep -qx "ipoe.1.dev=wan420" "$T/state" && grep -qx "ipoe.1.gem=gem256" "
 "$MODE_SCRIPT" sync 2>/dev/null
 check '! logged "onu-net set ipoe-1" && ! logged "onu-fw"'
 
+# Without name servers typed in there are public ones: a typed address brings none.
+sed -i.bak -e "/^IPOE1_DNS=/d" "$ONU_ROOT/run/onu.conf"
+"$MODE_SCRIPT" reload 2>/dev/null
+check 'grep -qx "opt dns 1.1.1.1 8.8.8.8" "$U"'
+check '"$MODE_SCRIPT" state | grep -qx "ipoe.1.dns=1.1.1.1 8.8.8.8"'
+
 echo "the connection's address from DHCP"
 # The client gets its lease a moment after it starts, as the real one does.
 cat >"$T/bin/udhcpc" <<-EOF
@@ -1797,6 +1809,7 @@ check '[ "$(cat "$ONU_ROOT/run/ipoe/1/ipv4")" = 198.51.100.77/24 ] &&
 # onu-act runs onu-apply for the call: the lease is put in place.
 "$MODE_SCRIPT" dhcpc 2>/dev/null
 check 'has ipoe-1 "interface ipoe1: device=wan420 proto=static ipaddr=198.51.100.77/24"'
+check '"$MODE_SCRIPT" state | grep -qx "ipoe.1.dns=198.51.100.53 198.51.100.54"'
 check 'has ipoe-1 "route: interface=ipoe1 target=0.0.0.0/0 gateway=198.51.100.1 table=111"'
 check 'has ipoe-1 "route: interface=ipoe1 target=0.0.0.0/0 gateway=198.51.100.1"'
 check 'grep -qx "opt dns 198.51.100.53 198.51.100.54" "$U"'
@@ -1892,6 +1905,20 @@ conf31 198.51.100.1
 check 'has ipoe-1 "route: interface=ipoe1 target=192.0.2.10/31 table=111"'
 check 'has ipoe-1 "route: interface=ipoe1 target=198.51.100.1/32 table=111"'
 check 'has ipoe-1 "route: interface=ipoe1 target=0.0.0.0/0 gateway=198.51.100.1 onlink=1 table=111"'
+
+echo "name servers typed in come before a lease's"
+printf '%s\n' IPOE1_KIND=dhcp IPOE1_GEM=auto IPOE1_VLAN=420 IPOE1_FAMILY=ipv4 \
+	"IPOE1_DNS=9.9.9.9 198.51.100.54" LAN1_CONN=ipoe:1 LAN1_VLAN=100 \
+	LAN1_ADDRESS=192.168.1.1/24 LAN1_DHCP=on LAN1_LEASE=3600 >"$ONU_ROOT/run/onu.conf"
+printf '#!/bin/sh\necho "udhcpc $*" >>"$LOG"\n' >"$T/bin/udhcpc"
+chmod +x "$T/bin/udhcpc"
+echo "1000.25 99.0" >"$ONU_ROOT/proc/uptime"
+"$MODE_SCRIPT" reload 2>/dev/null
+interface=wan420 ip=198.51.100.77 mask=24 router=198.51.100.1 \
+	dns="198.51.100.53 198.51.100.54" lease=600 "$HERE/scripts/onu-dhcpc" bound 2>/dev/null
+"$MODE_SCRIPT" dhcpc 2>/dev/null
+check 'grep -qx "opt dns 9.9.9.9 198.51.100.54 198.51.100.53" "$ONU_ROOT/run/udhcpd-net1.conf"'
+check '"$MODE_SCRIPT" state | grep -qx "ipoe.1.dns=9.9.9.9 198.51.100.54 198.51.100.53"'
 
 echo "a lease of an address alone"
 # A DHCP server that names no network gives the address alone (onu-dhcpc).

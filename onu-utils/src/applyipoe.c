@@ -108,8 +108,9 @@ static void ipoe_gw_routes(struct buf *b, int k, const char *gw, bool onlink, co
 static void ipoe_net(int k)
 {
 	char d[PATH_MAX], path[PATH_MAX], net[PATH_MAX], tmp[PATH_MAX];
-	char dev[VAL], addr[VAL], gw[VAL], addr6[VAL], table[16], dns[VAL], conn[16];
-	struct buf b = { 0 }, have = { 0 };
+	char dev[VAL], addr[VAL], gw[VAL], addr6[VAL], table[16], conn[16];
+	struct buf b = { 0 }, have = { 0 }, servers = { 0 };
+	struct words dns = { 0 };
 	const char *gw6 = ipoe_setting(k, "GATEWAY6");
 	int l[MAX_LANS], cl;
 
@@ -157,7 +158,17 @@ static void ipoe_net(int k)
 		buf_printf(&b, "\toption target '::/0'\n\toption gateway '%s'\n\n", gw6);
 	}
 	/* The name servers are no part of netifd's, but of its networks' servers. */
-	buf_printf(&b, "# dns %s\n", cat_val(PATHF(path, "%s/dns", d), dns));
+	if (*addr || *addr6)
+		ipoe_dns(k, &dns);
+	words_join(&dns, " ", &servers);
+	buf_printf(&b, "# dns %s\n", buf_str(&servers));
+	PATHF(path, "%s/dns_used", d);
+	if (servers.len)
+		write_line(path, servers.p);
+	else
+		rm_f(path);
+	words_free(&dns);
+	buf_free(&servers);
 	PATHF(net, "%s/net", d);
 	PATHF(tmp, "%s/net.new", d);
 	write_text(tmp, b.p, b.len);
@@ -189,7 +200,7 @@ out:
 
 /*
  * What a static IPoE connection $1 has, as typed in, in /run/ipoe/K: its
- * addresses, of the families it carries, its gateway and name servers.
+ * addresses, of the families it carries, and its gateway.
  */
 static void ipoe_static(int k)
 {
@@ -208,8 +219,6 @@ static void ipoe_static(int k)
 		if (*ipoe_setting(k, "PREFIX6"))
 			write_line(PATHF(path, "%s/prefix", d), ipoe_setting(k, "PREFIX6"));
 	}
-	if (*ipoe_setting(k, "DNS"))
-		write_line(PATHF(path, "%s/dns", d), ipoe_setting(k, "DNS"));
 }
 
 /*

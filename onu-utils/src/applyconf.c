@@ -584,6 +584,33 @@ void session_dns(int n, char sep, struct words *out)
 	}
 }
 
+/*
+ * The name servers of IPoE connection $1: those its DNS names, and after them
+ * the ones of its lease. A static address brings none: public ones without DNS.
+ */
+void ipoe_dns(int k, struct words *out)
+{
+	struct words more = { 0 };
+	struct buf b = { 0 };
+	char path[PATH_MAX];
+
+	words_split(out, ipoe_setting(k, "DNS"));
+	if (!strcmp(ipoe_setting(k, "KIND"), "static")) {
+		if (!out->n && ipoe_carries(k, "ipv4")) {
+			words_add(out, "1.1.1.1");
+			words_add(out, "8.8.8.8");
+		}
+		return;
+	}
+	cat(PATHF(path, "%s/%d/dns", IPOE_DIR, k), &b);
+	words_split(&more, buf_str(&b));
+	for (size_t i = 0; i < more.n; i++)
+		if (!words_has(out, more.v[i]))
+			words_add(out, more.v[i]);
+	words_free(&more);
+	buf_free(&b);
+}
+
 /* The routing table of session $1, for what it hands down. */
 int table_of(int n)
 {
