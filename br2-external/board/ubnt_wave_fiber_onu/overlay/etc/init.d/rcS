@@ -121,8 +121,6 @@ if grep -q "rst2dfl=1" /proc/cmdline 2>/dev/null; then
 	rm -f /run/onu.conf /run/onu-pppoe[1-9]
 	onu-config load || warn "the defaults are not in force until the next start"
 fi
-onu-config tls || warn "no key for HTTPS: the panel answers over HTTP"
-onu-config ssh || warn "no ssh host key kept: the ssh server makes one of its own"
 # A bench may name the versions that the software images and the circuit
 # packs report to the OLT, so that a unit shows what the firmware it came
 # with showed; without them omcid reports its own.
@@ -231,6 +229,9 @@ onu-lane apply || warn "the stored setting of the SFP lane was refused"
 # switch, cpu, which carries every port's traffic, the PON's too, is up before
 # netifd starts: netifd brings a port's parent up with the port, and takes
 # down only what it brought up.
+# What the port to the host is to offer it is set while the port is down, as a
+# change of it takes the link down, and a router's dial with it.
+[ -x /usr/lib/onu/onu-hwopt ] && /usr/lib/onu/onu-hwopt port
 onu-nl link set lo up
 onu-nl link set cpu up || warn "the switch's conduit does not come up"
 onu-nl link set eth0 up || warn "no interface eth0"
@@ -241,6 +242,44 @@ onu-nl param cpu_rx_pps 0 2>/dev/null || true
 # Set up default root authentication state
 mkdir -p /run/dropbear /run/pond
 chmod 600 /run/onu-auth
+
+# The fibre comes up before all that does not need to be there for it: its
+# ranging takes the OLT some four seconds, in which the rest starts. omcid,
+# below, is there by then to answer the OLT.
+
+# An ONU that the OLT disabled stays disabled, in O7 with its laser off, even
+# after a power-off, until the OLT enables it (ITU-T G.984.3 clause 10.2.4 and
+# clause 11.1.2). pon keep follows the state the kernel reports and keeps the
+# disable in the configuration store, from which onu-apply identity gives it
+# back to the PON driver before the PON comes up. It starts first, so that it
+# hears the PON from its start.
+onu-svc start pon -- /usr/sbin/pon keep ||
+	warn "a disable by the OLT is not kept across a restart"
+
+# Load per-unit factory RTL8290C BOSA calibration from the read-only hw
+# partition before the PON MAC brings up the transmitter. Every Wave Fiber
+# ONU carries its own optical-bench calibration in its hw JFFS2 partition.
+if [ -w /sys/bus/i2c/devices/0-0050/calibration ]; then
+	hw_mtd=$(awk -F: '/"hw"/ { sub(/^mtd/, "", $1); print $1; exit }' /proc/mtd)
+	if [ -n "$hw_mtd" ] && [ -b "/dev/mtdblock$hw_mtd" ]; then
+		mkdir -p /tmp/hw_cal
+		if mount -t jffs2 -o ro "/dev/mtdblock$hw_mtd" /tmp/hw_cal 2>/dev/null; then
+			if [ -r /tmp/hw_cal/rtl8290c_dev0.data ]; then
+				cat /tmp/hw_cal/rtl8290c_dev0.data >/sys/bus/i2c/devices/0-0050/calibration ||
+					warn "RTL8290C factory calibration load failed"
+			else
+				warn "rtl8290c_dev0.data not found in hw partition"
+			fi
+			umount /tmp/hw_cal 2>/dev/null || true
+		else
+			warn "could not mount hw partition read-only"
+		fi
+		rmdir /tmp/hw_cal 2>/dev/null || true
+	fi
+fi
+
+# The identity to the PON driver, which takes it before the PON comes up.
+onu-apply identity || warn "the PON stays down"
 
 # The management VLAN and its address, and the address on sfp itself. netifd
 # brings them up, from the part "mgmt" of its configuration in /run/config,
@@ -284,6 +323,25 @@ if [ -n "$SYS_LOG_SERVER" ]; then
 		warn "the system log stays on the stick"
 fi
 
+# The data path as the settings shape it: onu-apply starts omcid, which
+# answers the OLT and logs to /run/omcid.log, and what the settings ask for,
+# the PPPoE sessions with their links to the host.
+if [ -x /usr/sbin/omcid ]; then
+	onu-apply start || warn "onu-apply did not start"
+else
+	warn "no omcid: nothing answers the OLT"
+fi
+
+# The VLAN of the router's untagged frames follows what the operator set up,
+# until a person chooses one (onu-pvid, ADR 0023).
+onu-svc start pvid -- /usr/lib/onu/onu-pvid follow ||
+	warn "the operator's VLAN is not found by itself"
+# The keys of HTTPS and of the ssh server, for root alone.
+umask 077
+onu-config tls || warn "no key for HTTPS: the panel answers over HTTP"
+onu-config ssh || warn "no ssh host key kept: the ssh server makes one of its own"
+umask 022
+
 # The servers listen on the management addresses and nowhere else, and the
 # guard drops what comes to them by any other interface than the management
 # VLAN's (and the host link's to its own address there, a bench's): nothing
@@ -308,10 +366,6 @@ fi
 # deadlines for the settings, the SFP lane and the management pair.
 onu-svc start trials -- /usr/lib/onu/onu-change watch ||
 	warn "a change on trial that no one keeps does not go back by itself"
-# The VLAN of the router's untagged frames follows what the operator set up,
-# until a person chooses one (onu-pvid, ADR 0023).
-onu-svc start pvid -- /usr/lib/onu/onu-pvid follow ||
-	warn "the operator's VLAN is not found by itself"
 # What the status daemon may ask of the stick, onu-act does as root on its
 # behalf, and nothing else (ADR 0011): the status daemon does not run a
 # program of the stick itself. It runs as the account pond, which no one
@@ -346,49 +400,6 @@ onu-svc start pond -- /usr/lib/onu/onu-run pond || warn "no status daemon"
 mkdir -p /run/timed && chown ntp:ntp /run/timed && chmod 755 /run/timed ||
 	warn "no directory for the time daemon's state"
 onu-svc start time -l -- /usr/lib/onu/onu-run time || warn "the clock is not set"
-
-# An ONU that the OLT disabled stays disabled, in O7 with its laser off, even
-# after a power-off, until the OLT enables it (ITU-T G.984.3 clause 10.2.4 and
-# clause 11.1.2). pon keep follows the state the kernel reports and keeps the
-# disable in the configuration store, from which onu-apply identity gives it
-# back to the PON driver before the PON comes up. It starts first, so that it
-# hears the PON from its start.
-onu-svc start pon -- /usr/sbin/pon keep ||
-	warn "a disable by the OLT is not kept across a restart"
-
-# Load per-unit factory RTL8290C BOSA calibration from the read-only hw
-# partition before the PON MAC brings up the transmitter. Every Wave Fiber
-# ONU carries its own optical-bench calibration in its hw JFFS2 partition.
-if [ -w /sys/bus/i2c/devices/0-0050/calibration ]; then
-	hw_mtd=$(awk -F: '/"hw"/ { sub(/^mtd/, "", $1); print $1; exit }' /proc/mtd)
-	if [ -n "$hw_mtd" ] && [ -b "/dev/mtdblock$hw_mtd" ]; then
-		mkdir -p /tmp/hw_cal
-		if mount -t jffs2 -o ro "/dev/mtdblock$hw_mtd" /tmp/hw_cal 2>/dev/null; then
-			if [ -r /tmp/hw_cal/rtl8290c_dev0.data ]; then
-				cat /tmp/hw_cal/rtl8290c_dev0.data >/sys/bus/i2c/devices/0-0050/calibration ||
-					warn "RTL8290C factory calibration load failed"
-			else
-				warn "rtl8290c_dev0.data not found in hw partition"
-			fi
-			umount /tmp/hw_cal 2>/dev/null || true
-		else
-			warn "could not mount hw partition read-only"
-		fi
-		rmdir /tmp/hw_cal 2>/dev/null || true
-	fi
-fi
-
-# The identity to the PON driver, which takes it before the PON comes up.
-onu-apply identity || warn "the PON stays down"
-
-# The data path as the settings shape it: onu-apply starts omcid, which
-# answers the OLT and logs to /run/omcid.log, and what the settings ask for,
-# the PPPoE sessions with their links to the host.
-if [ -x /usr/sbin/omcid ]; then
-	onu-apply start || warn "onu-apply did not start"
-else
-	warn "no omcid: nothing answers the OLT"
-fi
 
 # The SHA-256 and the signature of each bank, which the panel shows beside
 # each system (onu-update status): a bank takes some 3 s to read, so

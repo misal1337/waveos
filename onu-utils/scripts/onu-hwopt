@@ -58,6 +58,8 @@ apply_param() {
 	ap_val=$2
 	b=false
 	[ "$ap_val" = "1" ] && b=true
+	# Setting it, even to what it is, may start the link again.
+	[ "$(onu-nl param "$ap_key" 2>/dev/null)" = "$b" ] && return 0
 	onu-nl param "$ap_key" "$b"
 }
 
@@ -73,6 +75,11 @@ apply_ssh() {
 }
 
 case ${1:-} in
+port)
+	# At a start, before the port to the host is up.
+	load_conf
+	apply_param sfp_pause "$SFP_PAUSE" 2>/dev/null || true
+	;;
 apply)
 	load_conf
 	apply_param gpon_mcast_drop "$GPON_MCAST_DROP" 2>/dev/null || true
@@ -110,7 +117,7 @@ set)
 	write_state
 	;;
 *)
-	echo "usage: onu-hwopt apply | set <gpon_mcast_drop|sfp_pause|ssh_enabled> <0|1>" >&2
+	echo "usage: onu-hwopt port | apply | set <gpon_mcast_drop|sfp_pause|ssh_enabled> <0|1>" >&2
 	exit 2
 	;;
 esac

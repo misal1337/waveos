@@ -699,6 +699,30 @@ look() {
 	esac
 }
 
+# Whether the OLT set up the VLAN of the store's PVID that waits.
+ready() {
+	[ -s "$RUN/omcid/gem-vlans" ] || [ -s "$RUN/omcid/xlate" ] || return 1
+	next=$(field PVID "$NEXT")
+	case " $(services full | tr '\n' ' ') $(services) " in
+	*" $next "* | *" $next:"*) return 0 ;;
+	esac
+	return 1
+}
+
+# Until the next look. While the store's PVID waits, at a start, a router waits
+# for it too: the next look comes in the second its VLAN is there.
+rest() {
+	[ -e "$NEXT" ] || {
+		sleep "$TICK"
+		return
+	}
+	n=0
+	while [ "$n" -lt "$TICK" ] && ! ready; do
+		sleep 1
+		n=$((n + 1))
+	done
+}
+
 follow() {
 	GONE=0
 	WAITED=0
@@ -717,7 +741,7 @@ follow() {
 		[ "$(field SFP_PVID "$SYSTEM")" = "$(current)" ] && HELD=$PROVED
 	while :; do
 		look
-		sleep "$TICK"
+		rest
 	done
 }
 

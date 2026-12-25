@@ -519,6 +519,7 @@ for stored in "744 on" "744 off" "1 off"; do
 	case $want in 1) echo "0 1000" ;; *) echo "$want 1022" ;; esac >"$ONU_ROOT/run/omcid/gem-vlans"
 	: >"$T/nl"
 	follow_from 0 6
+	check ': "$stored"; [ "$(cat "$T/history")" = "$want" ]'
 	check ': "$stored"; [ "$(state)" = "$want" ] && [ ! -e "$ONU_ROOT/run/onu-pvid-next" ]'
 	check ': "$stored"; grep -qx "filter add eth0 pref 3 dst 198.51.100.2 hw trap" "$T/nl"'
 	teardown
@@ -529,14 +530,23 @@ follow_setup
 printf 'SFP_PVID=35\nSFP_PVID_AUTO=off\n' >"$ONU_ROOT/run/onu-system"
 run apply
 echo "500 1022" >"$ONU_ROOT/run/omcid/gem-vlans"
-follow 5
+follow 16
 check '[ "$(state)" = 35 ]'
 rm "$ONU_ROOT/run/omcid/gem-vlans"
 run apply
-follow_from 0 20
+follow_from 0 100
 check '[ "$(state)" = 4094 ]'
-follow_from 0 26
+follow_from 0 126
 check '[ "$(state)" = 35 ]'
+# While it waits the OLT is looked at every second: in force in the second its
+# VLAN is there.
+run apply
+echo '[ $step = 7 ] && echo "35 1022" >"$ONU_ROOT/run/omcid/gem-vlans"' >"$T/world"
+follow_from 0 9
+check '[ "$(state)" = 35 ] && [ "$(cat "$T/history")" = "4094
+35" ]'
+: >"$T/world"
+rm "$ONU_ROOT/run/omcid/gem-vlans"
 # What a person chooses meanwhile is in force at once, and nothing waits.
 run apply
 run choose 600
