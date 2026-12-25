@@ -172,28 +172,16 @@ function LastAnswer({ now }: { now: number }) {
   return (
     <span
       className={`flex items-center gap-1.5 text-sm ${offline ? "text-error" : "text-base-content/70"}`}
-      title={at > 0 ? clock(at, lang, true) : undefined}
+      title={text}
     >
       {offline ? (
         <WifiOff className="size-4" />
       ) : (
         <span className={`size-2 rounded-full ${tone}`} />
       )}
-      <span className="tabular hidden sm:inline">{text}</span>
+      {/* The dot says it; the words are for a screen reader. */}
+      <span className="sr-only">{text}</span>
     </span>
-  );
-}
-
-function Clock({ now }: { now: number }) {
-  const { lang } = useI18n();
-  return (
-    <time
-      dateTime={new Date(now).toISOString()}
-      title={new Intl.DateTimeFormat(lang, { dateStyle: "full" }).format(now)}
-      className="tabular hidden text-sm font-medium md:inline"
-    >
-      {clock(now, lang, true)}
-    </time>
   );
 }
 
@@ -463,7 +451,6 @@ export function AppShell({ children }: { children?: ReactNode }) {
         <span className="ml-auto" />
         <Busy />
         <LastAnswer now={now} />
-        <Clock now={now} />
         <ThemeMenu />
         <div className="dropdown dropdown-end">
           <button
