@@ -20,7 +20,7 @@ export const en = {
     nat: "NAT",
     fw: "Firewall",
     routes: "Routes",
-    sfp: "LAN (2.5GbE)",
+    sfp: "Port (2.5GbE)",
     switch: "Switch",
     vlans: "VLAN",
     mac: "MAC table",

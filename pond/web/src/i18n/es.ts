@@ -22,7 +22,7 @@ export const es: Dictionary = {
     nat: "NAT",
     fw: "Firewall",
     routes: "Rutas",
-    sfp: "LAN (2.5GbE)",
+    sfp: "Puerto (2.5GbE)",
     switch: "Switch",
     vlans: "VLAN",
     mac: "Tabla MAC",

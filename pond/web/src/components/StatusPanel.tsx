@@ -115,7 +115,7 @@ export function StatusPanel() {
             {t("nav.fibre")}
           </span>
           <span className="flex items-center gap-1.5">
-            <Dot tone={(s.configured ? s.up : link.up) ? "good" : "bad"} />
+            <Dot tone={s.configured ? (s.up ? "good" : "bad") : link.up ? "info" : "bad"} />
             {s.configured ? kinds.join(", ") : t("overview.bridge")}
           </span>
         </div>

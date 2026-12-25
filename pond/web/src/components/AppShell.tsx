@@ -13,7 +13,6 @@
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   CircleAlert,
-  EthernetPort,
   FileWarning,
   Fingerprint,
   Globe,
@@ -74,7 +73,15 @@ const ROUTER: Entry[] = INTERNET_PAGES.filter((p) => p !== "wan" && p !== "lan")
 const NAV: Section[] = [
   { key: "nav.overview", icon: House, pages: [{ to: "/", key: "nav.overview" }] },
   { key: "nav.internet", icon: Globe, pages: [{ to: "/internet/wan", key: "nav.wan" }, ...ROUTER] },
-  { key: "nav.lan", icon: Network, pages: [{ to: "/internet/lan", key: "nav.lan" }] },
+  {
+    key: "nav.lan",
+    icon: Network,
+    pages: [
+      { to: "/internet/lan", key: "nav.lan" },
+      { to: "/switch/sfp", key: "nav.sfp" },
+      { to: "/switch/stats", key: "nav.stats" },
+    ],
+  },
   {
     key: "nav.vlans",
     icon: Tags,
@@ -87,14 +94,6 @@ const NAV: Section[] = [
     key: "nav.identity",
     icon: Fingerprint,
     pages: [{ to: "/operator/identity", key: "nav.identity" }],
-  },
-  {
-    key: "nav.sfp",
-    icon: EthernetPort,
-    pages: [
-      { to: "/switch/sfp", key: "nav.sfp" },
-      { to: "/switch/stats", key: "nav.stats" },
-    ],
   },
   {
     key: "nav.fibre",
