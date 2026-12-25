@@ -406,6 +406,10 @@ struct daemon {
 	int64_t ra_last;
 	/* The hosts take addresses by SLAAC, or have theirs typed in: no DHCPv6. */
 	bool no_dhcp;
+	/* Nothing for the hosts at all: the prefix is the stick's own. */
+	bool no_hosts;
+	/* the name servers given with -d, in place of the operator's */
+	bool dns_set;
 	/* the prefix told to -x where no host's binding is, and whether one was */
 	struct prefix told;
 	bool told_known;
@@ -637,6 +641,7 @@ static void show_dslite(struct daemon *d)
 		return;
 	d->ds_shown = d->ds.up;
 	write_file(d, "aftr", d->ds.up ? ntop(d->ds.up_remote, a, sizeof(a)) : NULL);
+	notify_run(d);
 }
 
 static uint32_t left(int64_t until, int64_t now)
@@ -730,7 +735,7 @@ static void client_events(struct daemon *d, unsigned int ev, int64_t now)
 		d->ra_burst = RA_BURST;
 		d->ra_next = now;
 	}
-	if (ev & CLIENT_EV_DNS) {
+	if ((ev & CLIENT_EV_DNS) && !d->dns_set) {
 		memcpy(d->server.dns, d->client.dns, sizeof(d->server.dns));
 		d->server.ndns = d->client.ndns;
 		d->ra_next = now;
@@ -803,7 +808,7 @@ static int print_usage(void)
 {
 	fprintf(stderr,
 		"usage: dhcp6d -w WAN -l LAN [-m IFACE] [-o DIR] [-b FILE] [-t TABLE]\n"
-		"              [-x PROGRAM] [-n NAME] [-a slaac|static]\n"
+		"              [-x PROGRAM] [-n NAME] [-d DNS]... [-a slaac|static|off]\n"
 		"              [-A auto|NAME|ADDRESS] [-4 TABLE]... [-v]\n"
 		"       dhcp6d -c IFACE [-m IFACE] [-v]\n"
 		"       dhcp6d -s PREFIX/LEN -l LAN [-d DNS] [-v]\n"
@@ -817,7 +822,8 @@ static int print_usage(void)
 		"         runs PROGRAM with the argument dhcp6d when the binding changes;\n"
 		"         -n publishes the state on ubus as the object dhcp6d.NAME;\n"
 		"         -a delegates nothing: the hosts make addresses of the first\n"
-		"         /64 of the prefix (slaac), or have theirs typed in (static);\n"
+		"         /64 of the prefix (slaac), or have theirs typed in (static),\n"
+		"         or get nothing (off); -d gives DNS in place of the operator's;\n"
 		"         -A carries IPv4 over IPv6 (DS-Lite) to the gateway the operator\n"
 		"         names (auto) or to NAME, by the default route of each TABLE of -4.\n"
 		"  -c     the client alone: print the prefix delegated on IFACE.\n"
@@ -948,10 +954,12 @@ static void load_binding(struct daemon *d)
 int main(int argc, char **argv)
 {
 	struct daemon d = { .csock = -1, .ssock = -1, .rsock = -1 };
-	const char *duid_if = NULL, *client_if = NULL, *fixed = NULL, *dns = NULL;
+	const char *duid_if = NULL, *client_if = NULL, *fixed = NULL;
 	struct sigaction sa = { .sa_handler = on_stop };
 	uint8_t mac[6], duid[16];
 	struct prefix fp;
+	uint8_t dns[DHCP6_DNS_MAX][16] = { 0 };
+	unsigned int ndns;
 	int opt;
 
 	dslite_init(&d.ds);
@@ -979,7 +987,10 @@ int main(int argc, char **argv)
 			fixed = optarg;
 			break;
 		case 'd':
-			dns = optarg;
+			if (d.server.ndns == DHCP6_DNS_MAX ||
+			    inet_pton(AF_INET6, optarg, dns[d.server.ndns]) != 1)
+				return print_usage();
+			d.server.ndns++;
 			break;
 		case 'x':
 			d.notify = optarg;
@@ -989,7 +1000,8 @@ int main(int argc, char **argv)
 			break;
 		case 'a':
 			d.ra.slaac = !strcmp(optarg, "slaac");
-			d.no_dhcp = d.ra.slaac || !strcmp(optarg, "static");
+			d.no_hosts = !strcmp(optarg, "off");
+			d.no_dhcp = d.ra.slaac || d.no_hosts || !strcmp(optarg, "static");
 			if (!d.no_dhcp)
 				return print_usage();
 			break;
@@ -1025,6 +1037,7 @@ int main(int argc, char **argv)
 			return print_usage();
 		}
 	}
+	ndns = d.server.ndns;
 	if (client_if) {
 		if (d.wan || d.lan || fixed || d.table || d.binding || d.notify)
 			return print_usage();
@@ -1041,6 +1054,7 @@ int main(int argc, char **argv)
 	if ((d.ds.want || d.ds.ntables) && (client_if || fixed || !d.ds.want))
 		return print_usage();
 	d.ds.wan = d.wan;
+	d.dns_set = ndns && !fixed;
 	d.client_on = d.wan != NULL;
 	d.server_on = d.lan != NULL;
 
@@ -1059,7 +1073,7 @@ int main(int argc, char **argv)
 
 	/* The links need their link-local addresses before their sockets. */
 	for (int i = 0; !g_stop; i++) {
-		if ((!d.wan || if_has_ll(d.wan)) && (!d.lan || if_has_ll(d.lan)))
+		if ((!d.wan || if_has_ll(d.wan)) && (!d.lan || d.no_hosts || if_has_ll(d.lan)))
 			break;
 		if (i == 30)
 			DHCP6D_WARN("waiting for the link-local addresses");
@@ -1091,6 +1105,8 @@ int main(int argc, char **argv)
 			return 1;
 		}
 		server_init(&d.server, duid, duid_ll(duid, d.ra.mac));
+		memcpy(d.server.dns, dns, sizeof(dns));
+		d.server.ndns = ndns;
 		clear_leftovers(&d);
 		load_binding(&d);
 		if (!d.no_dhcp)
@@ -1099,7 +1115,7 @@ int main(int argc, char **argv)
 			DHCP6D_ERR("%s: %s", d.lan, strerror(-d.ssock));
 			return 1;
 		}
-		if (!d.fixed) {
+		if (!d.fixed && !d.no_hosts) {
 			d.rsock = nd_socket(d.lan);
 			if (d.rsock < 0) {
 				DHCP6D_ERR("%s: %s", d.lan, strerror(-d.rsock));
@@ -1107,9 +1123,6 @@ int main(int argc, char **argv)
 			}
 		}
 	}
-	if (d.fixed && dns && inet_pton(AF_INET6, dns, d.server.dns[0]) == 1)
-		d.server.ndns = 1;
-
 	int64_t bus_retry = 0;
 
 	while (!g_stop) {

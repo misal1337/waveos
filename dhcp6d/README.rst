@@ -13,7 +13,7 @@ prefix to the one host there, and a router that advertises itself (RFC 4861)
 with the session's MTU and the name servers (RFC 8106)::
 
    dhcp6d -w WAN -l LAN [-m IFACE] [-o DIR] [-b FILE] [-t TABLE]
-          [-x PROGRAM] [-n NAME] [-a slaac|static]
+          [-x PROGRAM] [-n NAME] [-d DNS]... [-a slaac|static|off]
           [-A auto|NAME|ADDRESS] [-4 TABLE]... [-v]  # the stick
    dhcp6d -c IFACE [-m IFACE] [-v]                 # the client alone
    dhcp6d -s PREFIX/LEN -l LAN [-d DNS] [-v]       # the server alone
@@ -78,7 +78,9 @@ check`` builds on a host without libubus, publishes nothing.
 
 With ``-a`` nothing is delegated: with ``slaac`` the advertisements carry the
 first /64 of the prefix, of which the hosts make their addresses; with
-``static`` they have theirs typed in. The program of ``-x`` is then told when
+``static`` they have theirs typed in; with ``off`` they get nothing, and the
+prefix is the stick's own. ``-d`` gives the hosts these name servers in place of
+the operator's. The program of ``-x`` is then told when
 the prefix comes, changes or goes.
 
 ``-A`` carries IPv4 over a session that has IPv6 alone, DS-Lite (RFC 6333): the

@@ -250,7 +250,7 @@ while True:
 		sleep 1
 	done
 	check '[ "$(cat "$T/st/aftr")" = 2001:db8:a::1 ]'
-	check '[ "$(cat "$T/told")" = dhcp6d ]'
+	check 'grep -q dhcp6d "$T/told"'
 	check 'ip -n st -4 route show | grep -q "^default dev dslite"'
 	check 'ip -n st -4 route show table 103 | grep -q "^default dev dslite"'
 	check 'ip -n st link show dslite | grep -q "mtu 1460 "'
@@ -272,6 +272,15 @@ while True:
 	echo $! >"$T/st.pid"
 	sleep 5
 	check 'ip netns exec ho ping -c 2 -W 2 198.51.100.1 >/dev/null'
+	kill "$(cat "$T/st.pid")"
+	sleep 2
+	# Without IPv6 for the hosts, and with name servers of its own.
+	ip netns exec st "$D6" -w st0 -l st1 -m st0 -o "$T/st" -a off -d 2001:db8::99 \
+		-A aftr.example.net -4 254 -v >"$T/st.log" 2>&1 &
+	echo $! >"$T/st.pid"
+	sleep 5
+	check 'ip netns exec ho ping -c 2 -W 2 198.51.100.1 >/dev/null'
+	check '! grep -q "router advertisement" "$T/st.log"'
 	kill "$(cat "$T/st.pid")"
 	sleep 2
 	check '! ip -n st link show dslite >/dev/null 2>&1'
