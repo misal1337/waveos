@@ -272,6 +272,23 @@ static void test_defaults_format(void)
 	CHECK(strstr(out, "SESSION1_GEM=auto\n") && strstr(out, "SESSION3_FAMILY=both\n"));
 	CHECK(strstr(out, "SESSION7_PASS=on\n") && strstr(out, "SESSION2_VLAN=\n"));
 	CHECK(strstr(out, "SESSION7_HOST_VLAN=\n"));
+	CHECK(strstr(out, "SESSION1_DSLITE=off\n") && strstr(out, "SESSION1_AFTR=\n"));
+	/* The gateway of DS-Lite is a name or an IPv6 address. */
+	settings_defaults(&s);
+	{
+		static const char *const good[] = { "", "aftr.example.net", "2001:db8::1", "aftr" };
+		static const char *const no[] = { "192.0.2.1", "a..b", "a.b.", ".a", "a b", "a/b",
+						  "2001:db8::1/64", "a_b" };
+
+		for (size_t i = 0; i < ARRAY_SIZE(good); i++) {
+			snprintf(line, sizeof(line), "SESSION1_AFTR=%s", good[i]);
+			CHECK(!settings_line(&s, line, err, sizeof(err)));
+		}
+		for (size_t i = 0; i < ARRAY_SIZE(no); i++) {
+			snprintf(line, sizeof(line), "SESSION1_AFTR=%s", no[i]);
+			CHECK(settings_line(&s, line, err, sizeof(err)));
+		}
+	}
 	/* Every line is a setting the table takes, and the table has them all. */
 	settings_defaults(&s);
 	snprintf(copy, sizeof(copy), "%s", out);

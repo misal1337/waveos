@@ -37,6 +37,7 @@ enum kind {
 	K_FLOOD,
 	K_DOS_SIDE,
 	K_IPV6_MODE,
+	K_AFTR,
 };
 
 /*
@@ -84,6 +85,12 @@ static const struct {
 	[SET_S_HOST_VLAN] = { "HOST_VLAN", K_HOST_VLAN, "" },
 	/* Name servers instead of those the operator gives. */
 	[SET_S_DNS_SET] = { "DNS_SET", K_ADDRS, "" },
+	/*
+	 * IPv4 over a session of IPv6 alone (DS-Lite), by the gateway the
+	 * operator names, or by AFTR, a name or an IPv6 address.
+	 */
+	[SET_S_DSLITE] = { "DSLITE", K_ONOFF, "off" },
+	[SET_S_AFTR] = { "AFTR", K_AFTR, "" },
 };
 
 /*
@@ -397,6 +404,20 @@ static bool conn(const char *v, bool *ipoe, int *n)
 	return true;
 }
 
+/* The name of a host, of letters, digits, '-' and '.', or an IPv6 address. */
+static bool host6(const char *v)
+{
+	if (ipv6(v, NULL))
+		return true;
+	for (size_t n; *v; v += n) {
+		n = strspn(v, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-");
+		if (!n || n > 63 || (v[n] && v[n] != '.') || (v[n] && !v[n + 1]))
+			return false;
+		n += v[n] == '.';
+	}
+	return true;
+}
+
 static bool valid(enum kind kind, const char *v)
 {
 	switch (kind) {
@@ -454,6 +475,9 @@ static bool valid(enum kind kind, const char *v)
 	case K_IPV6_MODE:
 		return !strcmp(v, "dhcp") || !strcmp(v, "slaac") ||
 		       !strcmp(v, "static");
+	case K_AFTR:
+		/* A name has a letter: 192.0.2.1 is no gateway of DS-Lite. */
+		return !*v || (host6(v) && strspn(v, "0123456789.") != strlen(v));
 	case K_DOS_SIDE:
 		return !strcmp(v, "internet") || !strcmp(v, "host") ||
 		       !strcmp(v, "both");

@@ -32,7 +32,7 @@ run check 'PPPOE1_USER=bench\nPPPOE1_SECRET=not-a-real-one\nSESSION1_VLAN=410\n'
 check '[ $rc -eq 0 ] && [ ! -s "$T/err" ]'
 check 'grep -qx "SESSION1_GEM=auto" "$T/out" && grep -qx "SESSION1_VLAN=410" "$T/out"'
 check '! grep -q -e bench -e not-a-real-one -e PPPOE "$T/out"'
-check '[ "$(grep -c "^SESSION1_" "$T/out")" -eq 7 ] && ! grep -q "^SESSION2_" "$T/out"'
+check '[ "$(grep -c "^SESSION1_" "$T/out")" -eq 10 ] && ! grep -q "^SESSION2_" "$T/out"'
 
 echo "check refuses, says why, and prints no settings"
 run check 'WAN_VLAN=410\nWAN_VLAN=4095\n'
@@ -55,7 +55,7 @@ check '[ $rc -eq 0 ] && grep -qx "SESSION2_VLAN=40" "$T/out" && grep -q "^SESSIO
 echo "defaults: the table's default of every key, which a session with nothing set has"
 "$ONUCFG" defaults </dev/null >"$T/dflt" 2>"$T/err"
 rc=$?
-check '[ $rc -eq 0 ] && [ ! -s "$T/err" ] && [ "$(wc -l <"$T/dflt")" -eq 73 ]'
+check '[ $rc -eq 0 ] && [ ! -s "$T/err" ] && [ "$(wc -l <"$T/dflt")" -eq 94 ]'
 check 'grep -qx "WAN_GEM=auto" "$T/dflt" && grep -qx "SESSION7_FAMILY=both" "$T/dflt"'
 check 'grep -qx "SESSION4_PASS=on" "$T/dflt" && grep -qx "SESSION2_HOST_VLAN=" "$T/dflt"'
 check 'grep -qx "FW_OUT=allow" "$T/dflt" && grep -qx "FW_BETWEEN=block" "$T/dflt"'
