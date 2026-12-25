@@ -394,6 +394,7 @@ static void session_brought(int n)
 			if (!strcmp(lan_conn(l[i]), conn))
 				lan_dhcp(l[i]);
 		lans_fw();
+		lan_pvid_sync(in_passthrough());
 		log_msg("session %d: IPv4 up on %s", n, dev);
 	}
 	PATHF(svc, "%s/dhcp6d%d", SVC_DIR, n);
@@ -430,9 +431,11 @@ static void session_lost(int n)
 	rm_f(PATHF(path, "%s/%d/up", SESSIONS, n));
 	/*
 	 * Its forwards go with its interface, whose name the next session to
-	 * come up may take.
+	 * come up may take. The untagged network leaves its VLAN before it is
+	 * dialled again.
 	 */
 	lans_fw();
+	lan_pvid_sync(in_passthrough());
 }
 
 /*

@@ -211,14 +211,14 @@ use() {
 	rules_for "$1"
 }
 
-# The VLAN of the connection the untagged network goes out by, when it is the
-# one network: what onu-apply wrote to the marker. Fails without one.
+# The VLAN of the session the untagged network goes out by, while that is up and
+# it is the one network: what onu-apply wrote to the marker. Fails without one.
 hgu_vlan() {
 	v=$(head -n 1 "$RUN/onu-pvid-hgu" 2>/dev/null)
 	valid "$v" && [ "$v" != 1 ] && echo "$v"
 }
 
-# The rules of an untagged network of the stick's own. With its connection in
+# The rules of an untagged network of the stick's own. With its session up in
 # a VLAN the network is in that VLAN inside the switch, which forwards its
 # flows in hardware: the untagged frames of the host get the tag, and what
 # comes from the fibre loses it, or the host would be sent frames with a tag

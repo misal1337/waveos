@@ -421,20 +421,25 @@ void lan_mgmt_sync(bool active)
 }
 
 /*
- * The VLAN the untagged network $1 is in inside the switch: its connection's,
- * when it is the one network, so that the switch forwards its flows itself;
- * else "1", for none. With several networks the tag cannot be taken from all
- * that comes in that VLAN, and the CPU forwards the untagged one's.
+ * The VLAN the untagged network $1 is in inside the switch: its session's,
+ * when it is the one network and the session is up, so that the switch
+ * forwards its flows itself; else "1", for none. With several networks the tag
+ * cannot be taken from all that comes in that VLAN, and the CPU forwards the
+ * untagged one's. Before the session is up nothing of the host's may enter its
+ * VLAN: a router that still dials by itself, with the MAC address the session
+ * was given of it, takes the concentrator's answers, and the discovery times
+ * out for as long as it does (measured). An IPoE connection has none: its
+ * lease and its gateway's ARP come untagged by the same way.
  */
 static char *untagged_vlan(int l, int count, char *out)
 {
 	const char *conn = lan_conn(l);
+	char up[PATH_MAX];
 
 	out[0] = '\0';
-	if (count == 1 && starts(conn, "pppoe:"))
+	if (count == 1 && starts(conn, "pppoe:") &&
+	    readable(PATHF(up, "%s/%s/up", SESSIONS, conn + 6)))
 		session_vlan(atoi(conn + 6), out);
-	else if (count == 1 && starts(conn, "ipoe:"))
-		ipoe_vlan(atoi(conn + 5), out);
 	if (!*out)
 		copy_val(out, "1");
 	return out;
@@ -445,6 +450,7 @@ static char *untagged_vlan(int l, int count, char *out)
  * whatever PVID the store holds, a service's too: onu-pvid keeps that one for
  * when the network goes. In a trial it follows the management interface: the
  * untagged frames are the network's once that is suppressed (lan_mgmt_sync()).
+ * It runs again when a session comes up or ends (untagged_vlan()).
  */
 void lan_pvid_sync(bool active)
 {

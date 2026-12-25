@@ -749,8 +749,19 @@ tomode() {
 tomode 192.168.1.1/24
 check 'logged "^onu-net del mgmt$" && [ -e "$ONU_ROOT/run/onu-mgmt-suppressed" ]'
 check 'logged "^onu-pvid runtime 1$" && [ -e "$ONU_ROOT/run/onu-pvid-hgu" ]'
-# It holds the VLAN of the network's connection, for the switch to forward in.
+# Once the session is up it holds its VLAN, for the switch to forward in; until
+# then, and when it ended, none, or a router that still dials takes its answers.
+told
 check '[ "$(cat "$ONU_ROOT/run/onu-pvid-hgu")" = 410 ]'
+: >"$STANDIN/held"
+: >"$STANDIN/drop1"
+soon '[ "$(cat "$ONU_ROOT/run/onu-pvid-hgu")" = 1 ]'
+check '[ "$(cat "$ONU_ROOT/run/onu-pvid-hgu")" = 1 ]'
+: >"$LOG"
+rm "$STANDIN/held"
+soon '[ "$(cat "$ONU_ROOT/run/onu-pvid-hgu")" = 410 ]'
+told
+check '[ "$(cat "$ONU_ROOT/run/onu-pvid-hgu")" = 410 ] && logged "^onu-pvid runtime 1$"'
 check 'has nets "interface net1: device=eth0 proto=static ipaddr=192.168.1.1/24"'
 # Unconfirmed, all of it goes back, and nothing waits for its own lock.
 : >"$LOG"

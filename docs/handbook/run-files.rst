@@ -153,8 +153,9 @@ Shared by two components
      - ``onu-pvid``, ``omcid``
      - There while a local network of the stick's own is untagged on the host
        link: the PVID in force is then 1, and untagged frames go to the stick.
-       It holds the VLAN of the connection that network goes out by, when it is
-       the one network, for the switch to forward its flows in; 1 without one.
+       It holds the VLAN of the session that network goes out by, while that is
+       up and it is the one network, for the switch to forward its flows in;
+       else 1.
    * - ``/run/onu-system``
      - ``onu-config``
      - the boot script, ``onu-run``, ``onu-lane``, ``onu-pvid``, ``omcid``,
