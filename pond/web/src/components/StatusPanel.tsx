@@ -16,7 +16,7 @@ import { deviceName } from "../lib/deviceName";
 import { bitrate, bytes, dbmText, decimal, duration, percent } from "../lib/format";
 import { type Isp, logoOf, useIsp } from "../lib/isp";
 import { madeOf } from "../lib/kernel";
-import { fibre, hostLink, LIGHT_TONE, linkSpeed, memory, session, thermal } from "../lib/state";
+import { fibre, hostLink, LIGHT_TONE, memory, session, thermal } from "../lib/state";
 import { used } from "../pages/internet/conns";
 import { DeviceLights } from "./DeviceLights";
 import { Dot } from "./ui";
@@ -32,7 +32,9 @@ function Line({
   children: ReactNode;
 }) {
   return (
-    <div className={`flex items-baseline justify-between gap-3 ${below ? "max-sm:hidden" : ""}`}>
+    <div
+      className={`flex h-5 items-center justify-between gap-3 leading-5 ${below ? "max-sm:hidden" : ""}`}
+    >
       <dt className="shrink-0 text-base-content/60">{name}</dt>
       <dd className="tabular min-w-0 truncate text-right font-medium">{children}</dd>
     </div>
@@ -113,13 +115,32 @@ export function StatusPanel() {
             {t("nav.fibre")}
           </span>
           <span className="flex items-center gap-1.5">
-            <Dot tone={link.up ? "good" : "bad"} />
-            LAN {linkSpeed(link.speedMbit, lang) ?? ""}
+            <Dot tone={(s.configured ? s.up : link.up) ? "good" : "bad"} />
+            {s.configured ? kinds.join(", ") : t("overview.bridge")}
           </span>
         </div>
       </div>
-      <div className="grid content-start gap-4">
-        <dl className="grid gap-2">
+      <div className="grid content-start gap-2.5">
+        {s.configured && (
+          <div
+            className="flex h-5 items-center gap-2 leading-5"
+            title={isp ? `AS${isp.asn}` : undefined}
+          >
+            <Logo isp={isp} className="size-5" />
+            <span key={isp?.asn} className="soft-in min-w-0 truncate text-sm font-medium">
+              {isp?.name ?? t("overview.isp")}
+            </span>
+          </div>
+        )}
+        <dl className="grid gap-2.5">
+          {s.configured && (
+            <Line name={t("overview.address4")}>
+              <span key={s.address} className="soft-in">
+                {s.address ?? "–"}
+              </span>
+            </Line>
+          )}
+          {s.prefix && <Line name={t("overview.address6")}>{s.prefix}</Line>}
           <Line name="LAN IP">
             <span key={mgmt?.address} className="soft-in">
               {mgmt?.address?.split("/")[0] ?? "–"}
@@ -140,7 +161,7 @@ export function StatusPanel() {
           )}
         </dl>
         <Link to="/system/software" className="group">
-          <dl className="grid gap-2">
+          <dl className="grid gap-2.5">
             <Line name={live?.image?.name?.split(" ")[0] || "WaveOS"}>
               {live?.image?.version || live?.image?.build || "–"}
             </Line>
@@ -148,30 +169,7 @@ export function StatusPanel() {
             {made.buildroot && <Line name="Buildroot">{made.buildroot}</Line>}
           </dl>
         </Link>
-        <div className="flex items-center gap-2 rounded-lg bg-base-300/60 px-3 py-2">
-          <span className="text-sm font-medium">Internet 1</span>
-          {s.configured && <Dot tone={s.up ? "good" : "bad"} />}
-          <span className="min-w-0 truncate text-base-content/60">
-            {s.configured ? kinds.join(", ") : t("overview.bridge")}
-          </span>
-        </div>
-        {s.configured && (
-          <div className="flex items-center gap-2" title={isp ? `AS${isp.asn}` : undefined}>
-            <Logo isp={isp} className="size-5" />
-            <span key={isp?.asn} className="soft-in min-w-0 truncate text-sm font-medium">
-              {isp?.name ?? t("overview.isp")}
-            </span>
-          </div>
-        )}
-        <dl className="grid gap-2">
-          {s.configured && (
-            <Line name={t("overview.address4")}>
-              <span key={s.address} className="soft-in">
-                {s.address ?? "–"}
-              </span>
-            </Line>
-          )}
-          {s.prefix && <Line name={t("overview.address6")}>{s.prefix}</Line>}
+        <dl className="grid gap-2.5">
           <Line name={t("overview.throughput")}>
             <UpDown up={now?.wanUp} down={now?.wanDown} />
           </Line>

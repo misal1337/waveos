@@ -62,30 +62,33 @@ svg rect {
   }
 }
 
-/* The panel's two themes; the system's colour scheme picks one. */
+/*
+ * The panel's two themes, in NeoPhoenix's greys and blue; the light one is a
+ * soft grey, not white. The system's colour scheme picks one.
+ */
 @plugin "daisyui/theme" {
   name: "onu-light";
   default: true;
   color-scheme: light;
-  --color-base-100: oklch(99.5% 0.002 250);
-  --color-base-200: oklch(95.2% 0.006 250);
-  --color-base-300: oklch(86% 0.012 250);
-  --color-base-content: oklch(17% 0.02 260);
-  --color-primary: oklch(46% 0.18 262);
-  --color-primary-content: oklch(98% 0.01 262);
+  --color-base-100: #f9fafa;
+  --color-base-200: #eeeff1;
+  --color-base-300: #dadde0;
+  --color-base-content: #212327;
+  --color-primary: #0062e3;
+  --color-primary-content: #ffffff;
   --color-secondary: oklch(54% 0.15 45);
   --color-secondary-content: oklch(98% 0.01 45);
   --color-accent: oklch(56% 0.13 190);
   --color-accent-content: oklch(98% 0.01 190);
-  --color-neutral: oklch(28% 0.03 260);
-  --color-neutral-content: oklch(97% 0.005 260);
+  --color-neutral: #2b2b2b;
+  --color-neutral-content: #f9fafa;
   --color-info: oklch(52% 0.14 240);
   --color-info-content: oklch(98% 0.01 240);
-  --color-success: oklch(48% 0.14 150);
+  --color-success: #15803d;
   --color-success-content: oklch(98% 0.01 150);
   --color-warning: oklch(64% 0.16 75);
   --color-warning-content: oklch(18% 0.05 75);
-  --color-error: oklch(50% 0.2 25);
+  --color-error: #d3282b;
   --color-error-content: oklch(98% 0.01 25);
   --radius-selector: 0.5rem;
   --radius-field: 0.5rem;
@@ -101,25 +104,25 @@ svg rect {
   name: "onu-dark";
   prefersdark: true;
   color-scheme: dark;
-  --color-base-100: #1b1d21;
-  --color-base-200: #0d0f12;
-  --color-base-300: #2b2e34;
-  --color-base-content: #eef0f3;
+  --color-base-100: #1c1e21;
+  --color-base-200: #131416;
+  --color-base-300: #2e3135;
+  --color-base-content: #f9fafa;
   --color-primary: #4797ff;
   --color-primary-content: #ffffff;
   --color-secondary: oklch(75% 0.13 50);
   --color-secondary-content: oklch(18% 0.04 50);
   --color-accent: oklch(76% 0.11 190);
   --color-accent-content: oklch(16% 0.03 190);
-  --color-neutral: oklch(20% 0.01 260);
-  --color-neutral-content: oklch(94% 0.006 260);
+  --color-neutral: #282b2f;
+  --color-neutral-content: #f9fafa;
   --color-info: oklch(75% 0.12 240);
   --color-info-content: oklch(16% 0.03 240);
-  --color-success: #25c466;
+  --color-success: #37be5f;
   --color-success-content: oklch(16% 0.04 150);
-  --color-warning: oklch(82% 0.14 80);
+  --color-warning: #e79913;
   --color-warning-content: oklch(18% 0.04 80);
-  --color-error: oklch(72% 0.16 25);
+  --color-error: #ee6368;
   --color-error-content: oklch(16% 0.04 25);
   --radius-selector: 0.5rem;
   --radius-field: 0.5rem;
@@ -137,6 +140,13 @@ svg rect {
   --text-xs: 0.8125rem;
   --color-down: var(--color-success);
   --color-up: var(--color-primary);
+}
+
+/* From one theme to the other (lib/theme.ts), the whole page fades at once. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 450ms;
+  animation-timing-function: ease-in-out;
 }
 
 html,

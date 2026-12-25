@@ -1998,7 +1998,7 @@ function IdentityFields({ identity, form }: { identity: Identity; form: UseFormR
       </div>
 
       <div
-        className="grid max-w-5xl gap-x-10 gap-y-2.5 md:grid-flow-col md:grid-cols-2"
+        className="grid max-w-5xl gap-x-10 gap-y-4 md:grid-flow-col md:grid-cols-2"
         style={{ gridTemplateRows: `repeat(${rows}, auto)` }}
       >
         <FieldsHead title="fibre.groupUnit" hint="fibre.groupUnitHint" />
@@ -2061,7 +2061,7 @@ function RegistrationFields({
   return (
     <div className="grid gap-4">
       <div
-        className={`grid gap-x-10 gap-y-4 ${loid ? "max-w-4xl md:grid-flow-col md:grid-cols-2 md:grid-rows-[auto_auto_auto]" : "max-w-md"}`}
+        className={`grid gap-x-10 gap-y-4 ${loid ? "max-w-5xl md:grid-flow-col md:grid-cols-2 md:grid-rows-[auto_auto_auto]" : "max-w-md"}`}
       >
         <FieldsHead title="fibre.bySerial" hint="fibre.bySerialHint" />
         <Field
@@ -2148,14 +2148,14 @@ function IdentityCard({
   const { t } = useI18n();
   return (
     <section className="card min-h-0 border border-base-300 bg-base-100">
-      <div className="card-body min-h-0 gap-3 p-4 sm:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-1">
+      <div className="card-body min-h-0 gap-4 p-4 sm:p-5">
+        <div className="flex max-sm:flex-wrap items-start justify-between gap-x-6 gap-y-1">
           <div>
-            <h2 className="card-title text-base">{t(title)}</h2>
+            <h2 className="card-title min-h-8 text-base">{t(title)}</h2>
             <p className="text-sm text-base-content/70">{t(hint)}</p>
           </div>
           {source && (
-            <span className="text-xs text-base-content/70">
+            <span className="shrink-0 text-xs leading-8 text-base-content/70">
               {t(source === "store" ? "fibre.fromStore" : "fibre.fromFactory")}
             </span>
           )}
