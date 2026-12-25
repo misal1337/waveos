@@ -205,17 +205,15 @@ static void lan6_net(int n)
 
 /*
  * The IPv6 of session $1, which keeps its address, for its local network
- * (lan6_of()), and IPv4 over it where it carries none (dslite_session()), by
- * dhcp6d. A router behind the stick gets the prefix whole (dhcp), the devices
- * make addresses of its first /64 (slaac) or have them typed in (static); a
- * network without IPv6 leaves dhcp6d the tunnel alone. A change of the network
- * starts dhcp6d again, which releases the prefix and asks anew, and leaves
- * the session up. What dhcp6d runs with is in /run/session/N/v6.
+ * (lan6_of()), by dhcp6d. A router behind the stick gets the prefix whole
+ * (dhcp), the devices make addresses of its first /64 (slaac) or have them
+ * typed in (static). A change of the network starts dhcp6d again, which
+ * releases the prefix and asks anew, and leaves the session up.
+ * What dhcp6d runs with is in /run/session/N/v6.
  */
 static void lan6_sync(int n)
 {
-	int l = lan6_of(n), via = l;
-	bool tunnel = dslite_session() == n;
+	int l = lan6_of(n);
 	char path[PATH_MAX], v6[PATH_MAX], name[32], svc[PATH_MAX], ppp[VAL], dev[VAL], ifn[VAL];
 	char dir[PATH_MAX], pd[PATH_MAX], ses[16], table[16], log[PATH_MAX];
 	struct words dns = { 0 };
@@ -229,7 +227,7 @@ static void lan6_sync(int n)
 	PATHF(svc, "%s/%s", SVC_DIR, name);
 	PATHF(v6, "%s/v6", dir);
 	fact_of(n, "ppp", ppp);
-	if (!*ppp || !nonempty(PATHF(path, "%s/ipv6", dir)) || (!l && !tunnel)) {
+	if (!*ppp || !nonempty(PATHF(path, "%s/ipv6", dir)) || !l) {
 		if (exists(v6)) {
 			svc_stop(name);
 			rm_f(v6);
@@ -237,29 +235,20 @@ static void lan6_sync(int n)
 		lan6_net(n);
 		return;
 	}
-	if (!via) {
-		int ls[MAX_LANS], c = lans(ls);
-		char conn[VAL];
-
-		valf(conn, "pppoe:%d", n);
-		for (int i = 0; i < c && !via; i++)
-			if (!strcmp(lan_conn(ls[i]), conn))
-				via = ls[i];
-	}
 	PATHF(log, "%s/run/dhcp6d.log", g_root);
 	PATHF(pd, "%s/run/dhcp6d/pd%d", g_root, n);
 	snprintf(ses, sizeof(ses), "ses%d", n);
 	snprintf(table, sizeof(table), "%d", table_of(n));
 	static const char *const caps = "net_bind_service,net_admin,net_raw";
 	const char *const fixed[] = { "-o", log, "--", DROP, "-c", caps, "dhcp6d", "dhcp6d",
-				      "-w", ppp, "-l", lan_if(via, ifn), "-m", fact_of(n, "dev", dev),
+				      "-w", ppp, "-l", lan_if(l, ifn), "-m", fact_of(n, "dev", dev),
 				      "-o", dir, "-b", pd, "-x", CALL, "-n", ses, NULL };
 
 	for (const char *const *s = fixed; *s; s++)
 		args[a++] = *s;
-	if (!l || strcmp(lan6_mode(l), "dhcp")) {
+	if (strcmp(lan6_mode(l), "dhcp")) {
 		args[a++] = "-a";
-		args[a++] = l ? lan6_mode(l) : "off";
+		args[a++] = lan6_mode(l);
 	}
 	if (!lan6_main(n)) {
 		args[a++] = "-t";
@@ -270,31 +259,18 @@ static void lan6_sync(int n)
 		args[a++] = "-d";
 		args[a++] = dns.v[i];
 	}
-	if (tunnel) {
-		args[a++] = "-A";
-		args[a++] = *setting(n, "AFTR") ? setting(n, "AFTR") : "auto";
-		args[a++] = "-4";
-		args[a++] = table;
-		if (is_main_route("pppoe", n)) {
-			args[a++] = "-4";
-			args[a++] = "254";
-		}
-	}
 	args[a] = NULL;
 	for (size_t i = 0; i < a; i++)
 		buf_printf(&want, "%s ", args[i]);
 	/* A network moved to another VLAN has a new interface of the same name. */
-	buf_printf(&want, "vlan=%s", lan_setting(via, "VLAN"));
+	buf_printf(&want, "vlan=%s", lan_setting(l, "VLAN"));
 	cat(v6, &have);
 	if (!exists(svc) || strcmp(buf_str(&want), buf_str(&have))) {
 		svc_stop(name);
 		write_line(FORWARD6, "1");
 		write_line(v6, buf_str(&want));
 		svc_start(name, args);
-		if (l)
-			log_msg("session %d: its IPv6 goes to network %d (%s)", n, l, lan6_mode(l));
-		if (tunnel)
-			log_msg("session %d: IPv4 goes over its IPv6 (DS-Lite)", n);
+		log_msg("session %d: its IPv6 goes to network %d (%s)", n, l, lan6_mode(l));
 	}
 	lan6_net(n);
 	words_free(&dns);
@@ -317,7 +293,7 @@ void wan_mark(void)
 
 	for (n = 1; in_passthrough() && !main_pass() && n <= MAX_SESSIONS && !*line; n++) {
 		if (is_main_route("pppoe", n)) {
-			fact_of(n, dslite_session() == n ? "aftr" : "up", v);
+			fact_of(n, "up", v);
 			if (*v)
 				snprintf(line, sizeof(line), "pppoe:%d %s", n, v);
 		} else if (is_main_route("ipoe", n)) {

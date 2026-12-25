@@ -79,16 +79,14 @@ check '! has "chain prerouting" && ! has "ct status dnat"'
 # Without a default that blocks, nothing keeps the networks in or apart.
 check '! has "allow_" && ! has "oifname \"ppp*\" ct state new" && ! has "iifname \"net1\" oifname \"sfp\""'
 
-echo "a network whose router has the IPv6, and IPv4 over it (DS-Lite)"
-printf 'lan net1 192.168.1.0/24 open6\nlan net2 192.168.2.0/24\nwan gem257\nout ppp*\nout dslite plain\n' >"$T/fw"
+echo "a network whose router has the IPv6"
+printf 'lan net1 192.168.1.0/24 open6\nlan net2 192.168.2.0/24\nwan gem257\nout ppp*\n' >"$T/fw"
 run apply "$T/fw"
 check '[ $rc -eq 0 ]'
 check "has 'iifname \"ppp*\" oifname \"net1\" meta nfproto ipv6 accept'"
 check '[ "$(table | grep -n "nfproto ipv6 accept" | head -n 1 | cut -d: -f1)" -lt "$(table | grep -n "ct state new drop" | head -n 1 | cut -d: -f1)" ]'
 check '! table | grep -q "net2.*nfproto ipv6 accept"'
-check "has 'oifname \"ppp*\" ip saddr 192.168.1.0/24 masquerade' && ! table | grep -q 'dslite.*masquerade'"
-check "has 'iifname \"dslite\" oifname \"net1\" ct state new drop'"
-check "has 'oifname \"dslite\" tcp flags syn tcp option maxseg size set rt mtu'"
+check "has 'oifname \"ppp*\" ip saddr 192.168.1.0/24 masquerade'"
 
 echo "out by a session and by an IPoE connection"
 printf 'lan net1 192.168.1.0/24\nwan gem257\nout ppp*\nout wan421\n' >"$T/fw"

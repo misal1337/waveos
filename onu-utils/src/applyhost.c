@@ -85,7 +85,6 @@ void lans_net(void)
 	struct words conns = { 0 };
 	struct buf b = { 0 };
 	char ifn[VAL], net[VAL], table[VAL], was[VAL];
-	const int tunnel = dslite_session();
 
 	if (!c) {
 		run(0, "onu-net", "del", "nets", NULL);
@@ -119,8 +118,7 @@ void lans_net(void)
 	lan_conns(&conns);
 	for (size_t k = 0; k < conns.n; k++) {
 		table_of_conn(conns.v[k], table);
-		/* One without IPv4 has its default route by dhcp6d's tunnel, if any. */
-		if (starts(conns.v[k], "pppoe:") && num_of(conns.v[k] + 6) != tunnel) {
+		if (starts(conns.v[k], "pppoe:")) {
 			buf_printf(&b, "config route\n\toption interface 'ses%s'\n",
 				   conns.v[k] + 6);
 			buf_printf(&b, "\toption target '0.0.0.0/0'\n\toption table '%s'\n\n",

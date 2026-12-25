@@ -360,7 +360,7 @@ int fw_spec_line(struct fw_spec *s, const char *line, char *err, size_t errcap)
 		s->nlans++;
 		return 0;
 	}
-	if ((n == 2 || (n == 3 && !strcmp(b, "plain"))) && !strcmp(word, "out")) {
+	if (n == 2 && !strcmp(word, "out")) {
 		size_t len = strlen(a);
 		bool prefix = len > 1 && a[len - 1] == '*';
 
@@ -374,7 +374,6 @@ int fw_spec_line(struct fw_spec *s, const char *line, char *err, size_t errcap)
 			if (!strcmp(s->out[i].ifname, a) && s->out[i].prefix == prefix)
 				return 0;
 		memcpy(s->out[s->nouts].ifname, a, len + 1);
-		s->out[s->nouts].plain = n == 3;
 		s->out[s->nouts++].prefix = prefix;
 		return 0;
 	}
@@ -1215,8 +1214,7 @@ size_t fw_batch(const struct fw_spec *s, char *buf, size_t cap, uint32_t seq,
 	guards(&bt, s);
 	for (int i = 0; i < s->nlans; i++)
 		for (int o = 0; o < s->nouts; o++)
-			if (!s->out[o].plain)
-				masquerade(&bt, &s->lan[i], &s->out[o]);
+			masquerade(&bt, &s->lan[i], &s->out[o]);
 	for (int i = 0; i < s->nfwds; i++)
 		forward_rule(&bt, &s->fwd[i], (uint32_t)i + 1);
 	for (int i = 0; i < s->ndmzs; i++)

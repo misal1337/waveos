@@ -32,7 +32,7 @@ run check 'PPPOE1_USER=bench\nPPPOE1_SECRET=not-a-real-one\nSESSION1_VLAN=410\n'
 check '[ $rc -eq 0 ] && [ ! -s "$T/err" ]'
 check 'grep -qx "SESSION1_GEM=auto" "$T/out" && grep -qx "SESSION1_VLAN=410" "$T/out"'
 check '! grep -q -e bench -e not-a-real-one -e PPPOE "$T/out"'
-check '[ "$(grep -c "^SESSION1_" "$T/out")" -eq 10 ] && ! grep -q "^SESSION2_" "$T/out"'
+check '[ "$(grep -c "^SESSION1_" "$T/out")" -eq 8 ] && ! grep -q "^SESSION2_" "$T/out"'
 
 echo "check refuses, says why, and prints no settings"
 run check 'WAN_VLAN=410\nWAN_VLAN=4095\n'
@@ -55,7 +55,7 @@ check '[ $rc -eq 0 ] && grep -qx "SESSION2_VLAN=40" "$T/out" && grep -q "^SESSIO
 echo "defaults: the table's default of every key, which a session with nothing set has"
 "$ONUCFG" defaults </dev/null >"$T/dflt" 2>"$T/err"
 rc=$?
-check '[ $rc -eq 0 ] && [ ! -s "$T/err" ] && [ "$(wc -l <"$T/dflt")" -eq 94 ]'
+check '[ $rc -eq 0 ] && [ ! -s "$T/err" ] && [ "$(wc -l <"$T/dflt")" -eq 80 ]'
 check 'grep -qx "WAN_GEM=auto" "$T/dflt" && grep -qx "SESSION7_FAMILY=both" "$T/dflt"'
 check 'grep -qx "SESSION4_PASS=on" "$T/dflt" && grep -qx "SESSION2_HOST_VLAN=" "$T/dflt"'
 check 'grep -qx "FW_OUT=allow" "$T/dflt" && grep -qx "FW_BETWEEN=block" "$T/dflt"'
@@ -94,7 +94,7 @@ check '[ $rc -eq 127 ]'
 echo "current: the settings in force, each account without its secret"
 R=$T/root
 mkdir -p "$R/run"
-printf '# a remark\nSESSION1_VLAN=410\nWAN_VLAN=4095\n' >"$R/run/onu.conf"
+printf '# a remark\nSESSION1_VLAN=410\nWAN_VLAN=4095\nSESSION1_OF_BEFORE=on\n' >"$R/run/onu.conf"
 printf 'bench not-a-real-one\n' >"$R/run/onu-pppoe1"
 chmod 600 "$R/run/onu-pppoe1"
 ONU_ROOT=$R "$ONUCFG" current </dev/null >"$T/out" 2>"$T/err"
@@ -103,6 +103,9 @@ check '[ $rc -eq 0 ] && grep -qx "SESSION1_VLAN=410" "$T/out" && grep -qx "SESSI
 check 'grep -qx "PPPOE1_USER=bench" "$T/out" && grep -qx "PPPOE1_SECRET_SET=1" "$T/out"'
 check '! grep -q not-a-real-one "$T/out" && ! grep -q "^PPPOE2" "$T/out"'
 check 'grep -qx "onu-config: WAN_VLAN: not a value of it; left out" "$T/err"'
+# A setting of another version, which the table no longer has, is no reason to
+# refuse the rest, here as in a change, whose settings go without it.
+check 'grep -qx "onu-config: SESSION1_OF_BEFORE: no such setting; left out" "$T/err" && ! grep -q OF_BEFORE "$T/out"'
 
 echo "change: over the settings in force, written aside until onu-apply try"
 P=$R/run/onu-pending
@@ -118,7 +121,7 @@ take() {
 cp "$R/run/onu.conf" "$T/conf.in-force"
 printf 'SESSION1_VLAN=36\n' | ONU_ROOT=$R "$ONUCFG" change >"$T/out" 2>"$T/err"
 rc=$?
-check '[ $rc -eq 0 ] && grep -qx "SESSION1_VLAN=36" "$P/onu.conf" && cmp -s "$R/run/onu.conf" "$T/conf.in-force"'
+check '[ $rc -eq 0 ] && grep -qx "SESSION1_VLAN=36" "$P/onu.conf" && ! grep -q OF_BEFORE "$P/onu.conf" && cmp -s "$R/run/onu.conf" "$T/conf.in-force"'
 check '[ "$(stat -c %a "$P")" = 700 ] && [ "$(stat -c %a "$P/onu.conf")" = 644 ] && [ ! -e "$P.new" ]'
 check '[ ! -e "$P/onu-pppoe1" ] && ! grep -q -e PPPOE -e bench "$P/onu.conf"'
 # A second change before a try replaces the first whole.

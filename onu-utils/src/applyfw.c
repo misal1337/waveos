@@ -495,8 +495,6 @@ void lans_fw(void)
 	/* The sessions' interfaces, pppN, and the IPoE connections'. */
 	if (have_sessions())
 		buf_puts(&b, "out ppp*\n");
-	if (dslite_session())
-		buf_puts(&b, "out dslite plain\n");
 	ck = ipoes(k);
 	for (int i = 0; i < ck; i++)
 		if (readable(PATHF(path, "%s/%d/dev", IPOE_DIR, k[i])))

@@ -62,7 +62,7 @@ const struct dos_check DOS_FLOODS[DOS_NFLOODS] = {
 
 static const char *const SESSION_KEYS[] = { "GEM", "VLAN", "MAC", "SERVICE",
 					    "FAMILY", "PASS", "HOST_VLAN",
-					    "DNS_SET", "DSLITE", "AFTR" };
+					    "DNS_SET" };
 static const char *const IPOE_KEYS[] = { "KIND", "GEM", "VLAN", "MAC", "FAMILY", "ADDRESS",
 					 "GATEWAY", "DNS", "ADDRESS6", "GATEWAY6", "PREFIX6" };
 static const char *const LAN_KEYS[] = { "CONN", "VLAN", "ADDRESS", "DHCP", "POOL_FROM",
@@ -537,30 +537,8 @@ bool lan6_main(int n)
 }
 
 /*
- * The session that carries IPv4 in its IPv6 (DS-Lite): the first of IPv6 alone
- * with DSLITE on that a local network goes out by; 0 for none.
- */
-int dslite_session(void)
-{
-	int s[MAX_SESSIONS], c = sessions(s), l[MAX_LANS], cl = lans(l);
-	char conn[VAL];
-
-	for (int i = 0; i < c; i++) {
-		if (strcmp(family(s[i]), "ipv6") || strcmp(setting(s[i], "DSLITE"), "on"))
-			continue;
-		valf(conn, "pppoe:%d", s[i]);
-		for (int k = 0; k < cl; k++)
-			if (!strcmp(lan_conn(l[k]), conn))
-				return s[i];
-	}
-	return 0;
-}
-
-/*
  * The name servers of session $1 with $2, '.' for IPv4 or ':' for IPv6: those
- * its DNS_SET names, else for IPv4 those it brought. Without either, one of
- * IPv6 alone that carries IPv4 (DS-Lite) has public ones: such a session
- * brings none of IPv4.
+ * its DNS_SET names, else for IPv4 those it brought.
  */
 void session_dns(int n, char sep, struct words *out)
 {
@@ -578,10 +556,6 @@ void session_dns(int n, char sep, struct words *out)
 	cat(PATHF(path, "%s/%d/dns", SESSIONS, n), &b);
 	words_split(out, buf_str(&b));
 	buf_free(&b);
-	if (!out->n && dslite_session() == n) {
-		words_add(out, "1.1.1.1");
-		words_add(out, "8.8.8.8");
-	}
 }
 
 /*

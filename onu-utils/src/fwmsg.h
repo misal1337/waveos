@@ -110,9 +110,8 @@
  *                            operator's prefix and a firewall of its own, and
  *                            comes in unjudged, as the switch's engine, which
  *                            keeps no state of IPv6, would take it in
- *   out IFNAME [plain]       an interface the networks go out by, or with
- *                            a '*' at its end every one whose name begins so;
- *                            plain is one whose far end does the NAT (DS-Lite)
+ *   out IFNAME               an interface the networks go out by, or with
+ *                            a '*' at its end every one whose name begins so
  *   wan IFNAME               a connection's GEM interface
  *   offload off              no flowtable: the CPU carries every flow
  *   fwd IFNAME ADDR PROTO PORTS DEV PORT
@@ -187,12 +186,10 @@ struct fw_lan {
  * struct fw_out - An interface the networks go out by.
  * @ifname: its name, or the beginning of the names when @prefix
  * @prefix: whether it stands for every interface whose name begins so
- * @plain: whether nothing is translated there
  */
 struct fw_out {
 	char ifname[FW_IFNAMSIZ];
 	bool prefix;
-	bool plain;
 };
 
 /**

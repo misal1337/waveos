@@ -159,8 +159,6 @@ enum settings_skey {
 	SET_S_PASS,
 	SET_S_HOST_VLAN,
 	SET_S_DNS_SET,
-	SET_S_DSLITE,
-	SET_S_AFTR,
 	SETTINGS_NSKEYS
 };
 

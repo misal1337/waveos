@@ -65,7 +65,7 @@ Shared by two components
      - ``pppoed`` (``ppp``, ``ipv4``, ``peer``, ``dns``, ``ipv6``);
        ``onu-apply`` (``dev``, ``gem``, ``family``, ``hands``, ``role``,
        ``lan``, ``gateway``, ``dns_used`` and the rest); ``dhcp6d``
-       (``prefix``, ``host``, ``aftr``)
+       (``prefix``, ``host``)
      - ``onu-apply``
      - What session N has and what it brought. The directory belongs to the
        group ``onu``, so that ``pppoed`` can write in it
@@ -273,9 +273,9 @@ Private to one program or to onu-utils
        the lines whose names begin with ``pass.``.
    * - ``/run/onu-wan-up``
      - The connection that keeps an address on the stick and that its default
-       route goes by, and that address (for DS-Lite the gateway's): there while
-       the stick has a way to the internet of its own. ``pond`` asks for the
-       operator's name when it is written anew.
+       route goes by, and that address: there while the stick has a way to
+       the internet of its own. ``pond`` asks for the operator's name when it
+       is written anew.
    * - ``/run/onu-lan-given``
      - What the local networks give their devices, a line each, or ``none``, as
        ``onu-apply`` last put it in force outside a trial: when it changes, the

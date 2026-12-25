@@ -629,7 +629,8 @@ v6conf() {
 		LAN1_CONN=pppoe:1 LAN1_ADDRESS=192.168.1.1/24 LAN1_DHCP=on LAN1_LEASE=3600 \
 		"$@" >"$ONU_ROOT/run/onu.conf"
 }
-v6conf LAN1_IPV6=on
+# With a setting that this version has not: the rest is taken.
+v6conf SESSION1_OF_BEFORE=on LAN1_IPV6=on
 echo "user secret" >"$ONU_ROOT/run/onu-pppoe1"
 "$MODE_SCRIPT" start 2>/dev/null
 "$MODE_SCRIPT" sync 2>/dev/null
@@ -670,29 +671,6 @@ check 'logged "^procd stop dhcp6d1$" && ! logged "^dhcp6d" && ! logged "^onu-net
 check '[ ! -e "$ONU_ROOT/run/network.d/lan6-1" ]'
 check 'part nets | grep -q "^device: name=eth0 .*ipv6=0$"'
 
-echo "IPv4 over a session of IPv6 alone (DS-Lite)"
-check 'has nets "route: interface=ses1 target=0.0.0.0/0 table=101"'
-v6conf LAN1_IPV6=off SESSION1_DSLITE=on
-: >"$LOG"
-"$MODE_SCRIPT" reload 2>/dev/null
-check 'logged "$D6 -a off -t 101 -A auto -4 101 -4 254$" && ! logged "^onu-net del ses1$"'
-check '! has nets "route: interface=ses1 target=0.0.0.0/0 table=101"'
-check 'grep -qx "out dslite plain" "$T/fw.conf"'
-# Such a session brings no name servers of IPv4.
-check 'grep -qx "opt dns 1.1.1.1 8.8.8.8" "$ONU_ROOT/run/udhcpd-net1.conf"'
-check '[ ! -e "$ONU_ROOT/run/onu-wan-up" ]'
-echo 2001:db8:ffff::1 >"$ONU_ROOT/run/session/1/aftr"
-"$MODE_SCRIPT" dhcp6d 2>/dev/null
-check '[ "$(cat "$ONU_ROOT/run/onu-wan-up")" = "pppoe:1 2001:db8:ffff::1" ]'
-check '"$MODE_SCRIPT" state | grep -qx "session.1.aftr=2001:db8:ffff::1"'
-v6conf LAN1_IPV6=on SESSION1_DSLITE=on SESSION1_AFTR=aftr.example.net
-: >"$LOG"
-"$MODE_SCRIPT" reload 2>/dev/null
-check 'logged "$D6 -A aftr.example.net -4 101 -4 254$"'
-# With IPv4 of its own the session needs none.
-v6conf LAN1_IPV6=on SESSION1_DSLITE=on SESSION1_FAMILY=both
-"$MODE_SCRIPT" reload 2>/dev/null
-check '! grep -q dslite "$T/fw.conf"'
 teardown
 
 echo "a network's address changed on trial: the one of before answers until it is kept"

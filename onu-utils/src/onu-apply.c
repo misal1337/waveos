@@ -676,7 +676,7 @@ static void expire(const char *token)
  * which asks for them through onu-act and reads no file of /run itself: the
  * mode, the name servers, the address handed to the router and where, what
  * became of the settings in the store, each session's facts (session.N.dev,
- * gem, hands, ipv6, lan, gateway, aftr, and dns, the name servers in force), each IPoE connection's (ipoe.K.dev, gem,
+ * gem, hands, ipv6, lan, gateway, and dns, the name servers in force), each IPoE connection's (ipoe.K.dev, gem,
  * ipv4, router, dns, ipv6, prefix, and lease, the seconds left of a DHCP
  * lease), and when each change on trial goes back (trial.NAME, and
  * trial.mgmt.address). A fact that is not there is left out. This is the one
@@ -693,8 +693,7 @@ static void state_line(const char *name, const char *path)
 
 static void state(void)
 {
-	static const char *const sfacts[] = { "dev", "gem", "hands", "ipv6", "lan", "gateway",
-					      "aftr" };
+	static const char *const sfacts[] = { "dev", "gem", "hands", "ipv6", "lan", "gateway" };
 	static const char *const ifacts[] = { "dev", "gem", "ipv4", "router", "ipv6",
 					      "prefix" };
 	struct words names = { 0 }, lines = { 0 };
