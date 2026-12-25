@@ -8,7 +8,7 @@ const s = (b: Bars) => b.map((x) => (x === "off" ? "-" : x[0])).join("");
 
 test("the lights follow the received light", () => {
   const at = (dbm: number) => s(signalBars(dbm));
-  expect([-28.1, -28, -25.1, -25, -11.1, -11, -8.1, -8].map(at)).toEqual([
+  expect([-28.1, -28, -26.1, -26, -11.1, -11, -8.1, -8].map(at)).toEqual([
     "r--",
     "w--",
     "w--",

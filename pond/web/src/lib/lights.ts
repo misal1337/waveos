@@ -19,7 +19,7 @@ const GOOD: Bars = ["white", "white", "off"];
 export function signalBars(dbm: number): Bars {
   if (dbm >= -8) return ["red", "white", "white"];
   if (dbm >= -11) return ["white", "white", "white"];
-  if (dbm >= -25) return GOOD;
+  if (dbm >= -26) return GOOD;
   if (dbm >= -28) return ["white", "off", "off"];
   return ["red", "off", "off"];
 }

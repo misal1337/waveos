@@ -16,7 +16,7 @@ export type Tone = "good" | "warn" | "bad" | "info" | "neutral";
 /* A GPON receiver works from -8 dBm (overload) to -28 dBm (sensitivity). */
 export const RX_MAX_DBM = -8;
 export const RX_MIN_DBM = -28;
-export const RX_WEAK_DBM = -25;
+export const RX_WEAK_DBM = -26;
 
 export type LightQuality = "good" | "weak" | "tooWeak" | "tooStrong" | "none";
 
