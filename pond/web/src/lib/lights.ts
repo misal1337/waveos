@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 misal1337
 
 /*
- * The three signal lights at the ONU's front, as the device's guide has them.
+ * The three signal lights at the ONU's front, by the levels the
+ * owner chose: three from -25 dBm, two from -26, one from -28.
  * ubnt-ledmon lights the real ones by the same rules.
  */
 
@@ -18,7 +19,7 @@ const GOOD: Bars = ["white", "white", "off"];
 /** The lights of a received light of @dbm. */
 export function signalBars(dbm: number): Bars {
   if (dbm >= -8) return ["red", "white", "white"];
-  if (dbm >= -11) return ["white", "white", "white"];
+  if (dbm >= -25) return ["white", "white", "white"];
   if (dbm >= -26) return GOOD;
   if (dbm >= -28) return ["white", "off", "off"];
   return ["red", "off", "off"];
