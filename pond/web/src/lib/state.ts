@@ -374,7 +374,8 @@ export function session(live: Live | undefined): InternetView {
       all.find((x) => x.prefix && (key || x.prefixHost))?.prefix ??
       ip.find((x) => x.up && x.prefix)?.prefix ??
       null,
-    dns: s?.dns
+    /* The settings' are those handed on with an address. */
+    dns: s?.dns && !key
       ? s.dns.split(/\s+/).filter(Boolean)
       : main?.up
         ? main.dns
