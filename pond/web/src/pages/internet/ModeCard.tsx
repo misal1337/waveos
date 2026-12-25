@@ -64,7 +64,7 @@ function DnsFields({
   const { t } = useI18n();
   const bad = (x: string) => (validDns(x) ? undefined : t("internet.modeDnsBad"));
   return (
-    <>
+    <div className="grid grid-cols-2 content-start items-start gap-3">
       <Field
         label="DNS 1"
         hint={hint}
@@ -80,7 +80,7 @@ function DnsFields({
         onInput={(e) => onChange([one, e.currentTarget.value])}
         error={bad(two)}
       />
-    </>
+    </div>
   );
 }
 

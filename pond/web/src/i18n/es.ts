@@ -1010,7 +1010,7 @@ export const es: Dictionary = {
     modeStaticIp: "IP WAN / subred",
     modeStaticGw: "Puerta de enlace WAN",
     modeDnsHint: "Vacío: los del proveedor.",
-    modeDnsHintStatic: "Una IP estática viene sin DNS del proveedor. Vacío: 1.1.1.1 y 8.8.8.8.",
+    modeDnsHintStatic: "Vacío: 1.1.1.1 y 8.8.8.8.",
     modeDnsBad: "Introduce una dirección IPv4, p. ej. 1.1.1.1.",
     modeLanIp: "IP / subred de puerta de enlace LAN",
     modeLanIpHint: "Separada de la subred de administración — ambas siguen accesibles.",
