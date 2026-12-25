@@ -994,6 +994,7 @@ export const en = {
     modePassword: "Password",
     modeOn: "On",
     modeOff: "Off",
+    modeDhcpOn: "On, from {from} to {to}",
     modeDhcpHint:
       "Automatically assigns IP addresses, gateway, and DNS to devices plugged into the LAN port.",
     modeMac: "Clone WAN MAC (optional)",

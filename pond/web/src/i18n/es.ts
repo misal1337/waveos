@@ -1006,6 +1006,7 @@ export const es: Dictionary = {
     modePassword: "Contraseña",
     modeOn: "Activado",
     modeOff: "Desactivado",
+    modeDhcpOn: "Activado, de {from} a {to}",
     modeDhcpHint:
       "Asigna automáticamente IPs, puerta de enlace y DNS a los dispositivos conectados al puerto LAN.",
     modeMac: "Clonar MAC WAN (opcional)",

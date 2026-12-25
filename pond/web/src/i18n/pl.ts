@@ -985,6 +985,7 @@ export const pl: Dictionary = {
     modePassword: "Hasło",
     modeOn: "Wł.",
     modeOff: "Wył.",
+    modeDhcpOn: "Włączony, od {from} do {to}",
     modeDhcpHint:
       "Automatycznie przydziela adresy IP, bramę i DNS urządzeniom podłączonym do portu LAN.",
     modeMac: "Klonuj MAC WAN (opcjonalnie)",

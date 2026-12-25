@@ -34,6 +34,7 @@ import { Badge, Card } from "../../components/ui";
 import { useI18n } from "../../i18n";
 import { ip4, net4 } from "../../lib/ipv4";
 import { kept } from "../../lib/keep";
+import { poolFor } from "../../lib/pool";
 import { SERVICE_NAME } from "../../lib/schemas";
 import { lans } from "../../lib/state";
 import { internetVlan } from "../../lib/vlans";
@@ -43,21 +44,6 @@ import { useVlanKind, VlanField, vlanOptions } from "./VlanField";
 
 type WanKind = "dhcp" | "static" | "pppoe";
 type Selected = "bridge" | "router";
-
-function fmtIp(n: number): string {
-  return `${(n >>> 24) & 255}.${(n >>> 16) & 255}.${(n >>> 8) & 255}.${n & 255}`;
-}
-
-function poolFor(cidr: string): { from: string; to: string } {
-  const n = net4(cidr);
-  if (!n || n.last - n.first < 4) return { from: "", to: "" };
-  const gw = ip4(cidr.split("/")[0] ?? "") ?? n.first + 1;
-  const start = Math.min(n.first + 10, n.last - 1);
-  const from = start === gw ? Math.min(start + 1, n.last - 1) : start;
-  const end = n.last - 1;
-  const to = end === gw ? Math.max(end - 1, from) : end;
-  return { from: fmtIp(from), to: fmtIp(to) };
-}
 
 function validIpList(s: string): boolean {
   const parts = s.trim().split(/\s+/).filter(Boolean);
@@ -106,7 +92,6 @@ export function ModeCard() {
   const [staticGw, setStaticGw] = useState("");
   const [staticDns, setStaticDns] = useState("");
   const [lanAddr, setLanAddr] = useState("");
-  const [dhcp, setDhcp] = useState(true);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [rebooting, setRebooting] = useState<{ target: Selected; ip: string } | null>(null);
@@ -122,8 +107,13 @@ export function ModeCard() {
   const parsedLan = net4(effectiveLanAddr);
   const gwIp = effectiveLanAddr.split("/")[0]?.trim() ?? "";
   const gwNum = ip4(gwIp);
+  const pool = poolFor(effectiveLanAddr);
   const lanValid =
-    parsedLan != null && gwNum != null && gwNum > parsedLan.first && gwNum < parsedLan.last;
+    pool != null &&
+    parsedLan != null &&
+    gwNum != null &&
+    gwNum > parsedLan.first &&
+    gwNum < parsedLan.last;
   const sameAsMgmt =
     parsedLan != null &&
     mgmtNet != null &&
@@ -192,7 +182,6 @@ export function ModeCard() {
         });
       }
 
-      const pool = poolFor(effectiveLanAddr);
       await retry(() =>
         lan.mutateAsync({
           ID: "1",
@@ -200,9 +189,10 @@ export function ModeCard() {
           NAME: "HOME",
           VLAN: "",
           ADDRESS: effectiveLanAddr.trim(),
-          DHCP: dhcp ? "on" : "off",
-          POOL_FROM: dhcp ? pool.from : "",
-          POOL_TO: dhcp ? pool.to : "",
+          /* A router gives addresses, always: without them the one behind it gets none. */
+          DHCP: "on",
+          POOL_FROM: pool?.from,
+          POOL_TO: pool?.to,
           LEASE: "86400",
           IPV6: wanKind === "static" ? "off" : "on",
           IPV6_SUBNET: "0",
@@ -427,19 +417,9 @@ export function ModeCard() {
               />
               <div className="grid content-start gap-2">
                 <span className="text-sm font-semibold">{t("lan.dhcp")}</span>
-                <div className="join grid w-40 grid-cols-2">
-                  {[true, false].map((on) => (
-                    <button
-                      key={String(on)}
-                      type="button"
-                      aria-pressed={dhcp === on}
-                      className={`btn btn-sm join-item ${dhcp === on ? "btn-primary" : ""}`}
-                      onClick={() => setDhcp(on)}
-                    >
-                      {t(on ? "internet.modeOn" : "internet.modeOff")}
-                    </button>
-                  ))}
-                </div>
+                <p className="text-sm">
+                  {t("internet.modeDhcpOn", pool ?? { from: "–", to: "–" })}
+                </p>
                 <p className="text-xs text-base-content/70">{t("internet.modeDhcpHint")}</p>
               </div>
             </section>
