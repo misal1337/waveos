@@ -17,6 +17,7 @@
 
 import { Check, ExternalLink, Network, RotateCcw, Router } from "lucide-react";
 import { useMemo, useState } from "react";
+import { request } from "../../api/client";
 import {
   useChanges,
   useIpoeChange,
@@ -26,12 +27,13 @@ import {
   useSessionChange,
   useSfpPvid,
 } from "../../api/config";
-import { request } from "../../api/client";
+import { getSettings } from "../../api/gen/pond";
 import { useLive } from "../../api/live";
 import { Field } from "../../components/Field";
 import { Badge, Card } from "../../components/ui";
 import { useI18n } from "../../i18n";
 import { ip4, net4 } from "../../lib/ipv4";
+import { kept } from "../../lib/keep";
 import { SERVICE_NAME } from "../../lib/schemas";
 import { lans } from "../../lib/state";
 import { internetVlan } from "../../lib/vlans";
@@ -207,7 +209,11 @@ export function ModeCard() {
         }),
       );
 
-      await retry(() => changes.mutateAsync({ CONFIRM: "1" }));
+      await kept(
+        () => changes.mutateAsync({ CONFIRM: "1" }),
+        async () => (await getSettings()).value,
+        connKey,
+      );
       setRebooting({ target: "router", ip: gwIp });
       try {
         await restart.mutateAsync();
