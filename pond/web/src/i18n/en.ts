@@ -993,7 +993,7 @@ export const en = {
     modeStatic: "Static IP",
     modeStaticIp: "WAN IP / subnet",
     modeStaticGw: "WAN gateway",
-    modeDnsHint: "Empty: your ISP's DNS.",
+    modeDnsHint: "Empty: your ISP's DNS, or 1.1.1.1 and 8.8.8.8 if it gives none.",
     modeDnsHintStatic: "Empty: 1.1.1.1 and 8.8.8.8.",
     modeDnsBad: "Enter an IPv4 address, e.g. 1.1.1.1.",
     modeLanIp: "LAN gateway IP / subnet",
@@ -1089,7 +1089,7 @@ export const en = {
     modeHsgmiiHint: "2.5 Gb/s HiSGMII PHY mode for 2.5G media converters and switches.",
     modeSgmiiHint: "1 Gb/s SGMII PHY mode for copper SFP adapters and switches.",
     mode2500Hint:
-      "2.5\u00a0Gb/s without negotiation, as most 2.5G ports, e.g. a 10G LAN (2.5GbE)+ port in 2.5G mode. Tested with a host.",
+      "2.5\u00a0Gb/s without negotiation, as most 2.5G ports, e.g. a 10G SFP+ port in 2.5G mode. Tested with a host.",
     mode2500anHint:
       "2.5\u00a0Gb/s with negotiation (clause 37): once the link is up, the ONU agrees duplex and pause with the host. For a host that asks for it at 2.5G. Tested with a host.",
     mode1000: "1G",

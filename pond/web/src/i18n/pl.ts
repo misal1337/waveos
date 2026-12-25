@@ -984,7 +984,7 @@ export const pl: Dictionary = {
     modeStatic: "Statyczne IP",
     modeStaticIp: "IP WAN / podsieć",
     modeStaticGw: "Brama WAN",
-    modeDnsHint: "Puste: serwery operatora.",
+    modeDnsHint: "Puste: serwery operatora, a gdy ich nie poda, 1.1.1.1 i 8.8.8.8.",
     modeDnsHintStatic: "Puste: 1.1.1.1 i 8.8.8.8.",
     modeDnsBad: "Podaj adres IPv4, np. 1.1.1.1.",
     modeLanIp: "IP bramy LAN / podsieć",

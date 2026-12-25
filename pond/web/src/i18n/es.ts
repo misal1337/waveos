@@ -1005,7 +1005,7 @@ export const es: Dictionary = {
     modeStatic: "IP estática",
     modeStaticIp: "IP WAN / subred",
     modeStaticGw: "Puerta de enlace WAN",
-    modeDnsHint: "Vacío: los del proveedor.",
+    modeDnsHint: "Vacío: los del proveedor, o 1.1.1.1 y 8.8.8.8 si no da ninguno.",
     modeDnsHintStatic: "Vacío: 1.1.1.1 y 8.8.8.8.",
     modeDnsBad: "Introduce una dirección IPv4, p. ej. 1.1.1.1.",
     modeLanIp: "IP / subred de puerta de enlace LAN",
@@ -1103,7 +1103,7 @@ export const es: Dictionary = {
     modeHsgmiiHint: "Modo PHY HiSGMII de 2.5 Gb/s para conversores de medios y switches 2.5G.",
     modeSgmiiHint: "Modo PHY SGMII de 1 Gb/s para adaptadores SFP de cobre y switches.",
     mode2500Hint:
-      "2.5\u00a0Gb/s sin negociación, como la mayoría de los puertos 2.5G, p. ej., un puerto 10G LAN (2.5GbE)+ en modo 2.5G. Probado con un host.",
+      "2.5\u00a0Gb/s sin negociación, como la mayoría de los puertos 2.5G, p. ej., un puerto 10G SFP+ en modo 2.5G. Probado con un host.",
     mode2500anHint:
       "2.5\u00a0Gb/s con negociación (cláusula 37): una vez levantado el enlace, la ONU acuerda dúplex y pausa con el host. Para un host que lo requiera a 2.5G. Probado con un host.",
     mode1000: "1G",
