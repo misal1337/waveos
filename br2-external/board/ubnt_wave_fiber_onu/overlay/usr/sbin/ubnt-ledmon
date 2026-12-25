@@ -5,7 +5,7 @@
 #   all off            starting
 #   1 red              signal too low (under -28 dBm)
 #   1 white            signal low (from -28 dBm)
-#   2 white            signal good (from -25 dBm)
+#   2 white            signal good (from -26 dBm)
 #   3 white            signal strong (from -11 dBm)
 #   1 red, 2 white     signal too strong (from -8 dBm)
 #   3 red              no signal
@@ -52,7 +52,7 @@ signal() {
 		echo rww
 	elif [ "$1" -ge 80 ]; then
 		echo www
-	elif [ "$1" -ge 4 ]; then
+	elif [ "$1" -ge 3 ]; then
 		echo ww-
 	elif [ "$1" -ge 2 ]; then
 		echo w--
