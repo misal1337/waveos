@@ -122,6 +122,9 @@ export const en = {
   },
   overview: {
     isp: "ISP",
+    address4: "IPv4 Address",
+    address6: "IPv6 Address",
+    throughput: "Throughput",
     router: "Router",
     mode: "Mode",
     olt: "ISP OLT",

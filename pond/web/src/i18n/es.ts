@@ -123,6 +123,9 @@ export const es: Dictionary = {
   },
   overview: {
     isp: "ISP",
+    address4: "Dirección IPv4",
+    address6: "Dirección IPv6",
+    throughput: "Velocidad",
     router: "Router",
     mode: "Modo",
     olt: "OLT del operador",

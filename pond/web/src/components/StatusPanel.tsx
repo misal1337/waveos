@@ -41,18 +41,18 @@ function Line({
 
 const KIND = { pppoe: "PPPoE", static: "internet.tabStatic", dhcp: "DHCP" } as const;
 
-/** Both ways of the traffic, up in blue and down in green. */
+/** Both ways of the traffic, down in green and up in blue. */
 export function UpDown({ up, down }: { up?: number; down?: number }) {
   const { lang } = useI18n();
   return (
     <span className="tabular inline-flex items-center gap-2 whitespace-nowrap">
-      <span className="inline-flex items-center text-up">
-        <ArrowUp className="size-3" />
-        {bitrate(up, lang)}
-      </span>
       <span className="inline-flex items-center text-down">
         <ArrowDown className="size-3" />
         {bitrate(down, lang)}
+      </span>
+      <span className="inline-flex items-center text-up">
+        <ArrowUp className="size-3" />
+        {bitrate(up, lang)}
       </span>
     </span>
   );
@@ -117,31 +117,14 @@ export function StatusPanel() {
             LAN {linkSpeed(link.speedMbit, lang) ?? ""}
           </span>
         </div>
-        <div className="grid grid-cols-2 rounded-lg border border-base-300 bg-base-200 text-center text-sm">
-          <span className="rounded-lg bg-base-300/60 py-1.5 font-medium">WAN1</span>
-          <span className="py-1.5 text-base-content/70">
-            {s.configured ? kinds.join(", ") : t("overview.bridge")}
-          </span>
-        </div>
       </div>
       <div className="grid content-start gap-4">
         <dl className="grid gap-2">
-          {s.configured ? (
-            <>
-              <Line name="WAN IP">
-                <span key={s.address} className="soft-in">
-                  {s.address ?? "–"}
-                </span>
-              </Line>
-              {s.prefix && <Line name="IPv6">{s.prefix}</Line>}
-            </>
-          ) : (
-            <Line name="LAN IP">
-              <span key={mgmt?.address} className="soft-in">
-                {mgmt?.address?.split("/")[0] ?? "–"}
-              </span>
-            </Line>
-          )}
+          <Line name="LAN IP">
+            <span key={mgmt?.address} className="soft-in">
+              {mgmt?.address?.split("/")[0] ?? "–"}
+            </span>
+          </Line>
           <Line name={t("overview.received")} below>
             <span className="inline-flex items-center gap-1.5">
               <Dot tone={LIGHT_TONE[f.quality]} />
@@ -156,21 +139,6 @@ export function StatusPanel() {
             <Line name={t("overview.temp")} below>{`${decimal(th.dieC, 0, lang)} °C`}</Line>
           )}
         </dl>
-        <hr className="border-base-300" />
-        {s.configured && (
-          <div className="flex items-center gap-2" title={isp ? `AS${isp.asn}` : undefined}>
-            <Logo isp={isp} className="size-6" />
-            <span key={isp?.asn} className="soft-in min-w-0 truncate text-sm font-semibold">
-              {isp?.name ?? t("overview.isp")}
-            </span>
-          </div>
-        )}
-        <dl className="grid gap-2">
-          <Line name={t("overview.traffic")}>
-            <UpDown up={now?.wanUp} down={now?.wanDown} />
-          </Line>
-        </dl>
-        <hr className="border-base-300" />
         <Link to="/system/software" className="group">
           <dl className="grid gap-2">
             <Line name={live?.image?.name?.split(" ")[0] || "WaveOS"}>
@@ -180,6 +148,34 @@ export function StatusPanel() {
             {made.buildroot && <Line name="Buildroot">{made.buildroot}</Line>}
           </dl>
         </Link>
+        <div className="flex items-center gap-2 rounded-lg bg-base-300/60 px-3 py-2">
+          <span className="text-sm font-medium">Internet 1</span>
+          {s.configured && <Dot tone={s.up ? "good" : "bad"} />}
+          <span className="min-w-0 truncate text-base-content/60">
+            {s.configured ? kinds.join(", ") : t("overview.bridge")}
+          </span>
+        </div>
+        {s.configured && (
+          <div className="flex items-center gap-2" title={isp ? `AS${isp.asn}` : undefined}>
+            <Logo isp={isp} className="size-5" />
+            <span key={isp?.asn} className="soft-in min-w-0 truncate text-sm font-medium">
+              {isp?.name ?? t("overview.isp")}
+            </span>
+          </div>
+        )}
+        <dl className="grid gap-2">
+          {s.configured && (
+            <Line name={t("overview.address4")}>
+              <span key={s.address} className="soft-in">
+                {s.address ?? "–"}
+              </span>
+            </Line>
+          )}
+          {s.prefix && <Line name={t("overview.address6")}>{s.prefix}</Line>}
+          <Line name={t("overview.throughput")}>
+            <UpDown up={now?.wanUp} down={now?.wanDown} />
+          </Line>
+        </dl>
       </div>
     </aside>
   );
