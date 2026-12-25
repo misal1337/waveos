@@ -998,8 +998,7 @@ export const en = {
     modeStaticIp: "WAN IP / subnet",
     modeStaticGw: "WAN gateway",
     modeDnsHint: "Empty: your ISP's DNS.",
-    modeDnsHintStatic:
-      "Empty: 1.1.1.1 and 8.8.8.8.",
+    modeDnsHintStatic: "Empty: 1.1.1.1 and 8.8.8.8.",
     modeDnsBad: "Enter an IPv4 address, e.g. 1.1.1.1.",
     modeLanIp: "LAN gateway IP / subnet",
     modeLanIpHint: "Separate from the management subnet — both remain reachable.",
