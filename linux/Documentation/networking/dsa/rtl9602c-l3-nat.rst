@@ -2937,8 +2937,11 @@ If a step fails, everything written is undone and the flow is declined. The
 steps are checked by a PPPoE test.
 
 A WAN record is keyed by the PPP interface's address. A new session on a known
-address rewrites the rows in place. A WAN with no flows is kept, and recycled
-only when a new address needs its index; ``-ENOSPC`` when all seven carry flows.
+address rewrites the rows in place. The last flow of a WAN releases it: the
+engine takes the frames for the MAC address in an L3-interface row, and a row
+kept after its session had the engine take a bridged router's PPPoE discovery
+answers, as the session had sent from that router's address. (M) ``-ENOSPC``
+when all seven carry flows.
 On release the external-address row is freed if this path allocated it, and
 otherwise restored with the uplink's next hop.
 

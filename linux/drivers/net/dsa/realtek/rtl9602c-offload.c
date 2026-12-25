@@ -7191,8 +7191,10 @@ static struct net_device *rtl9602c_flow_dev_of(struct flow_rule *rule)
  * and discovery, LCP, authentication and IPCP run in software. A WAN takes one
  * index w, 1 to 7, in the L3-interface, next-hop and session tables, row 0
  * staying the Ethernet uplink's, and its external address is pointed at next
- * hop w. A WAN is keyed by that address and outlives its flows; it is recycled
- * only when a new address needs its index.
+ * hop w. A WAN is keyed by that address and goes with the last of its flows
+ * (rtl9602c_l34_wan_put()): the engine takes the frames for the MAC address in
+ * a row of the L3-interface table, whoever they are for, and the session's may
+ * be the address of the router behind the stick, cloned.
  */
 static void rtl9602c_l34_wan_forget_extip(struct rtl9602c_priv *p, int idx)
 {
@@ -7250,7 +7252,8 @@ static void rtl9602c_l34_wan_release(struct rtl9602c_priv *p, unsigned int w)
 					       r->extidx, zero, ext_words);
 			p->l34_extip[r->extidx] = 0;
 			p->l34_extip_mode[r->extidx] = RTL9602C_EXTADDR_MODE_NAPT;
-		} else {
+		} else if (p->l34_extip[r->extidx] == r->extip) {
+			/* Unless the address went before the WAN did. */
 			rtl9602c_l34_extip_set(p, r->extidx, r->extip,
 					       p->l34_extip_nh);
 		}
@@ -7264,6 +7267,31 @@ static void rtl9602c_l34_wan_release(struct rtl9602c_priv *p, unsigned int w)
 	rtl9602c_l34_nh_l2_set(p, w, NULL, 0);
 	pr_debug("<flow> PPPoE WAN %u released\n", w);
 	memset(r, 0, sizeof(*r));
+}
+
+/* Whether WAN @r was made for flows and none uses it any more. */
+static bool rtl9602c_l34_wan_unused(const struct rtl9602c_pppoe_wan *r)
+{
+	return r->extip && !r->refs;
+}
+
+/*
+ * A flow gives back its reference on WAN @w, 0 for none, and the last one
+ * releases the WAN. Kept for a next flow, its L3-interface row outlived the
+ * session, and with the MAC address of the router behind the stick in it the
+ * engine went on taking the PPPoE discovery answers for that router once the
+ * stick was a bridge again (measured on an operator's line, 2026-12-25).
+ * Context: flow_lock held.
+ */
+static void rtl9602c_l34_wan_put(struct rtl9602c_priv *p, unsigned int w)
+{
+	struct rtl9602c_pppoe_wan *r = &p->l34_pppoe[w];
+
+	if (!w || !r->refs)
+		return;
+	r->refs--;
+	if (rtl9602c_l34_wan_unused(r))
+		rtl9602c_l34_wan_release(p, w);
 }
 
 static int rtl9602c_l34_wan_alloc(struct rtl9602c_priv *p)
@@ -7790,8 +7818,7 @@ static int rtl9602c_l34_flow_add(struct rtl9602c_priv *p, unsigned long cookie,
 
 	if (wan)
 		p->l34_pppoe[wan].refs++;
-	if (old_wan && p->l34_pppoe[old_wan].refs)
-		p->l34_pppoe[old_wan].refs--;
+	rtl9602c_l34_wan_put(p, old_wan);
 
 	f->napt = bucket * RTL9602C_NAPT_WAYS + way;
 	f->naptr = naptr_idx;
@@ -7807,10 +7834,12 @@ static int rtl9602c_l34_flow_add(struct rtl9602c_priv *p, unsigned long cookie,
 		 p->l34_flows_n);
 out:
 	if (err && f) {
-		if (old_wan && p->l34_pppoe[old_wan].refs)
-			p->l34_pppoe[old_wan].refs--;
+		rtl9602c_l34_wan_put(p, old_wan);
 		rtl9602c_l34_flow_forget(p, f);
 	}
+	/* A WAN made for this flow, which did not come to use it. */
+	if (err && wan && rtl9602c_l34_wan_unused(&p->l34_pppoe[wan]))
+		rtl9602c_l34_wan_release(p, wan);
 	mutex_unlock(&p->flow_lock);
 	return err;
 }
@@ -7835,8 +7864,8 @@ static bool rtl9602c_l34_trf_take(struct rtl9602c_priv *p, unsigned int napt)
 
 /*
  * Free flow @f: the outbound entry zeroed, then the inbound one; the flow's hit
- * bit taken; the PPPoE WAN's reference dropped, its rows kept for the next
- * flow; the record forgotten.
+ * bit taken; the PPPoE WAN's reference dropped, the last one releasing its
+ * rows; the record forgotten.
  */
 static int rtl9602c_l34_flow_free(struct rtl9602c_priv *p,
 				  struct rtl9602c_l34_flow *f)
@@ -7852,8 +7881,7 @@ static int rtl9602c_l34_flow_free(struct rtl9602c_priv *p,
 	if (!e)
 		e = rtl9602c_nat_tbl_write(p, RTL9602C_L3TBL_CTRL_TABLE_NAPT_IN,
 					   f->naptr, zero, naptr_words);
-	if (wan && p->l34_pppoe[wan].refs)
-		p->l34_pppoe[wan].refs--;
+	rtl9602c_l34_wan_put(p, wan);
 	rtl9602c_l34_trf_take(p, f->napt);
 	rtl9602c_l34_flow_forget(p, f);
 	return e;
