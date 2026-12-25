@@ -17,8 +17,8 @@ override CPPFLAGS += -Isrc
 override WARN := -std=gnu11 -Wall -Wextra -Wmissing-prototypes -Wstrict-prototypes \
                  -Wshadow -Wpointer-arith -Wwrite-strings
 
-PROTO := $(addprefix $(BUILD)/src/,msg.o client.o server.o ra.o)
-DAEMON := $(BUILD)/src/main.o $(PROTO)
+PROTO := $(addprefix $(BUILD)/src/,msg.o client.o server.o ra.o aftr.o)
+DAEMON := $(BUILD)/src/main.o $(BUILD)/src/dslite.o $(PROTO)
 
 .PHONY: all check clean
 

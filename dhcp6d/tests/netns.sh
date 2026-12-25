@@ -203,6 +203,83 @@ check 'ip -n st -6 rule show | grep -q "from 2001:db8:3400::/56 lookup 103"'
 kill "$(cat "$T/st.pid")"
 sleep 2
 
+# DS-Lite and SLAAC: the operator's AFTR has the IPv4 side, and its name server names it.
+if command -v python3 >/dev/null && modprobe ip6_tunnel 2>/dev/null; then
+	echo "DS-Lite: IPv4 of a host goes through the AFTR, and -x is told of the prefix"
+	for a in 2001:db8::53 2001:db8:a::1; do ip -n op address add $a/128 dev lo; done
+	ip -n op address add 198.51.100.1/32 dev lo
+	ip netns exec op python3 -c '
+import socket
+s = socket.socket(socket.AF_INET6, socket.SOCK_DGRAM)
+s.bind(("2001:db8::53", 53))
+while True:
+    q, a = s.recvfrom(512)
+    if b"\4aftr\7example\3net\0\0\x1c" in q:
+        s.sendto(q[:2] + b"\x81\x80\0\1\0\1\0\0\0\0" + q[12:] +
+                 b"\xc0\x0c\0\x1c\0\1\0\0\1\x2c\0\x10" +
+                 socket.inet_pton(socket.AF_INET6, "2001:db8:a::1"), a)
+' &
+	echo $! >"$T/dns.pid"
+	ip -n op link add aftr type ip6tnl mode ipip6 local 2001:db8:a::1 \
+		remote 2001:db8:3400::b4 encaplimit none
+	ip -n op link set aftr up
+	ip -n op route add 192.0.0.2/32 dev aftr
+	ip -n op route add 192.168.9.0/24 dev aftr
+	ip -n st address add 192.168.9.1/24 dev st1
+	ip -n ho address add 192.168.9.2/24 dev h0
+	ip -n ho route add default via 192.168.9.1
+	ip netns exec st sysctl -q -w net.ipv4.ip_forward=1
+	# As the stick's guard: what comes in from the operator only as an answer.
+	command -v nft >/dev/null && ip netns exec st nft -f - <<-EOF
+		table inet g {
+			chain input {
+				type filter hook input priority 0; policy drop;
+				iifname "lo" accept
+				ct state established,related accept
+				iifname "st0" udp dport 546 accept
+				icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-solicit } accept
+			}
+		}
+	EOF
+	rm -f "$T/told"
+	ip netns exec st "$D6" -w st0 -l st1 -m st0 -o "$T/st" -t 103 -a slaac -x "$T/tell" \
+		-A aftr.example.net -4 254 -4 103 -v >"$T/st.log" 2>&1 &
+	echo $! >"$T/st.pid"
+	for _ in $(seq 1 30); do
+		[ -s "$T/st/aftr" ] && break
+		sleep 1
+	done
+	check '[ "$(cat "$T/st/aftr")" = 2001:db8:a::1 ]'
+	check '[ "$(cat "$T/told")" = dhcp6d ]'
+	check 'ip -n st -4 route show | grep -q "^default dev dslite"'
+	check 'ip -n st -4 route show table 103 | grep -q "^default dev dslite"'
+	check 'ip -n st link show dslite | grep -q "mtu 1460 "'
+	check 'ip netns exec st ping -c 2 -W 2 198.51.100.1 >/dev/null'
+	check 'ip netns exec ho ping -c 2 -W 2 198.51.100.1 >/dev/null'
+	check 'ip netns exec ho ping -c 1 -W 2 -s 1400 198.51.100.1 >/dev/null'
+	for _ in $(seq 1 8); do
+		ip -n ho -6 address show dev h0 | grep -q "2001:db8:3400:0:" && break
+		sleep 1
+	done
+	check 'ip -n ho -6 address show dev h0 | grep -q "2001:db8:3400:0:"'
+	# Killed, it leaves the tunnel, which the next one, without DS-Lite wanted
+	# again, makes anew.
+	kill -9 "$(cat "$T/st.pid")"
+	sleep 1
+	check 'ip -n st link show dslite >/dev/null 2>&1'
+	ip netns exec st "$D6" -w st0 -l st1 -m st0 -o "$T/st" -t 103 -a slaac \
+		-A 2001:db8:a::1 -4 254 -v >"$T/st.log" 2>&1 &
+	echo $! >"$T/st.pid"
+	sleep 5
+	check 'ip netns exec ho ping -c 2 -W 2 198.51.100.1 >/dev/null'
+	kill "$(cat "$T/st.pid")"
+	sleep 2
+	check '! ip -n st link show dslite >/dev/null 2>&1'
+	check '! ip -n st -4 route show | grep -q "^default"'
+	check '! ip -n st -6 address show dev lo | grep -q "::b4/128"'
+	check '[ ! -e "$T/st/aftr" ]'
+fi
+
 echo "netns: $checks checks, $failures failed"
 [ "$failures" -eq 0 ] || { echo "--- stick"; cat "$T/st.log"; echo "--- operator"; cat "$T/op.log"; }
 [ "$failures" -eq 0 ]

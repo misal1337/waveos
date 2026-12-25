@@ -435,8 +435,82 @@ static void test_ra(void)
 	CHECK(buf[48] == 0x20 && buf[55] == 0x42 && buf[56] == 0);
 }
 
+static void test_aftr(void)
+{
+	/* aftr.example.net, as option 64 and as a question of the DNS carry it. */
+	static const uint8_t wire[] = "\4aftr\7example\3net";
+	uint8_t q[128], a[256], addr[16];
+	char name[AFTR_NAME_MAX + 1];
+	struct client c;
+	uint8_t out[DHCP6_MSG_MAX];
+	const uint8_t *v;
+	unsigned int ev;
+	uint32_t ttl;
+	size_t n, len;
+
+	puts("DS-Lite: the AFTR's name and address");
+	CHECK(aftr_name(wire, sizeof(wire), name, sizeof(name)) && !strcmp(name, "aftr.example.net"));
+	CHECK(!aftr_name(wire, sizeof(wire) - 1, name, sizeof(name)));
+	CHECK(!aftr_name((const uint8_t *)"", 1, name, sizeof(name)));
+	CHECK(!aftr_name((const uint8_t *)"\3a b", 5, name, sizeof(name)));
+	CHECK(!aftr_name(wire, sizeof(wire), name, 8));
+
+	n = aftr_query("aftr.example.net", 0x1234, q, sizeof(q));
+	CHECK(n == 12 + sizeof(wire) + 4 && !memcmp(q + 12, wire, sizeof(wire)) && q[n - 3] == 28);
+	CHECK(!aftr_query("aftr..net", 1, q, sizeof(q)) && !aftr_query("", 1, q, sizeof(q)));
+	n = aftr_query("aftr.example.net", 0x1234, q, sizeof(q));
+
+	/* A CNAME, then the address, each named by a pointer. */
+	memcpy(a, q, n);
+	a[2] |= 0x80;
+	a[7] = 2;
+	len = n;
+	memcpy(a + len, "\xc0\x0c\0\5\0\1\0\0\2\x58\0\4\1x\xc0\x11", 16);
+	len += 16;
+	memcpy(a + len, "\xc0\x2e\0\x1c\0\1\0\0\1\x2c\0\x10", 12);
+	memcpy(a + len + 12, DNS, 16);
+	len += 28;
+	CHECK(aftr_answer(a, len, q, n, addr, &ttl) && !memcmp(addr, DNS, 16) && ttl == 300);
+	for (size_t cut = 0; cut < len; cut++)
+		CHECK(!aftr_answer(a, cut, q, n, addr, &ttl));
+	a[0] ^= 1;
+	CHECK(!aftr_answer(a, len, q, n, addr, &ttl));
+	a[0] ^= 1;
+	a[3] = 3;
+	CHECK(!aftr_answer(a, len, q, n, addr, &ttl));
+
+	/* The client asks for the name only where it is wanted, and keeps it. */
+	for (int want = 0; want < 2; want++) {
+		uint8_t duid[16], reply[DHCP6_MSG_MAX], ia[12] = { [3] = 1 }, p[25] = { 0 };
+		struct msg m;
+
+		client_init(&c, duid, duid_ll(duid, STICK_MAC), 1, 7, 0);
+		c.want_aftr = want;
+		n = client_step(&c, 0, NULL, 0, out, sizeof(out), &ev);
+		v = opt_find(out + 4, n - 4, DHCP6_OPT_ORO, &len);
+		CHECK(v && len == (want ? 4u : 2u) && (!want || get16(v + 2) == 64));
+		msg_start(&m, reply, sizeof(reply), DHCP6_REPLY, get32(out) & 0xffffff);
+		msg_opt(&m, DHCP6_OPT_CLIENTID, c.duid, c.duid_len);
+		msg_opt(&m, DHCP6_OPT_SERVERID, "op", 2);
+		msg_opt(&m, DHCP6_OPT_RAPID_COMMIT, NULL, 0);
+		msg_opt(&m, DHCP6_OPT_AFTR_NAME, wire, sizeof(wire));
+		put32(p, 1800);
+		put32(p + 4, 3600);
+		p[8] = 56;
+		memcpy(p + 9, PREFIX, 16);
+		msg_open(&m, DHCP6_OPT_IA_PD);
+		msg_raw(&m, ia, sizeof(ia));
+		msg_opt(&m, DHCP6_OPT_IAPREFIX, p, sizeof(p));
+		msg_close(&m);
+		client_step(&c, 10, reply, m.len, out, sizeof(out), &ev);
+		CHECK(c.bound && !(ev & CLIENT_EV_AFTR) == !want);
+		CHECK(!strcmp(c.aftr, want ? "aftr.example.net" : ""));
+	}
+}
+
 int main(void)
 {
+	test_aftr();
 	test_messages();
 	test_rapid_commit();
 	test_advertise_request();

@@ -92,7 +92,7 @@ static int64_t until(int64_t now, uint32_t seconds)
 static size_t build(struct client *c, int64_t now, uint8_t type, uint8_t *out,
 		    size_t cap)
 {
-	static const uint8_t oro[] = { 0, DHCP6_OPT_DNS_SERVERS };
+	static const uint8_t oro[] = { 0, DHCP6_OPT_DNS_SERVERS, 0, DHCP6_OPT_AFTR_NAME };
 	int64_t elapsed = c->count ? (now - c->started) / 10 : 0;
 	uint8_t ia[12];
 	struct msg m;
@@ -101,7 +101,7 @@ static size_t build(struct client *c, int64_t now, uint8_t type, uint8_t *out,
 	msg_opt(&m, DHCP6_OPT_CLIENTID, c->duid, c->duid_len);
 	msg_opt16(&m, DHCP6_OPT_ELAPSED_TIME,
 		  (uint16_t)(elapsed > 0xffff ? 0xffff : elapsed));
-	msg_opt(&m, DHCP6_OPT_ORO, oro, sizeof(oro));
+	msg_opt(&m, DHCP6_OPT_ORO, oro, c->want_aftr ? sizeof(oro) : 2);
 	if (type == DHCP6_SOLICIT)
 		msg_opt(&m, DHCP6_OPT_RAPID_COMMIT, NULL, 0);
 	if (type == DHCP6_REQUEST || type == DHCP6_RENEW || type == DHCP6_RELEASE)
@@ -214,6 +214,24 @@ static unsigned int take_dns(struct client *c, const uint8_t *opts, size_t olen)
 	return CLIENT_EV_DNS;
 }
 
+static unsigned int take_aftr(struct client *c, const uint8_t *opts, size_t olen)
+{
+	char name[AFTR_NAME_MAX + 1] = "";
+	size_t len;
+	const uint8_t *v = opt_find(opts, olen, DHCP6_OPT_AFTR_NAME, &len);
+
+	if (!c->want_aftr)
+		return 0;
+	if (v && !aftr_name(v, len, name, sizeof(name))) {
+		DHCP6D_WARN("the server's AFTR has no name that can be read");
+		name[0] = '\0';
+	}
+	if (!strcmp(name, c->aftr))
+		return 0;
+	strcpy(c->aftr, name);
+	return CLIENT_EV_AFTR;
+}
+
 /* A Reply that binds a prefix; the events it brings. */
 static unsigned int take_reply(struct client *c, const uint8_t *opts,
 			       size_t olen, int64_t now)
@@ -249,6 +267,7 @@ static unsigned int take_reply(struct client *c, const uint8_t *opts,
 	memcpy(c->server, sid, slen);
 	c->server_len = slen;
 	ev |= take_dns(c, opts, olen);
+	ev |= take_aftr(c, opts, olen);
 	c->state = CLIENT_BOUND;
 	return ev;
 }

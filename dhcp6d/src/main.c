@@ -60,6 +60,7 @@
 
 #include "bus.h"
 #include "dhcp6d.h"
+#include "dslite.h"
 #include "state.h"
 
 #define ROUTE_METRIC 1024
@@ -178,7 +179,7 @@ static const char *ntop(const uint8_t a[16], char *buf, size_t cap)
 }
 
 /* Send the request @req of @len bytes to the kernel; its answer, 0 or -errno. */
-static int nl_request(const void *req, size_t len)
+int nl_request(const void *req, size_t len)
 {
 	struct sockaddr_nl to = { .nl_family = AF_NETLINK };
 	uint8_t reply[512];
@@ -405,6 +406,11 @@ struct daemon {
 	int64_t ra_last;
 	/* The hosts take addresses by SLAAC, or have theirs typed in: no DHCPv6. */
 	bool no_dhcp;
+	/* the prefix told to -x where no host's binding is, and whether one was */
+	struct prefix told;
+	bool told_known;
+	struct dslite ds;
+	bool ds_shown;
 };
 
 /* The line @text in the file @path, written whole; no file without one. */
@@ -601,6 +607,38 @@ static void default_route(struct daemon *d, bool on)
 		d->default_route = true;
 }
 
+/*
+ * With -a there is no host's binding to tell of: the program of -x is told when
+ * the prefix came, changed or went, once its rule and routes are in place.
+ */
+static void notify_prefix(struct daemon *d)
+{
+	struct prefix p = { 0 };
+
+	if (!d->no_dhcp)
+		return;
+	if (d->client.bound) {
+		memcpy(p.addr, d->client.prefix.addr, 16);
+		p.len = d->client.prefix.len;
+	}
+	if (d->told_known && !memcmp(p.addr, d->told.addr, 16) && p.len == d->told.len)
+		return;
+	d->told = p;
+	d->told_known = true;
+	notify_run(d);
+}
+
+/* The AFTR of the tunnel that is up, in the file "aftr". */
+static void show_dslite(struct daemon *d)
+{
+	char a[INET6_ADDRSTRLEN];
+
+	if (!d->ds.want || d->ds.up == d->ds_shown)
+		return;
+	d->ds_shown = d->ds.up;
+	write_file(d, "aftr", d->ds.up ? ntop(d->ds.up_remote, a, sizeof(a)) : NULL);
+}
+
 static uint32_t left(int64_t until, int64_t now)
 {
 	int64_t s = (until - now) / 1000;
@@ -698,6 +736,8 @@ static void client_events(struct daemon *d, unsigned int ev, int64_t now)
 		d->ra_next = now;
 	}
 	sync_routes(d);
+	notify_prefix(d);
+	dslite_follow(&d->ds, &d->client, now);
 }
 
 static void on_client(struct daemon *d, int64_t now, const uint8_t *in, size_t len,
@@ -763,7 +803,8 @@ static int print_usage(void)
 {
 	fprintf(stderr,
 		"usage: dhcp6d -w WAN -l LAN [-m IFACE] [-o DIR] [-b FILE] [-t TABLE]\n"
-		"              [-x PROGRAM] [-n NAME] [-a slaac|static] [-v]\n"
+		"              [-x PROGRAM] [-n NAME] [-a slaac|static]\n"
+		"              [-A auto|NAME|ADDRESS] [-4 TABLE]... [-v]\n"
 		"       dhcp6d -c IFACE [-m IFACE] [-v]\n"
 		"       dhcp6d -s PREFIX/LEN -l LAN [-d DNS] [-v]\n"
 		"\n"
@@ -776,7 +817,9 @@ static int print_usage(void)
 		"         runs PROGRAM with the argument dhcp6d when the binding changes;\n"
 		"         -n publishes the state on ubus as the object dhcp6d.NAME;\n"
 		"         -a delegates nothing: the hosts make addresses of the first\n"
-		"         /64 of the prefix (slaac), or have theirs typed in (static).\n"
+		"         /64 of the prefix (slaac), or have theirs typed in (static);\n"
+		"         -A carries IPv4 over IPv6 (DS-Lite) to the gateway the operator\n"
+		"         names (auto) or to NAME, by the default route of each TABLE of -4.\n"
 		"  -c     the client alone: print the prefix delegated on IFACE.\n"
 		"  -s     the server alone: delegate PREFIX/LEN on LAN, with DNS.\n");
 	return 2;
@@ -831,6 +874,7 @@ static void clear_leftovers(const struct daemon *d)
 	char path[256];
 	int n = 0;
 
+	dslite_clear(&d->ds, NULL);
 	if (d->dir) {
 		snprintf(path, sizeof(path), "%s/prefix", d->dir);
 		n += prefix_in(path, 0, &p[n]);
@@ -844,6 +888,7 @@ static void clear_leftovers(const struct daemon *d)
 		      ROUTE_METRIC, RT_TABLE_MAIN);
 		if (d->table)
 			rule(false, &p[i], d->table);
+		dslite_clear(&d->ds, &p[i]);
 	}
 	if (d->table)
 		route(false, RTN_UNICAST, any, 0, NULL, 0, ROUTE_METRIC, d->table);
@@ -909,7 +954,8 @@ int main(int argc, char **argv)
 	struct prefix fp;
 	int opt;
 
-	while ((opt = getopt(argc, argv, "w:l:m:o:b:c:s:d:t:x:n:a:v")) != -1) {
+	dslite_init(&d.ds);
+	while ((opt = getopt(argc, argv, "w:l:m:o:b:c:s:d:t:x:n:a:A:4:v")) != -1) {
 		switch (opt) {
 		case 'w':
 			d.wan = optarg;
@@ -947,6 +993,20 @@ int main(int argc, char **argv)
 			if (!d.no_dhcp)
 				return print_usage();
 			break;
+		case 'A':
+			if (!*optarg || strlen(optarg) > AFTR_NAME_MAX)
+				return print_usage();
+			d.ds.want = optarg;
+			break;
+		case '4': {
+			char *end;
+			unsigned long t = strtoul(optarg, &end, 10);
+
+			if (*end || !t || t > UINT32_MAX - 1 || d.ds.ntables == DSLITE_TABLES)
+				return print_usage();
+			d.ds.table[d.ds.ntables++] = (uint32_t)t;
+			break;
+		}
 		case 't': {
 			char *end;
 			unsigned long t = strtoul(optarg, &end, 10);
@@ -978,6 +1038,9 @@ int main(int argc, char **argv)
 	} else if (!d.wan || !d.lan) {
 		return print_usage();
 	}
+	if ((d.ds.want || d.ds.ntables) && (client_if || fixed || !d.ds.want))
+		return print_usage();
+	d.ds.wan = d.wan;
 	d.client_on = d.wan != NULL;
 	d.server_on = d.lan != NULL;
 
@@ -1014,6 +1077,7 @@ int main(int argc, char **argv)
 			return 1;
 		}
 		client_init(&d.client, duid, duid_ll(duid, mac), 1, seed(), now_ms());
+		d.client.want_aftr = d.ds.want != NULL;
 		d.csock = udp_socket(d.wan, DHCP6_CLIENT_PORT, false);
 		if (d.csock < 0) {
 			DHCP6D_ERR("%s: %s", d.wan, strerror(-d.csock));
@@ -1049,7 +1113,7 @@ int main(int argc, char **argv)
 	int64_t bus_retry = 0;
 
 	while (!g_stop) {
-		struct pollfd pf[4];
+		struct pollfd pf[5];
 		int64_t now = now_ms(), deadline = INT64_MAX / 4;
 		int nfd = 0, wait;
 
@@ -1069,6 +1133,12 @@ int main(int argc, char **argv)
 			on_client(&d, now, NULL, 0, NULL);
 			deadline = client_deadline(&d.client);
 		}
+		if (d.ds.want) {
+			dslite_step(&d.ds, now);
+			show_dslite(&d);
+			if (dslite_deadline(&d.ds) < deadline)
+				deadline = dslite_deadline(&d.ds);
+		}
 		if (d.rsock >= 0 && d.ra_next && d.ra_next <= now)
 			ra_send(&d, now);
 		if (d.rsock >= 0 && d.ra_next && d.ra_next < deadline)
@@ -1086,6 +1156,8 @@ int main(int argc, char **argv)
 			pf[nfd++] = (struct pollfd){ .fd = d.ssock, .events = POLLIN };
 		if (d.rsock >= 0)
 			pf[nfd++] = (struct pollfd){ .fd = d.rsock, .events = POLLIN };
+		if (d.ds.sock >= 0)
+			pf[nfd++] = (struct pollfd){ .fd = d.ds.sock, .events = POLLIN };
 		if (bus_fd() >= 0)
 			pf[nfd++] = (struct pollfd){ .fd = bus_fd(), .events = POLLIN };
 		publish(&d, d.fixed ? &fp : NULL);
@@ -1115,6 +1187,8 @@ int main(int argc, char **argv)
 				on_server(&d, now);
 			} else if (pf[i].fd == d.rsock) {
 				on_rs(&d, now);
+			} else if (pf[i].fd == d.ds.sock) {
+				dslite_step(&d.ds, now);
 			} else {
 				bus_handle();
 			}
@@ -1123,6 +1197,7 @@ int main(int argc, char **argv)
 
 	/* Stopping: the host learns the stick is no longer its router. */
 	DHCP6D_INFO("stopping");
+	dslite_down(&d.ds);
 	if (d.server_on) {
 		server_offer(&d.server, NULL, now_ms());
 		d.server.bound = false;
@@ -1143,6 +1218,7 @@ int main(int argc, char **argv)
 	}
 	write_file(&d, "prefix", NULL);
 	write_file(&d, "host", NULL);
+	write_file(&d, "aftr", NULL);
 	bus_close();
 	return 0;
 }
