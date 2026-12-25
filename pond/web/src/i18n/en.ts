@@ -123,6 +123,7 @@ export const en = {
   overview: {
     isp: "ISP",
     address4: "IPv4 Address",
+    gateway: "Gateway",
     address6: "IPv6 Address",
     throughput: "Throughput",
     router: "Router",
@@ -992,8 +993,10 @@ export const en = {
     modeStatic: "Static IP",
     modeStaticIp: "WAN IP / subnet",
     modeStaticGw: "WAN gateway",
-    modeStaticDns: "DNS servers (optional)",
-    modeDnsBad: "Enter space-separated IPv4 addresses, e.g. 1.1.1.1 8.8.8.8.",
+    modeDnsHint: "Empty: the provider's.",
+    modeDnsHintStatic:
+      "A static IP comes without DNS from the provider. Empty: 1.1.1.1 and 8.8.8.8.",
+    modeDnsBad: "Enter an IPv4 address, e.g. 1.1.1.1.",
     modeLanIp: "LAN gateway IP / subnet",
     modeLanIpHint: "Separate from the management subnet — both remain reachable.",
     modeLanSameMgmt:

@@ -30,6 +30,7 @@ export function savedWan(live: Live | undefined) {
     address: fixed?.address ?? "",
     gateway: fixed?.gateway ?? "",
     dns: fixed?.dnsSet ?? "",
+    dhcpDns: ip?.kind === "dhcp" ? ip.dnsSet : "",
     vlan: (k: WanKind) => of(k)?.vlan ?? "",
     mac: (k: WanKind) => of(k)?.mac ?? "",
     /** The MAC address of the connection beside @k: two of one VLAN may not have two. */

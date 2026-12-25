@@ -124,6 +124,7 @@ export const pl: Dictionary = {
   overview: {
     isp: "ISP",
     address4: "Adres IPv4",
+    gateway: "Brama",
     address6: "Adres IPv6",
     throughput: "Przepustowość",
     router: "Router",
@@ -983,8 +984,9 @@ export const pl: Dictionary = {
     modeStatic: "Statyczne IP",
     modeStaticIp: "IP WAN / podsieć",
     modeStaticGw: "Brama WAN",
-    modeStaticDns: "Serwery DNS (opcjonalnie)",
-    modeDnsBad: "Podaj adresy IPv4 oddzielone spacją, np. 1.1.1.1 8.8.8.8.",
+    modeDnsHint: "Puste: serwery operatora.",
+    modeDnsHintStatic: "Statyczny IP nie ma DNS od operatora. Puste: 1.1.1.1 i 8.8.8.8.",
+    modeDnsBad: "Podaj adres IPv4, np. 1.1.1.1.",
     modeLanIp: "IP bramy LAN / podsieć",
     modeLanIpHint: "Oddzielna od podsieci zarządzania — obie pozostają dostępne.",
     modeLanSameMgmt:

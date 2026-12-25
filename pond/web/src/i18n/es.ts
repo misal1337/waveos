@@ -124,6 +124,7 @@ export const es: Dictionary = {
   overview: {
     isp: "ISP",
     address4: "Dirección IPv4",
+    gateway: "Puerta",
     address6: "Dirección IPv6",
     throughput: "Velocidad",
     router: "Router",
@@ -1004,8 +1005,9 @@ export const es: Dictionary = {
     modeStatic: "IP estática",
     modeStaticIp: "IP WAN / subred",
     modeStaticGw: "Puerta de enlace WAN",
-    modeStaticDns: "Servidores DNS (opcional)",
-    modeDnsBad: "Ingresa direcciones IPv4 separadas por espacio, p. ej. 1.1.1.1 8.8.8.8.",
+    modeDnsHint: "Vacío: los del proveedor.",
+    modeDnsHintStatic: "Una IP estática viene sin DNS del proveedor. Vacío: 1.1.1.1 y 8.8.8.8.",
+    modeDnsBad: "Introduce una dirección IPv4, p. ej. 1.1.1.1.",
     modeLanIp: "IP / subred de puerta de enlace LAN",
     modeLanIpHint: "Separada de la subred de administración — ambas siguen accesibles.",
     modeLanSameMgmt:

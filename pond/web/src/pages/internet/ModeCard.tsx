@@ -31,7 +31,6 @@ import { Field } from "../../components/Field";
 import { Badge, Card } from "../../components/ui";
 import { useI18n } from "../../i18n";
 import { ip4, net4 } from "../../lib/ipv4";
-import { ip6 } from "../../lib/ipv6";
 import { kept } from "../../lib/keep";
 import { poolFor } from "../../lib/pool";
 import { savedWan, type WanKind } from "../../lib/savedWan";
@@ -44,16 +43,53 @@ import { useVlanKind, VlanField, vlanOptions } from "./VlanField";
 
 type Selected = "bridge" | "router";
 
-function validIpList(s: string): boolean {
-  const parts = s.trim().split(/\s+/).filter(Boolean);
-  return parts.length === 0 || parts.every((p) => ip4(p) != null);
+/* "a b" of the two boxes; empty for the provider's own. */
+const joinDns = (one: string, two: string) =>
+  [one, two]
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .join(" ");
+
+/* DNS 1 and DNS 2, each in a box of its own. */
+function DnsFields({
+  value: [one, two],
+  onChange,
+  hint,
+}: {
+  value: readonly [string, string];
+  onChange: (v: [string, string]) => void;
+  hint: string;
+}) {
+  const { t } = useI18n();
+  const bad = (x: string) => (validDns(x) ? undefined : t("internet.modeDnsBad"));
+  return (
+    <>
+      <Field
+        label="DNS 1"
+        hint={hint}
+        mono
+        value={one}
+        onInput={(e) => onChange([e.currentTarget.value, two])}
+        error={bad(one)}
+      />
+      <Field
+        label="DNS 2"
+        mono
+        value={two}
+        onInput={(e) => onChange([one, e.currentTarget.value])}
+        error={bad(two)}
+      />
+    </>
+  );
 }
 
-const validDns = (s: string) =>
-  s
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((p) => ip4(p) != null || ip6(p) != null);
+const validDns = (x: string) => x.trim() === "" || ip4(x.trim()) != null;
+
+/* The saved "a b" as the two boxes. */
+const splitDns = (x: string): [string, string] => {
+  const [one = "", two = ""] = x.split(/\s+/).filter(Boolean);
+  return [one, two];
+};
 
 async function retry<T>(fn: () => Promise<T>): Promise<T> {
   for (let i = 0; ; i++) {
@@ -98,19 +134,22 @@ export function ModeCard() {
   const [pppPass, setPppPass] = useState("");
   const [typedService, setService] = useState<string | null>(null);
   const [typedFamily, setFamily] = useState<Family | null>(null);
-  const [typedPppDns, setPppDns] = useState<string | null>(null);
+  const [typedPppDns, setPppDns] = useState<[string, string] | null>(null);
   const [typedAddr, setStaticAddr] = useState<string | null>(null);
   const [typedGw, setStaticGw] = useState<string | null>(null);
-  const [typedDns, setStaticDns] = useState<string | null>(null);
+  const [typedDns, setStaticDns] = useState<[string, string] | null>(null);
+  const [typedDhcpDns, setDhcpDns] = useState<[string, string] | null>(null);
   const wanKind = typedKind ?? saved.kind;
   const wanMac = typedMac ?? saved.mac(wanKind);
   const pppUser = typedUser ?? saved.user;
   const service = typedService ?? saved.service;
   const family = typedFamily ?? saved.family;
-  const pppDns = typedPppDns ?? saved.pppDns;
+  const pppDns = typedPppDns ?? splitDns(saved.pppDns);
   const staticAddr = typedAddr ?? saved.address;
   const staticGw = typedGw ?? saved.gateway;
-  const staticDns = typedDns ?? saved.dns;
+  const staticDns = typedDns ?? splitDns(saved.dns);
+  const dhcpDns = typedDhcpDns ?? splitDns(saved.dhcpDns);
+  const ipDns = wanKind === "static" ? staticDns : dhcpDns;
   /* The password is never read back: the one the ONU has stays unless another is typed. */
   const passKept = saved.secretSet && pppUser.trim() === saved.user;
   const [err, setErr] = useState<string | null>(null);
@@ -136,7 +175,10 @@ export function ModeCard() {
   const serviceValid = SERVICE_NAME.test(service.trim());
   const pppValid =
     wanKind !== "pppoe" ||
-    (pppUser.trim() !== "" && (pppPass !== "" || passKept) && serviceValid && validDns(pppDns));
+    (pppUser.trim() !== "" &&
+      (pppPass !== "" || passKept) &&
+      serviceValid &&
+      pppDns.every(validDns));
   const staticNet = net4(staticAddr);
   const staticGwNum = ip4(staticGw.trim());
   const staticValid =
@@ -144,10 +186,11 @@ export function ModeCard() {
     (staticNet != null &&
       staticGwNum != null &&
       staticGwNum > staticNet.first &&
-      staticGwNum < staticNet.last &&
-      validIpList(staticDns));
+      staticGwNum < staticNet.last);
+  const ipDnsValid = wanKind === "pppoe" || ipDns.every(validDns);
 
-  const canApplyRouter = vlanValid && vlan !== "" && macValid && pppValid && staticValid && !busy;
+  const canApplyRouter =
+    vlanValid && vlan !== "" && macValid && pppValid && staticValid && ipDnsValid && !busy;
 
   const applyRouter = async () => {
     setErr(null);
@@ -168,7 +211,7 @@ export function ModeCard() {
             GEM: "auto",
             MAC: cleanMac,
             FAMILY: family,
-            DNS_SET: pppDns.trim().split(/\s+/).join(" "),
+            DNS_SET: joinDns(...pppDns),
             SERVICE: service.trim(),
             /* The ONU keeps the address: its own network goes out by it. */
             PASS: "off",
@@ -186,7 +229,7 @@ export function ModeCard() {
             FAMILY: "ipv4",
             ADDRESS: staticAddr.trim(),
             GATEWAY: staticGw.trim(),
-            DNS: staticDns.trim(),
+            DNS: joinDns(...ipDns),
           }),
         );
       } else {
@@ -198,6 +241,7 @@ export function ModeCard() {
             GEM: "auto",
             MAC: cleanMac,
             FAMILY: "both",
+            DNS: joinDns(...ipDns),
           }),
         );
       }
@@ -399,15 +443,11 @@ export function ModeCard() {
                       ))}
                     </div>
                   </div>
-                  <Field
-                    label={t("internet.modeStaticDns")}
-                    placeholder="192.0.2.53 198.51.100.53"
-                    mono
-                    value={pppDns}
-                    onInput={(e) => setPppDns(e.currentTarget.value)}
-                    error={!validDns(pppDns) ? t("form.addresses") : undefined}
-                  />
+                  <DnsFields value={pppDns} onChange={setPppDns} hint={t("internet.modeDnsHint")} />
                 </>
+              )}
+              {wanKind === "dhcp" && (
+                <DnsFields value={dhcpDns} onChange={setDhcpDns} hint={t("internet.modeDnsHint")} />
               )}
               {wanKind === "static" && (
                 <>
@@ -426,13 +466,10 @@ export function ModeCard() {
                     value={staticGw}
                     onInput={(e) => setStaticGw(e.currentTarget.value)}
                   />
-                  <Field
-                    label={t("internet.modeStaticDns")}
-                    placeholder="192.0.2.53 198.51.100.53"
-                    mono
+                  <DnsFields
                     value={staticDns}
-                    onInput={(e) => setStaticDns(e.currentTarget.value)}
-                    error={!validIpList(staticDns) ? t("internet.modeDnsBad") : undefined}
+                    onChange={setStaticDns}
+                    hint={t("internet.modeDnsHintStatic")}
                   />
                 </>
               )}

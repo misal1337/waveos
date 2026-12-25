@@ -6,7 +6,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Activity, ChevronRight, Cpu, EthernetPort, Globe } from "lucide-react";
-import { type ReactNode, useMemo } from "react";
+import { Fragment, type ReactNode, useMemo } from "react";
 import { banksQuery, useFirmware, useOmci } from "../api/config";
 import { useLive, useTraffic } from "../api/live";
 import { BridgePicture } from "../components/BridgePicture";
@@ -123,6 +123,15 @@ export function Overview() {
   const modes = KINDS.filter((k) => used(live).some((c) => c.kind === k))
     .map((k) => t(KIND_WORD[k]))
     .join(", ");
+  const dns = s.dns.filter((x) => !x.includes(":"));
+  const netRows: [string, string | null | undefined][] = [
+    [t("overview.mode"), modes],
+    ["IPv4", s.address?.split("/")[0]],
+    [t("overview.gateway"), s.up ? s.gateway : null],
+    ["DNS 1", dns[0]],
+    ["DNS 2", dns[1]],
+    ["IPv6", s.prefix],
+  ];
   const link = hostLink(live);
   const mem = memory(live);
   const th = thermal(live);
@@ -196,20 +205,15 @@ export function Overview() {
               }
             >
               {s.configured ? (
-                <dl className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-baseline gap-x-2 gap-y-0.5">
-                  <dt className="text-xs text-base-content/70">{t("overview.mode")}</dt>
-                  <dd className="text-lg font-semibold">{modes}</dd>
-                  <dt className="text-xs text-base-content/70">IPv4</dt>
-                  <dd className="tabular truncate text-lg font-semibold" title={s.address ?? ""}>
-                    {s.address ?? "–"}
-                  </dd>
-                  <dt className="text-xs text-base-content/70">IPv6</dt>
-                  <dd className="tabular truncate text-sm font-semibold" title={s.prefix ?? ""}>
-                    {s.prefix ?? "–"}
-                  </dd>
-                  <dd className="col-span-2 text-xs text-base-content/70">
-                    {t(s.routed ? "internet.staysRouter" : "overview.handedTo")}
-                  </dd>
+                <dl className="grid grid-cols-[4.25rem_minmax(0,1fr)] items-baseline gap-x-2 gap-y-0.5 text-sm">
+                  {netRows.map(([name, value]) => (
+                    <Fragment key={name}>
+                      <dt className="truncate text-base-content/70">{name}</dt>
+                      <dd className="tabular truncate font-semibold" title={value ?? ""}>
+                        {value || "–"}
+                      </dd>
+                    </Fragment>
+                  ))}
                 </dl>
               ) : (
                 <BridgePicture />

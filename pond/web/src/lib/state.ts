@@ -333,6 +333,8 @@ export interface InternetView {
   /** The IPv6 prefix delegated to the host. */
   prefix: string | null;
   dns: string[];
+  /** The provider's gateway for IPv4. */
+  gateway: string | null;
   /** True when the connection terminates on the stick with NAT (not handed to the host). */
   routed: boolean;
 }
@@ -372,7 +374,14 @@ export function session(live: Live | undefined): InternetView {
       all.find((x) => x.prefix && (key || x.prefixHost))?.prefix ??
       ip.find((x) => x.up && x.prefix)?.prefix ??
       null,
-    dns: s?.dns ? s.dns.split(/\s+/).filter(Boolean) : mainIp?.up ? mainIp.dns : [],
+    dns: s?.dns
+      ? s.dns.split(/\s+/).filter(Boolean)
+      : main?.up
+        ? main.dns
+        : mainIp?.up
+          ? mainIp.dns
+          : [],
+    gateway: main?.up ? main.gateway : (mainIp?.router ?? null),
     routed: (all.length === 0 && ip.length > 0) || (main != null && !main.handsOn),
   };
 }
