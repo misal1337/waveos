@@ -6,7 +6,7 @@
 #   tools/fork/build-release v0.4
 # The commit checked out goes to the branch "checks" of the fork, where the
 # image, named as that version, the checks of the tree and, when linux/ changed
-# since the last release, those of the kernel run side by side. The image
+# since the last build there, those of the kernel run side by side. The image
 # starts from the build tree of the last one on that branch. Tag the commit
 # once all of them are good.
 # It needs git's push access to the fork (remote "fork") and gh, signed in.
@@ -18,7 +18,8 @@ if git rev-parse -q --verify "refs/tags/$version" >/dev/null; then
 	echo "build-release: $version is tagged already" >&2
 	exit 1
 fi
-last=$(git describe --tags --abbrev=0 --match 'v0.*' 2>/dev/null || true)
+# The last commit built there, whose driver was checked already.
+git fetch -q fork checks 2>/dev/null && last=$(git rev-parse FETCH_HEAD) || last=
 git push -q -f fork HEAD:refs/heads/checks
 gh workflow run wavefiber-ci.yml -R "$repo" --ref checks -f build_full_image=true -f version="$version"
 gh workflow run gates.yml -R "$repo" --ref checks
