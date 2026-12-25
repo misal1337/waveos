@@ -491,6 +491,7 @@ static void apply(void)
 	sync_all();
 	guard_fw();
 	dos_switch();
+	lan_renew(!strcmp(g_mode, "passthrough"));
 }
 
 /* Seconds of /proc/uptime. */
@@ -553,6 +554,7 @@ static int try_change(void)
 	pending_take();
 	g_in_trial = true;
 	apply();
+	wan_mark();
 	g_in_trial = false;
 	snprintf(dir, sizeof(dir), "%s", TRIAL);
 	*strrchr(dir, '/') = '\0';
@@ -566,6 +568,52 @@ static int try_change(void)
 	return 0;
 }
 
+/*
+ * What waits for the change to be confirmed: the address a network had before
+ * goes, the management pair and the untagged frames follow the networks, the
+ * servers answer at the new address, and the devices ask for theirs again.
+ */
+static void settle(void)
+{
+	bool active;
+
+	load_mode();
+	active = !strcmp(g_mode, "passthrough");
+	if (active)
+		lans_net();
+	lan_mgmt_sync(active);
+	lan_addrs_sync(active);
+	lan_pvid_sync(active);
+	lan_renew(active);
+}
+
+/*
+ * settle() in a while, by an onu-apply of its own: the confirmation's answer
+ * goes out by the address and the VLAN it came to, which settle() may change.
+ */
+static void settle_soon(void)
+{
+	pid_t pid;
+
+	if (getenv("ONU_ROOT")) {
+		settle();
+		return;
+	}
+	pid = fork();
+	if (pid == 0) {
+		int fd = open("/dev/null", O_RDWR);
+
+		setsid();
+		for (int i = 0; fd >= 0 && i < 3; i++)
+			dup2(fd, i);
+		sleep(3);
+		execlp("onu-apply", "onu-apply", "settle", (char *)NULL);
+		_exit(127);
+	}
+	if (pid < 0)
+		settle();
+}
+
 /* The change on trial kept, in the configuration store as well. */
 static void confirm(void)
 {
@@ -575,10 +623,7 @@ static void confirm(void)
 		log_msg("the change is kept until the next start only");
 	rm_f(TRIAL);
 	rm_rf(KEPT);
-	load_mode();
-	lan_mgmt_sync(!strcmp(g_mode, "passthrough"));
-	lan_addrs_sync(!strcmp(g_mode, "passthrough"));
-	lan_pvid_sync(!strcmp(g_mode, "passthrough"));
+	settle_soon();
 	log_msg("the change is confirmed");
 }
 
@@ -621,6 +666,7 @@ static void expire(const char *token)
 	rm_rf(KEPT);
 	rm_f(tmp);
 	apply();
+	wan_mark();
 	log_msg("the change was not confirmed: back to the settings of before");
 }
 
@@ -646,7 +692,8 @@ static void state_line(const char *name, const char *path)
 
 static void state(void)
 {
-	static const char *const sfacts[] = { "dev", "gem", "hands", "ipv6", "lan", "gateway" };
+	static const char *const sfacts[] = { "dev", "gem", "hands", "ipv6", "lan", "gateway",
+					      "aftr" };
 	static const char *const ifacts[] = { "dev", "gem", "ipv4", "router", "dns", "ipv6",
 					      "prefix" };
 	struct words names = { 0 }, lines = { 0 };
@@ -768,7 +815,7 @@ static bool is_one_of(const char *s, const char *const *list)
 int main(int argc, char **argv)
 {
 	static const char *const locked[] = { "start", "reload", "try", "confirm", "revert",
-					      "expire", "stop", "identity", "reidentify", "iface",
+					      "expire", "settle", "stop", "identity", "reidentify", "iface",
 					      "guard", NULL };
 	static const char *const syncs[] = { "sync", "omcid", "dhcp6d", "dhcpc", NULL };
 	const char *cmd = argc > 1 ? argv[1] : "";
@@ -792,6 +839,7 @@ int main(int argc, char **argv)
 			umask(mask);
 		}
 		apply();
+		wan_mark();
 	} else if (!strcmp(cmd, "reload")) {
 		if (have("onu-config") && run(0, "onu-config", "save", NULL))
 			log_msg("the settings are applied but not saved");
@@ -799,10 +847,13 @@ int main(int argc, char **argv)
 		rm_f(TRIAL);
 		rm_rf(KEPT);
 		apply();
+		wan_mark();
 	} else if (!strcmp(cmd, "try")) {
 		return try_change();
 	} else if (!strcmp(cmd, "confirm")) {
 		confirm();
+	} else if (!strcmp(cmd, "settle")) {
+		settle();
 	} else if (!strcmp(cmd, "revert")) {
 		struct buf t = { 0 };
 
@@ -817,6 +868,7 @@ int main(int argc, char **argv)
 		load();
 		if (in_passthrough())
 			pass_down();
+		rm_f(PATHF(path, "%s/run/onu-wan-up", g_root));
 		svc_stop("omcid");
 		static const char *const gone[] = { "onu-mode", "onu-omcid", "onu-held-vlans",
 						     "omcid.mode", "omcid/applied", NULL };
@@ -843,9 +895,11 @@ int main(int argc, char **argv)
 		load();
 		sync_all();
 		guard_fw();
+		wan_mark();
 	} else if (!strcmp(cmd, "iface")) {
 		load();
 		iface_event();
+		wan_mark();
 	} else if (!strcmp(cmd, "guard")) {
 		struct words names = { 0 };
 

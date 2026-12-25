@@ -35,6 +35,15 @@
 
 static void conns_in(struct buf *out);
 
+/* Whether network $1 has a session's IPv6, in the way $2 or in any without it. */
+static bool gets6(int l, const char *mode)
+{
+	for (int n = 1; n <= MAX_SESSIONS; n++)
+		if (lan6_of(n) == l)
+			return !mode || !strcmp(lan6_mode(l), mode);
+	return false;
+}
+
 /* The firewall's rules out of the switch's ACL, once they were put in. */
 static void acl_clear(void)
 {
@@ -471,7 +480,8 @@ void lans_fw(void)
 	}
 	forwards_fw(&fwd);
 	for (int i = 0; i < c; i++)
-		buf_printf(&b, "lan %s %s\n", lan_if(l[i], v), lan_net(l[i], net));
+		buf_printf(&b, "lan %s %s%s\n", lan_if(l[i], v), lan_net(l[i], net),
+			   gets6(l[i], "dhcp") ? " open6" : "");
 	lan_conns(&conns);
 	for (size_t i = 0; i < conns.n; i++) {
 		if (starts(conns.v[i], "pppoe:"))
@@ -485,6 +495,8 @@ void lans_fw(void)
 	/* The sessions' interfaces, pppN, and the IPoE connections'. */
 	if (have_sessions())
 		buf_puts(&b, "out ppp*\n");
+	if (dslite_session())
+		buf_puts(&b, "out dslite plain\n");
 	ck = ipoes(k);
 	for (int i = 0; i < ck; i++)
 		if (readable(PATHF(path, "%s/%d/dev", IPOE_DIR, k[i])))
@@ -571,8 +583,9 @@ void guard_fw(void)
 		buf_printf(&b, "link %s%s\n", links.v[i], take);
 	}
 	for (int i = 0; i < cl; i++)
-		buf_printf(&b, "lan %s%s mgmt\n", lan_if(l[i], v),
-			   strcmp(lan_setting(l[i], "DHCP"), "on") ? "" : " dhcp");
+		buf_printf(&b, "lan %s%s%s mgmt\n", lan_if(l[i], v),
+			   strcmp(lan_setting(l[i], "DHCP"), "on") ? "" : " dhcp",
+			   gets6(l[i], NULL) ? " dhcp6" : "");
 	if (!strcmp(kv_get("FW_PING_IN"), "allow"))
 		buf_puts(&b, "ping in\n");
 	if (!strcmp(kv_get("FW_PING_LANS"), "allow"))

@@ -13,7 +13,9 @@ extern bool g_in_trial;
 void lan_addrs_sync(bool active);
 void lan_mgmt_sync(bool active);
 void lan_pvid_sync(bool active);
+void lans_net(void);
 void lans_up(void);
+void lan_renew(bool active);
 void pass_up(void);
 void pass_down(void);
 

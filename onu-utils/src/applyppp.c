@@ -28,6 +28,9 @@
 #include <time.h>
 #include <unistd.h>
 
+#include <arpa/inet.h>
+#include <netinet/in.h>
+
 #include "applyconf.h"
 #include "applyconn.h"
 #include "applyfw.h"
@@ -36,6 +39,9 @@
 #include "applyppp.h"
 #include "applyutil.h"
 #include "sha256.h"
+
+/* As many as dhcp6d takes. */
+#define DNS6_MAX 3
 
 static void pass_lease(int n, const char *addr, const char *dev, const char *peer);
 static void pass_lease_down(int n);
@@ -82,7 +88,8 @@ static char *fact_of(int n, const char *fact, char *out)
 static void pd_up(int n, const char *ppp, const char *dev)
 {
 	char lan[VAL], name[32], log[PATH_MAX], dir[PATH_MAX], pd[PATH_MAX], ses[16], table[16];
-	const char *args[40];
+	struct words dns = { 0 };
+	const char *args[48];
 	size_t a = 0;
 
 	if (!*fact_of(n, "lan", lan))
@@ -106,9 +113,211 @@ static void pd_up(int n, const char *ppp, const char *dev)
 		args[a++] = "-t";
 		args[a++] = table;
 	}
+	session_dns(n, ':', &dns);
+	for (size_t i = 0; i < dns.n && i < DNS6_MAX; i++) {
+		args[a++] = "-d";
+		args[a++] = dns.v[i];
+	}
 	args[a] = NULL;
 	svc_start(name, args);
+	words_free(&dns);
 	log_msg("session %d: its IPv6 prefix goes to the router on %s", n, lan);
+}
+
+/*
+ * The stick's own IPv6 address in the network that gets session $1's IPv6, as
+ * netifd's part "lan6-N": ::1 of the first /64 of the prefix, of which the
+ * devices make theirs (slaac), or the one typed in (static); and the route to
+ * that network in the session's table, by which what the stick answers from
+ * there would go to the operator else. A router that gets the prefix whole
+ * reaches the stick by its link-local address: no part.
+ */
+static void lan6_net(int n)
+{
+	char path[PATH_MAX], have[PATH_MAX], part[16], v[VAL], a[INET6_ADDRSTRLEN] = "",
+	     net[INET6_ADDRSTRLEN], ifn[VAL];
+	struct buf b = { 0 }, now = { 0 };
+	struct in6_addr ip;
+	int l = lan6_of(n);
+	long len = 64;
+	char *slash;
+
+	if (l && !strcmp(lan6_mode(l), "slaac")) {
+		copy_val(v, "");
+		if (readable(PATHF(path, "%s/%d/prefix", SESSIONS, n)))
+			cat_val(path, v);
+	} else {
+		copy_val(v, l && !strcmp(lan6_mode(l), "static") ? lan_setting(l, "IPV6_ADDRESS") : "");
+	}
+	slash = strchr(v, '/');
+	if (slash)
+		*slash++ = '\0';
+	if (slash && inet_pton(AF_INET6, v, &ip) == 1) {
+		if (!strcmp(lan6_mode(l), "slaac")) {
+			memset(ip.s6_addr + 8, 0, 8);
+			ip.s6_addr[15] = 1;
+			if (num_of(slash) > 64)
+				len = 0;
+		} else {
+			len = num_of(slash);
+		}
+		inet_ntop(AF_INET6, &ip, a, sizeof(a));
+		for (long bit = len; bit < 128; bit++)
+			ip.s6_addr[bit / 8] &= (uint8_t)~(0x80 >> (bit % 8));
+		inet_ntop(AF_INET6, &ip, net, sizeof(net));
+	}
+	if (*a && len > 0 && len <= 128) {
+		buf_printf(&b, "config interface 'lan6n%d'\n\toption device '%s'\n", l,
+			   lan_if(l, ifn));
+		buf_printf(&b, "\toption proto 'static'\n\toption ip6addr '%s/%ld'\n\n", a, len);
+		buf_printf(&b, "config route6\n\toption interface 'lan6n%d'\n", l);
+		buf_printf(&b, "\toption target '%s/%ld'\n\toption table '%d'\n\n", net, len,
+			   table_of(n));
+	}
+	snprintf(part, sizeof(part), "lan6-%d", n);
+	PATHF(have, "%s/run/network.d/%s", g_root, part);
+	if (!b.len) {
+		if (exists(have))
+			run(0, "onu-net", "del", part, NULL);
+	} else {
+		cat(have, &now);
+		if (strcmp(buf_str(&now), buf_str(&b)) && run_in(0, &b, "onu-net", "set", part, NULL))
+			log_msg("network %d: netifd was not given its IPv6 address", l);
+	}
+	buf_free(&b);
+	buf_free(&now);
+}
+
+/*
+ * The IPv6 of session $1, which keeps its address, for its local network
+ * (lan6_of()), and IPv4 over it where it carries none (dslite_session()), by
+ * dhcp6d. A router behind the stick gets the prefix whole (dhcp), the devices
+ * make addresses of its first /64 (slaac) or have them typed in (static); a
+ * network without IPv6 leaves dhcp6d the tunnel alone. A change of the network
+ * starts dhcp6d again, which releases the prefix and asks anew, and leaves
+ * the session up. What dhcp6d runs with is in /run/session/N/v6.
+ */
+static void lan6_sync(int n)
+{
+	int l = lan6_of(n), via = l;
+	bool tunnel = dslite_session() == n;
+	char path[PATH_MAX], v6[PATH_MAX], name[32], svc[PATH_MAX], ppp[VAL], dev[VAL], ifn[VAL];
+	char dir[PATH_MAX], pd[PATH_MAX], ses[16], table[16], log[PATH_MAX];
+	struct words dns = { 0 };
+	struct buf want = { 0 }, have = { 0 };
+	const char *args[56];
+	size_t a = 0;
+
+	if (hands(n, "ipv6") || !is_dir(PATHF(dir, "%s/%d", SESSIONS, n)))
+		return;
+	snprintf(name, sizeof(name), "dhcp6d%d", n);
+	PATHF(svc, "%s/%s", SVC_DIR, name);
+	PATHF(v6, "%s/v6", dir);
+	fact_of(n, "ppp", ppp);
+	if (!*ppp || !nonempty(PATHF(path, "%s/ipv6", dir)) || (!l && !tunnel)) {
+		if (exists(v6)) {
+			svc_stop(name);
+			rm_f(v6);
+		}
+		lan6_net(n);
+		return;
+	}
+	if (!via) {
+		int ls[MAX_LANS], c = lans(ls);
+		char conn[VAL];
+
+		valf(conn, "pppoe:%d", n);
+		for (int i = 0; i < c && !via; i++)
+			if (!strcmp(lan_conn(ls[i]), conn))
+				via = ls[i];
+	}
+	PATHF(log, "%s/run/dhcp6d.log", g_root);
+	PATHF(pd, "%s/run/dhcp6d/pd%d", g_root, n);
+	snprintf(ses, sizeof(ses), "ses%d", n);
+	snprintf(table, sizeof(table), "%d", table_of(n));
+	static const char *const caps = "net_bind_service,net_admin,net_raw";
+	const char *const fixed[] = { "-o", log, "--", DROP, "-c", caps, "dhcp6d", "dhcp6d",
+				      "-w", ppp, "-l", lan_if(via, ifn), "-m", fact_of(n, "dev", dev),
+				      "-o", dir, "-b", pd, "-x", CALL, "-n", ses, NULL };
+
+	for (const char *const *s = fixed; *s; s++)
+		args[a++] = *s;
+	if (!l || strcmp(lan6_mode(l), "dhcp")) {
+		args[a++] = "-a";
+		args[a++] = l ? lan6_mode(l) : "off";
+	}
+	if (!lan6_main(n)) {
+		args[a++] = "-t";
+		args[a++] = table;
+	}
+	session_dns(n, ':', &dns);
+	for (size_t i = 0; i < dns.n && i < DNS6_MAX; i++) {
+		args[a++] = "-d";
+		args[a++] = dns.v[i];
+	}
+	if (tunnel) {
+		args[a++] = "-A";
+		args[a++] = *setting(n, "AFTR") ? setting(n, "AFTR") : "auto";
+		args[a++] = "-4";
+		args[a++] = table;
+		if (is_main_route("pppoe", n)) {
+			args[a++] = "-4";
+			args[a++] = "254";
+		}
+	}
+	args[a] = NULL;
+	for (size_t i = 0; i < a; i++)
+		buf_printf(&want, "%s ", args[i]);
+	/* A network moved to another VLAN has a new interface of the same name. */
+	buf_printf(&want, "vlan=%s", lan_setting(via, "VLAN"));
+	cat(v6, &have);
+	if (!exists(svc) || strcmp(buf_str(&want), buf_str(&have))) {
+		svc_stop(name);
+		write_line(FORWARD6, "1");
+		write_line(v6, buf_str(&want));
+		svc_start(name, args);
+		if (l)
+			log_msg("session %d: its IPv6 goes to network %d (%s)", n, l, lan6_mode(l));
+		if (tunnel)
+			log_msg("session %d: IPv4 goes over its IPv6 (DS-Lite)", n);
+	}
+	lan6_net(n);
+	words_free(&dns);
+	buf_free(&want);
+	buf_free(&have);
+}
+
+/*
+ * /run/onu-wan-up while the stick has a connection of its own to the internet,
+ * the one its default route goes by, "CONN ADDRESS": the status daemon asks
+ * over it whose line it is, and asks again when the file is written anew, for
+ * another connection or another address. An address handed on is the router's,
+ * and the stick then has none to ask from.
+ */
+void wan_mark(void)
+{
+	char path[PATH_MAX], mark[PATH_MAX], v[VAL], line[2 * VAL] = "";
+	struct buf have = { 0 };
+	int n;
+
+	for (n = 1; in_passthrough() && !main_pass() && n <= MAX_SESSIONS && !*line; n++) {
+		if (is_main_route("pppoe", n)) {
+			fact_of(n, dslite_session() == n ? "aftr" : "up", v);
+			if (*v)
+				snprintf(line, sizeof(line), "pppoe:%d %s", n, v);
+		} else if (is_main_route("ipoe", n)) {
+			cat_val(PATHF(path, "%s/%d/ipv4", IPOE_DIR, n), v);
+			if (*v)
+				snprintf(line, sizeof(line), "ipoe:%d %s", n, v);
+		}
+	}
+	PATHF(mark, "%s/run/onu-wan-up", g_root);
+	cat(mark, &have);
+	if (!*line)
+		rm_f(mark);
+	else if (strcmp(buf_str(&have), line))
+		write_line(mark, line);
+	buf_free(&have);
 }
 
 /*
@@ -162,16 +371,22 @@ static void session_brought(int n)
 	guard(dev);
 	fact_of(n, "ipv4", addr);
 	if (*addr && strcmp(fact_of(n, "pass", v), addr) && strcmp(fact_of(n, "up", v), addr)) {
-		char dns[VAL], peer[VAL], conn[VAL];
+		char peer[VAL], conn[VAL];
 
 		write_line(PATHF(path, "%s/up", d), addr);
-		fact_of(n, "dns", dns);
 		if (!strcmp(role, "pass")) {
+			struct words dns = { 0 };
+			struct buf b = { 0 };
+
+			session_dns(n, '.', &dns);
+			words_join(&dns, " ", &b);
 			PATHF(path, "%s/run/onu-dns", g_root);
-			if (*dns)
-				write_line(path, dns);
+			if (b.len)
+				write_line(path, b.p);
 			else
 				rm_f(path);
+			words_free(&dns);
+			buf_free(&b);
 		}
 		if (!strcmp(role, "pass") || !strcmp(role, "routed"))
 			pass_lease(n, addr, dev, fact_of(n, "peer", peer));
@@ -192,6 +407,7 @@ static void session_brought(int n)
 		log_msg("session %d: IPv6 up on %s", n, dev);
 		pd_up(n, dev, fact_of(n, "dev", v));
 	}
+	lan6_sync(n);
 }
 
 /*
@@ -207,12 +423,14 @@ static void session_lost(int n)
 	role6[0] = '\0';
 	if (readable(PATHF(path, "%s/%d/role", SESSIONS, n)))
 		read_words(path, role, role6);
-	if (!strcmp(role6, "pd")) {
+	if (!strcmp(role6, "pd") || exists(PATHF(path, "%s/%d/v6", SESSIONS, n))) {
 		snprintf(name, sizeof(name), "dhcp6d%d", n);
 		svc_stop(name);
 	}
 	if (!strcmp(role, "pass") || !strcmp(role, "routed"))
 		pass_lease_down(n);
+	rm_f(PATHF(path, "%s/%d/v6", SESSIONS, n));
+	lan6_net(n);
 	rm_f(PATHF(path, "%s/%d/up", SESSIONS, n));
 	/*
 	 * Its forwards go with its interface, whose name the next session to
@@ -294,7 +512,8 @@ static void pass_net(int n, const char *addr, const char *lan, const char *gw)
 static void pass_lease(int n, const char *addr, const char *dev, const char *peer)
 {
 	char lan[VAL], name[VAL + 8], path[PATH_MAX], leases[PATH_MAX], conf[PATH_MAX];
-	char v[VAL], mtu[VAL], dns[VAL];
+	char v[VAL], mtu[VAL];
+	struct words dns = { 0 };
 	struct buf b = { 0 };
 	const char *gw = LINK_ADDRESS;
 
@@ -310,13 +529,17 @@ static void pass_lease(int n, const char *addr, const char *dev, const char *pee
 		gw = peer;
 	pass_net(n, addr, lan, gw);
 	cat_val(PATHF(path, "%s/%s/mtu", NET, dev), mtu);
-	fact_of(n, "dns", dns);
+	session_dns(n, '.', &dns);
 	buf_printf(&b, "interface %s\nstart %s\nend %s\nmax_leases 1\n", lan, addr, addr);
 	buf_printf(&b, "lease_file %s\npidfile %s/udhcpd-%s.pid\n", leases, RUN, lan);
 	buf_printf(&b, "opt subnet 255.255.255.255\nopt router %s\n", gw);
 	buf_printf(&b, "opt staticroutes %s/32 0.0.0.0, 0.0.0.0/0 %s\n", gw, gw);
-	if (*dns)
-		buf_printf(&b, "opt dns %s\n", dns);
+	if (dns.n) {
+		buf_puts(&b, "opt dns ");
+		words_join(&dns, " ", &b);
+		buf_puts(&b, "\n");
+	}
+	words_free(&dns);
 	if (*mtu)
 		buf_printf(&b, "opt mtu %s\n", mtu);
 	buf_puts(&b, "opt lease 60\n");
@@ -460,6 +683,9 @@ static void session_makings(int n, const char *gem, struct buf *out)
 	buf_printf(out, "lan=%s %s ipoe=%s", down_vlan(n, lan), account_digest(n, account), ipoe);
 	if (*setting(n, "SERVICE"))
 		buf_printf(out, " service=%s", setting(n, "SERVICE"));
+	/* What it hands down goes with its name servers; a network's are its own. */
+	if ((hands(n, "ipv4") || hands(n, "ipv6")) && *setting(n, "DNS_SET"))
+		buf_printf(out, " dns=%s", setting(n, "DNS_SET"));
 }
 
 /*
@@ -602,6 +828,9 @@ static void session_down(int n)
 	snprintf(name, sizeof(name), "dhcp6d%d", n);
 	svc_stop(name);
 	pass_lease_down(n);
+	snprintf(name, sizeof(name), "lan6-%d", n);
+	if (exists(PATHF(path, "%s/run/network.d/%s", g_root, name)))
+		run(0, "onu-net", "del", name, NULL);
 	if (!dev_shared(dir, dev)) {
 		if (strcmp(dev, gem))
 			run(RUN_QUIET_ERR, "onu-nl", "link", "del", dev, NULL);
@@ -723,6 +952,7 @@ void sessions_sync(void)
 		}
 		buf_free(&mk);
 		buf_free(&have_mk);
+		lan6_sync(n);
 	}
 	pd_keep();
 }

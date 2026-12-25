@@ -61,11 +61,13 @@ const struct dos_check DOS_FLOODS[DOS_NFLOODS] = {
 };
 
 static const char *const SESSION_KEYS[] = { "GEM", "VLAN", "MAC", "SERVICE",
-					    "FAMILY", "PASS", "HOST_VLAN" };
+					    "FAMILY", "PASS", "HOST_VLAN",
+					    "DNS_SET", "DSLITE", "AFTR" };
 static const char *const IPOE_KEYS[] = { "KIND", "GEM", "VLAN", "MAC", "FAMILY", "ADDRESS",
 					 "GATEWAY", "DNS", "ADDRESS6", "GATEWAY6", "PREFIX6" };
 static const char *const LAN_KEYS[] = { "CONN", "VLAN", "ADDRESS", "DHCP", "POOL_FROM",
-					"POOL_TO", "LEASE", "IPV6", "IPV6_SUBNET" };
+					"POOL_TO", "LEASE", "IPV6", "IPV6_SUBNET",
+					"IPV6_MODE", "IPV6_ADDRESS" };
 static const char *const FW_KEYS[] = { "OUT", "BETWEEN", "PING_IN", "PING_LANS" };
 
 /* The settings. */
@@ -206,6 +208,11 @@ static void load_file(bool *legacy_lan)
 		} else if (key_in(key, "SESSION", '1', '7', SESSION_KEYS,
 				  ARRAY_SIZE(SESSION_KEYS)) ||
 			   key_in(key, "LAN", '1', '8', LAN_KEYS, ARRAY_SIZE(LAN_KEYS))) {
+			if (starts(key, "SESSION") && !strcmp(key + 9, "DNS_SET") &&
+			    only_of(value, "0123456789ABCDEFabcdef.: ")) {
+				kv_set(key, value);
+				continue;
+			}
 			known = true;
 		} else if (key_in(key, "IPOE", '1', '7', IPOE_KEYS, ARRAY_SIZE(IPOE_KEYS))) {
 			if (!strcmp(key + 6, "DNS")) {
@@ -477,6 +484,104 @@ bool is_main_route(const char *kind, int n)
 
 	snprintf(want, sizeof(want), "%s:%d", kind, n);
 	return !strcmp(main_route(got), want);
+}
+
+/*
+ * The local network that gets the IPv6 of session $1, which keeps its address
+ * on the stick: the first of its networks with IPV6 on; 0 for none.
+ */
+int lan6_of(int n)
+{
+	int l[MAX_LANS], c = lans(l);
+	char conn[VAL];
+
+	if (!strcmp(family(n), "ipv4") || hands(n, "ipv6"))
+		return 0;
+	valf(conn, "pppoe:%d", n);
+	for (int i = 0; i < c; i++)
+		if (!strcmp(lan_conn(l[i]), conn) && !strcmp(lan_setting(l[i], "IPV6"), "on"))
+			return l[i];
+	return 0;
+}
+
+/* How the devices of network $1 get their IPv6: dhcp, slaac or static. */
+const char *lan6_mode(int l)
+{
+	const char *m = lan_setting(l, "IPV6_MODE");
+
+	return !strcmp(m, "slaac") || !strcmp(m, "static") ? m : "dhcp";
+}
+
+/*
+ * Whether the IPv6 of session $1's network goes by the main table: the first
+ * whose prefix a router behind the stick takes whole, where no session hands
+ * one down and no other connection has the stick's IPv6 default route. The
+ * switch routes IPv6 by the main table alone, keeps no state of it, and leaves
+ * all of it to the CPU where a rule stands. A network whose devices have
+ * addresses of the prefix themselves goes by a table of its own for that: the
+ * firewall that keeps the internet from them is the CPU's.
+ */
+bool lan6_main(int n)
+{
+	int s[MAX_SESSIONS], c = sessions(s);
+
+	if (main_pd() || ipoe_main6())
+		return false;
+	for (int i = 0; i < c; i++) {
+		int l = lan6_of(s[i]);
+
+		if (l && !strcmp(lan6_mode(l), "dhcp"))
+			return s[i] == n;
+	}
+	return false;
+}
+
+/*
+ * The session that carries IPv4 in its IPv6 (DS-Lite): the first of IPv6 alone
+ * with DSLITE on that a local network goes out by; 0 for none.
+ */
+int dslite_session(void)
+{
+	int s[MAX_SESSIONS], c = sessions(s), l[MAX_LANS], cl = lans(l);
+	char conn[VAL];
+
+	for (int i = 0; i < c; i++) {
+		if (strcmp(family(s[i]), "ipv6") || strcmp(setting(s[i], "DSLITE"), "on"))
+			continue;
+		valf(conn, "pppoe:%d", s[i]);
+		for (int k = 0; k < cl; k++)
+			if (!strcmp(lan_conn(l[k]), conn))
+				return s[i];
+	}
+	return 0;
+}
+
+/*
+ * The name servers of session $1 with $2, '.' for IPv4 or ':' for IPv6: those
+ * its DNS_SET names, else for IPv4 those it brought. Without either, one of
+ * IPv6 alone that carries IPv4 (DS-Lite) has public ones: such a session
+ * brings none of IPv4.
+ */
+void session_dns(int n, char sep, struct words *out)
+{
+	struct words all = { 0 };
+	struct buf b = { 0 };
+	char path[PATH_MAX];
+
+	words_split(&all, setting(n, "DNS_SET"));
+	for (size_t i = 0; i < all.n; i++)
+		if ((strchr(all.v[i], ':') != NULL) == (sep == ':'))
+			words_add(out, all.v[i]);
+	words_free(&all);
+	if (out->n || sep == ':')
+		return;
+	cat(PATHF(path, "%s/%d/dns", SESSIONS, n), &b);
+	words_split(out, buf_str(&b));
+	buf_free(&b);
+	if (!out->n && dslite_session() == n) {
+		words_add(out, "1.1.1.1");
+		words_add(out, "8.8.8.8");
+	}
 }
 
 /* The routing table of session $1, for what it hands down. */

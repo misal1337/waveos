@@ -12,5 +12,6 @@ void iface_event(void);
 void accounts_to_pppoed(int only);
 void sessions_down(void);
 void sessions_sync(void);
+void wan_mark(void);
 
 #endif

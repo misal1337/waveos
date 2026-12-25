@@ -3,10 +3,16 @@
 # SPDX-FileCopyrightText: 2026 Allan & Contributors
 #
 # onu-bridge: atomically clear all router WAN/LAN settings back to transparent
-# SFU Bridge mode and persist to /config before a reboot. Preserves management
-# IP/VLAN, SFP_PVID, GPON identity, password, SSH/TLS, and /config/hwopt.conf.
+# SFU Bridge mode, persist to /config, and put it in force: in a while, by an
+# onu-apply of its own, so that whoever asked gets the answer over the router's
+# address first. Preserves management IP/VLAN, SFP_PVID, GPON identity, password, SSH/TLS, and /config/hwopt.conf.
 
 set -eu
 printf "# bridge\n" >/run/onu.conf
 rm -f /run/onu-pppoe /run/onu-pppoe[0-9]* /run/onu-trial.d/apply
 onu-config save
+[ -z "${ONU_ROOT:-}" ] || exit 0
+(
+	sleep 2
+	exec onu-apply reload
+) </dev/null >/dev/null 2>&1 &

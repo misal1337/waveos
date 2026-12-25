@@ -28,12 +28,47 @@
 #include <time.h>
 #include <unistd.h>
 
+#include <linux/ethtool.h>
+#include <linux/sockios.h>
+#include <net/if.h>
+#include <sys/ioctl.h>
+#include <sys/socket.h>
+
 #include "applyconf.h"
 #include "applyfw.h"
 #include "applyhost.h"
 #include "applyipoe.h"
 #include "applyppp.h"
 #include "applyutil.h"
+
+static bool state_field(const char *path, const char *key, char *out);
+
+/*
+ * The address network $1 had before the change on trial, where it has another
+ * now: whoever made the change reached the stick there, and must again to
+ * confirm it. Empty without one, or for a network in another VLAN then.
+ */
+static char *addr_before(int n, char *out)
+{
+	char path[PATH_MAX], addr[32], vlan[32], conn[32], v[VAL];
+
+	out[0] = '\0';
+	if (!g_in_trial && !exists(TRIAL))
+		return out;
+	snprintf(addr, sizeof(addr), "LAN%d_ADDRESS", n);
+	snprintf(vlan, sizeof(vlan), "LAN%d_VLAN", n);
+	snprintf(conn, sizeof(conn), "LAN%d_CONN", n);
+	PATHF(path, "%s/onu.conf", KEPT);
+	if (!state_field(path, conn, v) || !*v)
+		return out;
+	state_field(path, vlan, v);
+	if (strcmp(v, lan_setting(n, "VLAN")))
+		return out;
+	state_field(path, addr, out);
+	if (!only_of(out, "0123456789./") || !strcmp(out, lan_setting(n, "ADDRESS")))
+		out[0] = '\0';
+	return out;
+}
 
 /*
  * The local networks as netifd's part "nets": each one's interface, a VLAN on
@@ -44,18 +79,23 @@
  * default route (an IPoE connection's is its own part's, ipoe_net()).
  * Without networks the part goes.
  */
-static void lans_net(void)
+void lans_net(void)
 {
 	int l[MAX_LANS], c = lans(l);
 	struct words conns = { 0 };
 	struct buf b = { 0 };
-	char ifn[VAL], net[VAL], table[VAL];
+	char ifn[VAL], net[VAL], table[VAL], was[VAL];
+	const int tunnel = dslite_session();
 
 	if (!c) {
 		run(0, "onu-net", "del", "nets", NULL);
 		return;
 	}
 	for (int i = 0; i < c; i++) {
+		bool v6 = false;
+
+		for (int n = 1; n <= MAX_SESSIONS; n++)
+			v6 |= lan6_of(n) == l[i];
 		lan_if(l[i], ifn);
 		buf_puts(&b, "config device\n");
 		if (strcmp(ifn, "eth0"))
@@ -63,11 +103,15 @@ static void lans_net(void)
 				   "\toption type '8021q'\n\toption ifname 'eth0'\n\toption vid '%s'\n",
 				   lan_setting(l[i], "VLAN"));
 		buf_printf(&b, "\toption name '%s'\n\toption rpfilter 'strict'\n", ifn);
-		buf_puts(&b, "\toption ipv6 '0'\n\n");
+		buf_printf(&b, "\toption ipv6 '%d'\n\n", v6);
 		buf_printf(&b,
 			   "config interface 'net%d'\n\toption device '%s'\n\toption proto 'static'\n",
 			   l[i], ifn);
-		buf_printf(&b, "\toption ipaddr '%s'\n\n", lan_setting(l[i], "ADDRESS"));
+		if (*addr_before(l[i], was))
+			buf_printf(&b, "\tlist ipaddr '%s'\n\tlist ipaddr '%s'\n\n",
+				   lan_setting(l[i], "ADDRESS"), was);
+		else
+			buf_printf(&b, "\toption ipaddr '%s'\n\n", lan_setting(l[i], "ADDRESS"));
 		buf_printf(&b, "config rule\n\toption src '%s'\n\toption lookup '%s'\n\n",
 			   lan_net(l[i], net),
 			   table_of_conn(lan_conn(l[i]), table));
@@ -75,7 +119,8 @@ static void lans_net(void)
 	lan_conns(&conns);
 	for (size_t k = 0; k < conns.n; k++) {
 		table_of_conn(conns.v[k], table);
-		if (starts(conns.v[k], "pppoe:")) {
+		/* One without IPv4 has its default route by dhcp6d's tunnel, if any. */
+		if (starts(conns.v[k], "pppoe:") && num_of(conns.v[k] + 6) != tunnel) {
 			buf_printf(&b, "config route\n\toption interface 'ses%s'\n",
 				   conns.v[k] + 6);
 			buf_printf(&b, "\toption target '0.0.0.0/0'\n\toption table '%s'\n\n",
@@ -134,8 +179,7 @@ void lan_dhcp(int n)
 		count = 512;
 	conn = lan_conn(n);
 	if (starts(conn, "pppoe:")) {
-		cat(PATHF(path, "%s/%ld/dns", SESSIONS, num_of(conn + 6)), &text);
-		words_split(&dns, buf_str(&text));
+		session_dns((int)num_of(conn + 6), '.', &dns);
 	} else {
 		/* udhcpd gives IPv4 name servers alone. */
 		struct words all = { 0 };
@@ -403,6 +447,58 @@ static void lans_down(void)
 	lan_mgmt_sync(false);
 	lan_addrs_sync(false);
 	lan_pvid_sync(false);
+}
+
+/*
+ * The devices behind the stick ask for their addresses again when what the
+ * host link gives them is another network, or none of the stick's any more:
+ * its link is negotiated again, as a cable pulled and put back, once the
+ * answer to whoever made the change is out. Not at boot, when the link has
+ * just come up, nor in a trial, whose maker must reach the stick yet. A lane
+ * that negotiates nothing, an SFP stick's, has nothing to start again: its
+ * host asks when its lease ends, or when the stick is plugged in anew.
+ */
+void lan_renew(bool active)
+{
+	char path[PATH_MAX];
+	struct buf want = { 0 }, have = { 0 };
+	int l[MAX_LANS], c = active ? lans(l) : 0;
+	bool first;
+
+	if (g_in_trial || exists(TRIAL))
+		return;
+	for (int i = 0; i < c; i++)
+		buf_printf(&want, "%s %s %s %s %s\n", lan_setting(l[i], "VLAN"),
+			   lan_setting(l[i], "ADDRESS"), lan_setting(l[i], "DHCP"),
+			   lan_setting(l[i], "POOL_FROM"), lan_setting(l[i], "POOL_TO"));
+	if (!want.len)
+		buf_puts(&want, "none\n");
+	PATHF(path, "%s/run/onu-lan-given", g_root);
+	first = !exists(path);
+	cat(path, &have);
+	buf_chomp(&want);
+	if (!strcmp(buf_str(&want), buf_str(&have)))
+		goto out;
+	write_line(path, buf_str(&want));
+	if (first)
+		goto out;
+	log_msg("the host link is negotiated again, so that the devices ask for new addresses");
+	if (!getenv("ONU_ROOT") && fork() == 0) {
+		struct ethtool_value again = { .cmd = ETHTOOL_NWAY_RST };
+		struct ifreq ifr = { .ifr_name = "eth0" };
+		int fd;
+
+		setsid();
+		sleep(3);
+		ifr.ifr_data = (void *)&again;
+		fd = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
+		if (fd >= 0)
+			ioctl(fd, SIOCETHTOOL, &ifr);
+		_exit(0);
+	}
+out:
+	buf_free(&want);
+	buf_free(&have);
 }
 
 /* Whether the switch's L3 engine decrements the TTL or hop limit of what it routes. */

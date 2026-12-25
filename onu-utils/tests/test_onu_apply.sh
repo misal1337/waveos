@@ -406,6 +406,15 @@ check '! logged "^nft"'
 "$MODE_SCRIPT" sync 2>/dev/null
 check '! logged "^onu-fw"'
 
+# The status daemon learns that the stick has a way out of its own.
+check '[ "$(cat "$ONU_ROOT/run/onu-wan-up")" = "pppoe:1 192.0.2.2" ]'
+# Name servers of the user's take the place of the operator's at once, with
+# the session left up.
+echo "SESSION1_DNS_SET=9.9.9.9 2620:fe::fe" >>"$ONU_ROOT/run/onu.conf"
+: >"$LOG"
+"$MODE_SCRIPT" reload 2>/dev/null
+check 'grep -qx "opt dns 9.9.9.9" "$U" && ! logged "^onu-net del ses1$"'
+
 echo "a network untagged on the host link, its pool all of its addresses"
 printf '%s\n' SESSION1_VLAN=410 SESSION1_FAMILY=ipv4 SESSION1_PASS=off LAN1_CONN=pppoe:1 \
 	LAN1_ADDRESS=10.0.0.1/24 LAN1_DHCP=on LAN1_LEASE=86400 >"$ONU_ROOT/run/onu.conf"
@@ -604,6 +613,114 @@ check 'logged "IPv4 up on ppp0"'
 check '[ ! -e "$ONU_ROOT/run/onu-dns" ]'
 check '"$MODE_SCRIPT" status >/dev/null'
 check '! "$MODE_SCRIPT" status | grep -q "^dns"'
+teardown
+
+echo "IPv6 of a session for its network, each way its devices can get it"
+setup
+mkdir -p "$ONU_ROOT/sys/class/net/ppp1"
+v6conf() {
+	printf '%s\n' SESSION1_VLAN=410 SESSION1_FAMILY=ipv6 SESSION1_PASS=off \
+		LAN1_CONN=pppoe:1 LAN1_ADDRESS=192.168.1.1/24 LAN1_DHCP=on LAN1_LEASE=3600 \
+		"$@" >"$ONU_ROOT/run/onu.conf"
+}
+v6conf LAN1_IPV6=on
+echo "user secret" >"$ONU_ROOT/run/onu-pppoe1"
+"$MODE_SCRIPT" start 2>/dev/null
+"$MODE_SCRIPT" sync 2>/dev/null
+told
+D6="^dhcp6d -w ppp1 -l eth0 -m wan410 -o $ONU_ROOT/run/session/1 -b $ONU_ROOT/run/dhcp6d/pd1 -x $ONU_ROOT/usr/lib/onu/onu-call -n ses1"
+# A router behind the stick has the prefix whole, by the main table.
+check 'logged "$D6$"'
+check 'part nets | grep -q "^device: name=eth0 .*ipv6=1$"'
+check 'grep -qx "lan eth0 192.168.1.0/24 open6" "$T/fw.conf"'
+check 'grep -qx "lan eth0 dhcp dhcp6 mgmt" "$T/guard.conf"'
+check '[ "$(cat "$ONU_ROOT/proc/sys/net/ipv6/conf/all/forwarding")" = 1 ]'
+: >"$LOG"
+"$MODE_SCRIPT" sync 2>/dev/null
+check '! logged "^dhcp6d" && ! logged "^onu-net"'
+# Addresses of its first /64, behind the stick's firewall; the session stays.
+v6conf LAN1_IPV6=on LAN1_IPV6_MODE=slaac "SESSION1_DNS_SET=9.9.9.9 2620:fe::fe"
+: >"$LOG"
+"$MODE_SCRIPT" reload 2>/dev/null
+check 'logged "$D6 -a slaac -t 101 -d 2620:fe::fe$" && ! logged "^onu-net del ses1$"'
+check 'grep -qx "lan eth0 192.168.1.0/24" "$T/fw.conf"'
+check '[ ! -e "$ONU_ROOT/run/network.d/lan6-1" ]'
+echo 2001:db8:1200::/56 >"$ONU_ROOT/run/session/1/prefix"
+"$MODE_SCRIPT" dhcp6d 2>/dev/null
+check 'has lan6-1 "interface lan6n1: device=eth0 proto=static ip6addr=2001:db8:1200::1/64"'
+check 'has lan6-1 "route6: interface=lan6n1 target=2001:db8:1200::/64 table=101"'
+# Typed in, on the stick as on the devices.
+v6conf LAN1_IPV6=on LAN1_IPV6_MODE=static LAN1_IPV6_ADDRESS=2001:db8:1200:5::1/64
+: >"$LOG"
+"$MODE_SCRIPT" reload 2>/dev/null
+check 'logged "$D6 -a static -t 101$"'
+check 'has lan6-1 "interface lan6n1: device=eth0 proto=static ip6addr=2001:db8:1200:5::1/64"'
+check 'has lan6-1 "route6: interface=lan6n1 target=2001:db8:1200:5::/64 table=101"'
+# Off: no server, no address.
+v6conf LAN1_IPV6=off
+: >"$LOG"
+"$MODE_SCRIPT" reload 2>/dev/null
+check 'logged "^procd stop dhcp6d1$" && ! logged "^dhcp6d" && ! logged "^onu-net del ses1$"'
+check '[ ! -e "$ONU_ROOT/run/network.d/lan6-1" ]'
+check 'part nets | grep -q "^device: name=eth0 .*ipv6=0$"'
+
+echo "IPv4 over a session of IPv6 alone (DS-Lite)"
+check 'has nets "route: interface=ses1 target=0.0.0.0/0 table=101"'
+v6conf LAN1_IPV6=off SESSION1_DSLITE=on
+: >"$LOG"
+"$MODE_SCRIPT" reload 2>/dev/null
+check 'logged "$D6 -a off -t 101 -A auto -4 101 -4 254$" && ! logged "^onu-net del ses1$"'
+check '! has nets "route: interface=ses1 target=0.0.0.0/0 table=101"'
+check 'grep -qx "out dslite plain" "$T/fw.conf"'
+# Such a session brings no name servers of IPv4.
+check 'grep -qx "opt dns 1.1.1.1 8.8.8.8" "$ONU_ROOT/run/udhcpd-net1.conf"'
+check '[ ! -e "$ONU_ROOT/run/onu-wan-up" ]'
+echo 2001:db8:ffff::1 >"$ONU_ROOT/run/session/1/aftr"
+"$MODE_SCRIPT" dhcp6d 2>/dev/null
+check '[ "$(cat "$ONU_ROOT/run/onu-wan-up")" = "pppoe:1 2001:db8:ffff::1" ]'
+check '"$MODE_SCRIPT" state | grep -qx "session.1.aftr=2001:db8:ffff::1"'
+v6conf LAN1_IPV6=on SESSION1_DSLITE=on SESSION1_AFTR=aftr.example.net
+: >"$LOG"
+"$MODE_SCRIPT" reload 2>/dev/null
+check 'logged "$D6 -A aftr.example.net -4 101 -4 254$"'
+# With IPv4 of its own the session needs none.
+v6conf LAN1_IPV6=on SESSION1_DSLITE=on SESSION1_FAMILY=both
+"$MODE_SCRIPT" reload 2>/dev/null
+check '! grep -q dslite "$T/fw.conf"'
+teardown
+
+echo "a network's address changed on trial: the one of before answers until it is kept"
+setup
+echo "1234.56 99.0" >"$ONU_ROOT/proc/uptime"
+mkdir -p "$ONU_ROOT/sys/class/net/ppp0"
+lanconf() {
+	printf '%s\n' SESSION1_VLAN=410 SESSION1_FAMILY=ipv4 SESSION1_PASS=off \
+		LAN1_CONN=pppoe:1 "LAN1_ADDRESS=$1" LAN1_DHCP=on LAN1_LEASE=3600 >"$2"
+}
+lanconf 192.168.1.1/24 "$ONU_ROOT/run/onu.conf"
+echo "user secret" >"$ONU_ROOT/run/onu-pppoe1"
+"$MODE_SCRIPT" start 2>/dev/null
+check '! logged "negotiated again"'
+mkdir -p "$ONU_ROOT/run/onu-pending"
+lanconf 192.168.50.1/24 "$ONU_ROOT/run/onu-pending/onu.conf"
+: >"$LOG"
+TRIAL_LIMIT=30 "$MODE_SCRIPT" try 2>/dev/null
+check 'grep -q "list ipaddr .192.168.50.1/24" "$ONU_ROOT/run/network.d/nets" &&
+	grep -q "list ipaddr .192.168.1.1/24" "$ONU_ROOT/run/network.d/nets"'
+check '! logged "negotiated again"'
+"$MODE_SCRIPT" confirm 2>/dev/null
+check 'has nets "interface net1: device=eth0 proto=static ipaddr=192.168.50.1/24"'
+# The devices are made to ask for an address of the new network, once.
+check '[ "$(grep -c "negotiated again" "$LOG")" = 1 ]'
+: >"$LOG"
+"$MODE_SCRIPT" reload 2>/dev/null
+check '! logged "negotiated again"'
+# In bridge mode they ask the operator.
+rm -f "$ONU_ROOT/run/onu-pppoe1"
+echo "# bridge" >"$ONU_ROOT/run/onu.conf"
+"$MODE_SCRIPT" reload 2>/dev/null
+check 'logged "negotiated again" && [ "$(cat "$ONU_ROOT/run/onu-mode")" = bridge ]'
+check '[ ! -e "$ONU_ROOT/run/onu-wan-up" ]'
 teardown
 
 echo "a session whose interface went with the GEM interface under it is made again"
