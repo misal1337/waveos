@@ -29,7 +29,7 @@ import {
   type Tone,
   thermal,
 } from "../lib/state";
-import { conns, KINDS } from "./internet/conns";
+import { KINDS, used } from "./internet/conns";
 
 function Tile({
   to,
@@ -120,7 +120,7 @@ export function Overview() {
   const f = fibre(live);
   const s = session(live);
   /* How the ONU connects itself, when it is no bridge: each kind of its connections once. */
-  const modes = KINDS.filter((k) => conns(live).some((c) => c.kind === k))
+  const modes = KINDS.filter((k) => used(live).some((c) => c.kind === k))
     .map((k) => t(KIND_WORD[k]))
     .join(", ");
   const link = hostLink(live);

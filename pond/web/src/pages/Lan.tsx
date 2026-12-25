@@ -34,11 +34,12 @@ import { Field, SaveState, useChangeState } from "../components/Field";
 import { Filter } from "../components/Pager";
 import { QueryNote, QueryState } from "../components/Read";
 import { SidePanel, withPanel } from "../components/SidePanel";
-import { NotYet } from "../components/ui";
+import { Card, NotYet } from "../components/ui";
 import { useI18n } from "../i18n";
 import { duration } from "../lib/format";
 import { ip4, net4 } from "../lib/ipv4";
-import { subnet64, subnets64 } from "../lib/ipv6";
+import { prefix6, subnet64 } from "../lib/ipv6";
+import { poolFor } from "../lib/pool";
 import { ipv4, ipv4Cidr, mac, required, upTo, vlan, z } from "../lib/schemas";
 import {
   dmzs,
@@ -54,7 +55,7 @@ import {
   served,
   sessions,
 } from "../lib/state";
-import { type Conn, conns } from "./internet/conns";
+import { type Conn, conns, gives6 } from "./internet/conns";
 import { connName, hostSide, Mono, Sub, type T, useServices } from "./internet/shared";
 
 /* How long a device keeps its address: the choices, in seconds. */
@@ -76,12 +77,29 @@ export function netName(t: T, l: LanView, nets: Net[]) {
   return p ? connName(t, p.c) : l.conn;
 }
 
-/* The first /64 network of @conn's prefix that none of its other networks takes, in hex. */
-function freeSubnet(conn: string, others: LanView[], room: number) {
-  const taken = new Set(others.filter((l) => l.conn === conn && l.ipv6).map((l) => l.subnet6));
-  for (let n = 0; n < room; n++) if (!taken.has(n)) return n.toString(16);
-  return "0";
-}
+/* How the devices of a network get their IPv6, or that they get none. */
+const IPV6 = ["dhcp", "slaac", "static", "off"] as const;
+type Ipv6 = (typeof IPV6)[number];
+const IPV6_NAME = {
+  dhcp: "lan.ipv6Dhcp",
+  slaac: "lan.ipv6Slaac",
+  static: "lan.ipv6Static",
+  off: "lan.ipv6Off",
+} as const;
+const IPV6_HINT = {
+  dhcp: "lan.ipv6DhcpHint",
+  slaac: "lan.ipv6SlaacHint",
+  static: "lan.ipv6StaticHint",
+  off: "lan.ipv6OffHint",
+} as const;
+const mode6 = (l: LanView): Ipv6 =>
+  !l.ipv6 ? "off" : (IPV6.find((m) => m === l.mode6 && m !== "off") ?? "dhcp");
+
+/* An address of the ONU's in a network of IPv6, with its length. */
+const cidr6 = (s: string) => {
+  const p = prefix6(s);
+  return p != null && p.len >= 1 && p.len <= 127;
+};
 
 /* A name for a new network: the first "Sieć N" no other one has. */
 function suggestName(t: T, taken: LanView[]) {
@@ -195,7 +213,8 @@ function LanFields({
   routers: Conn[];
   all: LanView[];
   nets: Net[];
-  onDone: () => void;
+  /** Saved; @moved, the address the panel is at from now on, where the home network's changed. */
+  onDone: (moved?: string) => void;
   onCancel: () => void;
 }) {
   const { t, lang } = useI18n();
@@ -208,9 +227,10 @@ function LanFields({
   const mgmtSpans = mgmtNets(mgmt);
   const pins = x ? fixed(live).filter((f) => f.lan === x.id) : [];
   const nameOf = (l: LanView) => netName(t, l, nets);
-  /* The connection a network goes out through, whose IPv6 prefix it takes a /64 of. */
   const wanOf = (key: string) => routers.find((c) => c.key === key);
-  const roomOf = (c: Conn | undefined) => (c?.x.prefix ? subnets64(c.x.prefix) : 256);
+  /* Another network that has the IPv6 of @conn: one has it, the first with it on. */
+  const holder6 = (key: string) =>
+    others.find((l) => l.conn === key && l.ipv6 && !(x?.ipv6 && x.id < l.id));
   const schema = z
     .object({
       conn: z.string().check(z.minLength(1, t("form.required"))),
@@ -221,8 +241,8 @@ function LanFields({
       poolFrom: ipv4(t),
       poolTo: ipv4(t),
       lease: z.enum(LEASES),
-      ipv6: z.enum(["on", "off"]),
-      subnet: z.string().check(z.trim()),
+      ipv6: z.enum(IPV6),
+      address6: z.string().check(z.trim()),
     })
     .check(
       /*
@@ -232,23 +252,11 @@ function LanFields({
       z.superRefine((v, ctx) => {
         const net = net4(v.address);
         const fail = (
-          path: "name" | "address" | "poolFrom" | "poolTo" | "subnet",
+          path: "name" | "address" | "poolFrom" | "poolTo" | "address6",
           message: string,
         ) => ctx.addIssue({ code: "custom", path: [path], message, input: v[path] });
-        /*
-         * The /64 network is one the connection's prefix holds, 0 to ff of a
-         * /56, and none of its other networks'.
-         */
-        const w = wanOf(v.conn);
-        if (v.ipv6 === "on" && w && w.x.family !== "ipv4") {
-          const room = roomOf(w);
-          const id =
-            room === 1 ? 0 : /^[0-9a-f]{1,4}$/i.test(v.subnet) ? Number.parseInt(v.subnet, 16) : -1;
-          const twin = others.find((l) => l.conn === v.conn && l.ipv6 && l.subnet6 === id);
-          if (id < 0 || id >= room)
-            fail("subnet", t("lan.subnetBad", { max: (room - 1).toString(16) }));
-          else if (twin) fail("subnet", t("lan.subnetTaken", { name: nameOf(twin) }));
-        }
+        if (v.ipv6 === "static" && gives6(wanOf(v.conn)) && !holder6(v.conn) && !cidr6(v.address6))
+          fail("address6", t("form.ipv6Cidr"));
         /* Two networks of one name would be one in every list. */
         if (others.some((l) => nameOf(l).toLowerCase() === v.name.toLowerCase()))
           fail("name", t("lan.nameTaken"));
@@ -264,7 +272,8 @@ function LanFields({
         const onMgmt = net
           ? mgmtSpans.find((m) => net.first <= m.last && net.last >= m.first)
           : undefined;
-        if (net && onMgmt && v.vlan !== "") fail("address", t("lan.netMgmt", { net: net.text, mgmt: onMgmt.text }));
+        if (net && onMgmt && v.vlan !== "")
+          fail("address", t("lan.netMgmt", { net: net.text, mgmt: onMgmt.text }));
         /* The network's fixed addresses stay in it, none of them the stick's. */
         const stick = ip4(v.address.split("/")[0] ?? "");
         const out = net
@@ -274,7 +283,7 @@ function LanFields({
             })
           : undefined;
         if (out) fail("address", t("lan.netFixed", { ip: out.ip, name: out.name || out.mac }));
-        if (v.dhcp === "off") return;
+        if (v.dhcp === "off" && v.vlan !== "") return;
         if (!v.poolFrom) return fail("poolFrom", t("form.required"));
         if (!v.poolTo) return fail("poolTo", t("form.required"));
         const a = ip4(v.address.split("/")[0] ?? "");
@@ -315,8 +324,8 @@ function LanFields({
           poolFrom: x.poolFrom,
           poolTo: x.poolTo,
           lease: LEASES.find((l) => Number(l) === x.leaseS) ?? "86400",
-          ipv6: x.ipv6 ? "on" : "off",
-          subnet: x.subnet6.toString(16),
+          ipv6: mode6(x),
+          address6: x.address6,
         }
       : {
           conn,
@@ -324,33 +333,40 @@ function LanFields({
           vlan: freeVid,
           dhcp: "on",
           lease: "86400",
-          ipv6: wanOf(conn)?.x.family === "ipv4" ? "off" : "on",
-          subnet: freeSubnet(conn, all, roomOf(wanOf(conn))),
+          ipv6: "dhcp",
+          address6: "",
           ...suggest(all, mgmtSpans),
         },
   });
   const { errors, isDirty } = form.formState;
-  const [vid, address, dhcp, connKey, ipv6, subnet] = form.watch([
+  const [vid, address, picked, connKey, ipv6] = form.watch([
     "vlan",
     "address",
     "dhcp",
     "conn",
     "ipv6",
-    "subnet",
   ]);
+  /* The home network's server is always on: without it a device plugged in gets no address. */
+  const dhcp = vid === "" ? "on" : picked;
   const w = wanOf(connKey);
-  const v6 = !!w && w.x.family !== "ipv4";
+  const taken6 = gives6(w) ? holder6(connKey) : undefined;
+  const v6 = gives6(w) && !taken6;
   const prefix = w?.x.prefix ?? null;
-  const room = roomOf(w);
-  /* Another connection for a new network: the first /64 of its prefix free, unless one was typed. */
-  const connField = form.register("conn", {
+  /* The pool goes with the address, until one is typed. */
+  const poolTyped = useRef(false);
+  const addressField = form.register("address", {
     onChange: (e: { target: { value: string } }) => {
-      const key = e.target.value;
-      if (!x && !form.getFieldState("subnet").isDirty)
-        form.setValue("subnet", freeSubnet(key, all, roomOf(wanOf(key))));
+      const p = poolFor(e.target.value);
+      if (!p || poolTyped.current) return;
+      form.setValue("poolFrom", p.from);
+      form.setValue("poolTo", p.to);
     },
   });
-  const net6 = prefix ? subnet64(prefix, Number.parseInt(subnet || "0", 16)) : null;
+  const typedPool = {
+    onChange: () => {
+      poolTyped.current = true;
+    },
+  };
   const net = net4(address);
 
   /*
@@ -376,14 +392,27 @@ function LanFields({
         NAME: v.name,
         VLAN: v.vlan,
         ADDRESS: v.address,
-        DHCP: v.dhcp,
+        DHCP: v.vlan === "" ? "on" : v.dhcp,
         POOL_FROM: v.poolFrom,
         POOL_TO: v.poolTo,
         LEASE: v.lease,
-        IPV6: v6 ? v.ipv6 : "off",
-        IPV6_SUBNET: (Number.parseInt(v.subnet || "0", 16) || 0).toString(16),
+        /* What the connection cannot give stays as it is set. */
+        ...(v6
+          ? {
+              IPV6: v.ipv6 === "off" ? "off" : "on",
+              ...(v.ipv6 === "off" ? {} : { IPV6_MODE: v.ipv6 }),
+              ...(v.ipv6 === "static" ? { IPV6_ADDRESS: v.address6 } : {}),
+            }
+          : x
+            ? {}
+            : { IPV6: "off" }),
       },
-      { onSuccess: onDone },
+      {
+        onSuccess: () =>
+          onDone(
+            v.vlan === "" && x && v.address !== x.address ? v.address.split("/")[0] : undefined,
+          ),
+      },
     );
 
   const choices = x ? routers.filter((c) => c.key === x.conn) : routers;
@@ -399,7 +428,12 @@ function LanFields({
             <label htmlFor="lan-conn" className="text-sm font-semibold">
               {t("lan.conn")}
             </label>
-            <select id="lan-conn" className="select w-full" disabled={!!x} {...connField}>
+            <select
+              id="lan-conn"
+              className="select w-full"
+              disabled={!!x}
+              {...form.register("conn")}
+            >
               {choices.map((c) => (
                 <option key={c.key} value={c.key}>
                   {wan(t, c)}
@@ -428,17 +462,19 @@ function LanFields({
             placeholder="192.168.1.1/24"
             hint={t("lan.addressHint")}
             error={errors.address?.message}
-            {...form.register("address")}
+            {...addressField}
           />
-          <Choices
-            label={t("lan.dhcp")}
-            hint={t(dhcp === "on" ? "lan.dhcpOnHint" : "lan.dhcpOffHint")}
-            field={form.register("dhcp")}
-            options={[
-              { value: "on", label: t("lan.dhcpOn") },
-              { value: "off", label: t("lan.dhcpOff") },
-            ]}
-          />
+          {vid !== "" && (
+            <Choices
+              label={t("lan.dhcp")}
+              hint={t(dhcp === "on" ? "lan.dhcpOnHint" : "lan.dhcpOffHint")}
+              field={form.register("dhcp")}
+              options={[
+                { value: "on", label: t("lan.dhcpOn") },
+                { value: "off", label: t("lan.dhcpOff") },
+              ]}
+            />
+          )}
           {dhcp === "on" && (
             <>
               <div className="grid grid-cols-2 gap-4">
@@ -446,13 +482,13 @@ function LanFields({
                   label={t("lan.poolFrom")}
                   placeholder="192.168.1.100"
                   error={errors.poolFrom?.message}
-                  {...form.register("poolFrom")}
+                  {...form.register("poolFrom", typedPool)}
                 />
                 <Field
                   label={t("lan.poolTo")}
                   placeholder="192.168.1.199"
                   error={errors.poolTo?.message}
-                  {...form.register("poolTo")}
+                  {...form.register("poolTo", typedPool)}
                 />
               </div>
               <Choices
@@ -462,42 +498,35 @@ function LanFields({
               />
             </>
           )}
-          {/* IPv6 by SLAAC: a /64 of the prefix the connection has from the operator. */}
-          {v6 && w ? (
+          {v6 ? (
             <>
               <Choices
                 label={t("lan.ipv6")}
-                hint={t(ipv6 === "on" ? "lan.ipv6OnHint" : "lan.ipv6OffHint")}
+                hint={t(IPV6_HINT[ipv6])}
                 field={form.register("ipv6")}
-                options={[
-                  { value: "on", label: t("lan.ipv6On") },
-                  { value: "off", label: t("lan.ipv6Off") },
-                ]}
+                options={IPV6.map((m) => ({ value: m, label: t(IPV6_NAME[m]) }))}
               />
-              {ipv6 === "on" &&
-                (room === 1 && prefix ? (
-                  <p className="-mt-2 text-xs text-base-content/70">
-                    {t("lan.subnetWhole", { net: subnet64(prefix, 0) ?? prefix })}
-                  </p>
-                ) : (
-                  <Field
-                    label={t("lan.subnet")}
-                    placeholder="0"
-                    hint={
-                      net6
-                        ? t("lan.subnetHint", { max: (room - 1).toString(16), net: net6 })
-                        : t("lan.subnetWait", { name: connName(t, w) })
-                    }
-                    error={errors.subnet?.message}
-                    {...form.register("subnet")}
-                  />
-                ))}
+              {ipv6 === "static" && (
+                <Field
+                  label={t("lan.address6")}
+                  placeholder="2001:db8:1::1/64"
+                  error={errors.address6?.message}
+                  {...form.register("address6")}
+                />
+              )}
+              {ipv6 !== "off" && prefix && (
+                <p className="-mt-2 text-xs text-base-content/70">
+                  {t("lan.prefixNow")} <Mono>{prefix}</Mono>
+                </p>
+              )}
             </>
           ) : (
             <div className="grid gap-1">
               <span className="text-sm font-semibold">{t("lan.ipv6")}</span>
               <p className="text-xs text-base-content/70">
-                {t("lan.ipv6None", { name: w ? connName(t, w) : "" })}
+                {taken6
+                  ? t("lan.ipv6Taken", { name: nameOf(taken6) })
+                  : t("lan.ipv6None", { name: w ? connName(t, w) : "" })}
               </p>
             </div>
           )}
@@ -530,7 +559,7 @@ function LanForm({
   nets: Net[];
   all: LanView[];
   editing: LanView | null;
-  onDone: () => void;
+  onDone: (moved?: string) => void;
   /** Shuts the form; none while it is the page's only content, with no network yet. */
   onClose: (() => void) | undefined;
 }) {
@@ -551,7 +580,7 @@ function LanForm({
           <button
             type="button"
             className="btn btn-ghost btn-sm btn-square ml-auto text-base-content/70"
-            onClick={editing ? onDone : onClose}
+            onClick={editing ? () => onDone() : onClose}
             aria-label={t("internet.cancel")}
             title={t("internet.cancel")}
           >
@@ -567,11 +596,11 @@ function LanForm({
           routers={routers}
           all={all}
           nets={nets}
-          onDone={() => {
+          onDone={(moved) => {
             if (!editing) setRound((r) => r + 1);
-            onDone();
+            onDone(moved);
           }}
-          onCancel={onDone}
+          onCancel={() => onDone()}
         />
       ) : (
         /* The buttons stay, the one that adds off, so that nothing moves. */
@@ -1059,9 +1088,14 @@ function NetCard({
   onDevices: () => void;
 }) {
   const { t } = useI18n();
+  const { all } = useNets();
   const change = useLanChange();
   const state = useChangeState(change);
   const x = p.lan;
+  /* One network of a connection has its IPv6: the first that has it on. */
+  const how =
+    gives6(p.c) && all.find((l) => l.conn === x.conn && l.ipv6)?.id === x.id ? mode6(x) : "off";
+  const prefix = p.c.x.prefix;
   const list = leases(useLeases().data).filter((l) => l.lan === x.id);
   const net = net4(x.address);
   const remove = () => {
@@ -1083,10 +1117,12 @@ function NetCard({
           {t("lan.stickAt")} <Mono>{x.address.split("/")[0]}</Mono>
         </Sub>
         <Sub>
-          {!x.ipv6 || p.c.x.family === "ipv4" ? (
+          {how === "off" ? (
             t("lan.ipv6OffShort")
-          ) : p.c.x.prefix ? (
-            <Mono>{subnet64(p.c.x.prefix, x.subnet6) ?? p.c.x.prefix}</Mono>
+          ) : how === "static" ? (
+            <Mono>{x.address6}</Mono>
+          ) : prefix ? (
+            <Mono>{how === "slaac" ? (subnet64(prefix, 0) ?? prefix) : prefix}</Mono>
           ) : (
             t("lan.ipv6Wait")
           )}
@@ -1381,6 +1417,7 @@ export function useLanCounts() {
  * or changes one; @onDevices opens a network's devices.
  */
 function Nets({ onDevices }: { onDevices: (lan: number) => void }) {
+  const { t } = useI18n();
   const { all, routers, nets } = useNets();
   const leases = useLeases();
   const mgmt = useMgmt();
@@ -1401,6 +1438,8 @@ function Nets({ onDevices }: { onDevices: (lan: number) => void }) {
     setEditId(null);
     setOpen(false);
   };
+  /* The home network's new address, where the panel is from now on. */
+  const [moved, setMoved] = useState<string>();
   /* A network gone elsewhere leaves the form. */
   useEffect(() => {
     if (editId != null && !editing) setEditId(null);
@@ -1412,6 +1451,14 @@ function Nets({ onDevices }: { onDevices: (lan: number) => void }) {
     <div className={withPanel(shown)}>
       <div className="min-h-0">
         <QueryNote reads={[leases, mgmt]} aside />
+        {moved && (
+          <div role="status" className="alert alert-success alert-soft mb-4 text-base-content">
+            <span className="text-sm">
+              {t("lan.moved")}{" "}
+              <a className="link" href={`https://${moved}/`}>{`https://${moved}`}</a>
+            </span>
+          </div>
+        )}
         <Places
           routers={routers}
           nets={nets}
@@ -1428,7 +1475,10 @@ function Nets({ onDevices }: { onDevices: (lan: number) => void }) {
             nets={nets}
             all={all}
             editing={editing}
-            onDone={close}
+            onDone={(ip) => {
+              setMoved(ip);
+              close();
+            }}
             onClose={first ? undefined : close}
           />
         </SidePanel>
@@ -1445,6 +1495,13 @@ export function LanNets({ onDevices }: { onDevices: (lan: number) => void }) {
   useMgmt();
   if (!live) return null;
   if (!served(live, "lans")) return <NotYet>{t("notYet.nets")}</NotYet>;
+  /* In bridge mode the router behind the ONU has the LAN. */
+  if (conns(live).length === 0 && lans(live).length === 0)
+    return (
+      <Card title="LAN">
+        <p className="text-sm">{t("lan.bridge")}</p>
+      </Card>
+    );
   return <Nets onDevices={onDevices} />;
 }
 

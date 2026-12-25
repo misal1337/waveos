@@ -633,21 +633,26 @@ export const es: Dictionary = {
     poolStick: "La dirección de la ONU no debe estar dentro del pool.",
     lease: "Tiempo de concesión",
     ipv6: "IPv6 para los dispositivos",
-    ipv6On: "Activado",
+    ipv6Dhcp: "DHCPv6",
+    ipv6Slaac: "SLAAC",
+    ipv6Static: "Estática",
     ipv6Off: "Desactivado",
-    ipv6OnHint:
-      "Los dispositivos generan sus propias direcciones en una red /64 (SLAAC) y reciben los servidores de nombres del operador. El firewall de la ONU bloquea las conexiones desde internet hacia ellos.",
+    ipv6DhcpHint:
+      "Su router recibe el prefijo entero del operador (delegación de prefijo) para sus redes, y las protege con su propio firewall.",
+    ipv6SlaacHint:
+      "Cada dispositivo crea su dirección IPv6. El firewall de la ONU bloquea las conexiones desde internet hacia ellos.",
+    ipv6StaticHint:
+      "Las direcciones se escriben en cada dispositivo, del prefijo del operador. El firewall de la ONU bloquea las conexiones desde internet hacia ellos.",
     ipv6OffHint: "Los dispositivos de esta red solo tienen IPv4.",
-    ipv6None: "{name} no tiene IPv6, así que esta red solo tiene IPv4.",
+    ipv6None: "{name} no tiene IPv6 para una red local. Necesita PPPoE con IPv6.",
+    ipv6Taken: "La red {name} tiene el IPv6 de esta conexión.",
     ipv6OffShort: "sin IPv6",
     ipv6Wait: "IPv6 espera un prefijo",
-    subnet: "Número de subred",
-    subnetHint: "En hexadecimal, de 0 a {max}. Red: {net}.",
-    subnetWait:
-      "En hexadecimal, de 0 a ff. La red sale del prefijo una vez que {name} lo reciba del operador.",
-    subnetWhole: "La red toma todo el prefijo {net}.",
-    subnetBad: "El número de subred es un número hexadecimal de 0 a {max}.",
-    subnetTaken: "La red {name} de esta conexión ya tiene esta subred.",
+    address6: "Dirección IPv6 de la ONU",
+    prefixNow: "Prefijo actual del operador:",
+    moved: "Guardado. Los dispositivos reciben direcciones nuevas; esta página pasa a",
+    bridge:
+      "En modo puente, la LAN es de su router. Elija Router (HGU) en la página WAN para configurarla aquí.",
   },
   dos: {
     title: "Protección contra ataques",
@@ -979,7 +984,7 @@ export const es: Dictionary = {
     staysRouter: "en la ONU, router con NAT",
     modeTitle: "Modo de operación",
     modeHint:
-      "Cambia entre puente transparente (para tu propio router) y modo router plug-and-play con NAT y DHCP. Al aplicar se guarda y reinicia la ONU (~25 s).",
+      "Cambia entre puente transparente (para tu propio router) y modo router plug-and-play con NAT y DHCP.",
     modeBridge: "Puente (SFU)",
     modeBridgeHint:
       "Pasa el tráfico de fibra directo a tu propio router (UniFi, pfSense, OPNsense).",
@@ -991,9 +996,9 @@ export const es: Dictionary = {
     modeActive: "Activo",
     modeMgmtOnly: "Dirección de administración en Puente",
     modeMgmtOnlyHint:
-      "Tras reiniciar en modo Puente, accede al panel en {ip} usando una IP estática en tu PC (sin DHCP en modo Puente).",
+      "En modo Puente, accede al panel en {ip} usando una IP estática en tu PC (sin DHCP en modo Puente).",
     modeBridgeConfirm:
-      "¿Eliminar todas las conexiones WAN y redes locales, cambiar a modo Puente (SFU) y reiniciar?",
+      "¿Eliminar todas las conexiones WAN y redes locales y cambiar a modo Puente (SFU)?",
     modeWanType: "Conexión WAN",
     modeHome: "LAN",
     modeStatic: "IP estática",
@@ -1016,12 +1021,10 @@ export const es: Dictionary = {
     modeMacHint:
       "Déjalo vacío para usar la MAC predeterminada de la ONU, o ingresa la MAC de tu router ISP si tu proveedor la exige.",
     modeMacBad: "Ingresa una dirección MAC válida, p. ej. 00:00:5E:00:53:01.",
-    modeApplyReboot: "Aplicar y reiniciar",
-    modeRebootNote: "Guarda en flash y reinicia (~25 s). Luego abre https://{ip}.",
-    modeRebootRouter:
-      "¡Guardado! La ONU está reiniciando en modo Router (~25 s). Pon tu PC en DHCP (o reconecta Ethernet) y abre https://{ip}. Mantén reset 4+ s para restaurar fábrica.",
-    modeRebootBridge:
-      "¡Guardado! La ONU está reiniciando en modo Puente (~25 s). Pon tu PC en IP estática en esa subred y abre https://{ip}.",
+    modeApply: "Aplicar",
+    modeNote: "En vigor sin reiniciar.",
+    modeDoneRouter: "Guardado. La ONU ahora es un router. Esta página está en https://{ip}.",
+    modeDoneBridge: "Guardado. La ONU ahora es un puente. Esta página está en https://{ip}.",
     staysOnStick: "en la ONU",
     details: "Detalles: {name}",
     factIface: "Interfaz",

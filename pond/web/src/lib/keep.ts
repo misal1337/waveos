@@ -5,7 +5,7 @@
  * A change kept, whoever confirms it. Every page confirms what is on trial as
  * soon as it sees it (AppShell's TrialBar), so the form that made the change
  * may find nothing left to confirm: that is no failure as long as the change is
- * there and nothing waits. Only then may the ONU restart.
+ * there and nothing waits.
  */
 
 import { ApiError } from "../api/client";

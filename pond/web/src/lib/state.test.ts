@@ -64,6 +64,46 @@ describe("what the figures mean", () => {
     expect(session(both).up).toBe(true);
   });
 
+  it("shows the connection of the home network alone, where there is one", () => {
+    const [one] = LIVE.settings.sessions;
+    if (!one) throw new Error("the fixture has a session");
+    const used = {
+      ...one,
+      hands_on: false,
+      ipv4: null,
+      family: "ipv6" as const,
+      prefix: "2001:db8:1200::/56",
+      prefix_host: null,
+      aftr_now: "2001:db8:ffff::1",
+    };
+    const idle = { ...one, id: 2, hands_on: false, ppp: null, ipv4: null };
+    const home = {
+      id: 1,
+      conn: "pppoe:1",
+      vlan: "",
+      address: "192.168.1.1/24",
+      dhcp: "on" as const,
+      pool_from: "192.168.1.10",
+      pool_to: "192.168.1.254",
+      lease_s: 86_400,
+    };
+    const live = {
+      ...LIVE,
+      settings: { ...LIVE.settings, pass: null, sessions: [used, idle], lans: [home] },
+    };
+    expect(session(live)).toMatchObject({
+      up: true,
+      count: 1,
+      address: null,
+      prefix: "2001:db8:1200::/56",
+      routed: true,
+    });
+    expect(session(live).main?.aftrNow).toBe("2001:db8:ffff::1");
+    /* A network in a VLAN alone leaves the sum of all. */
+    const guests = { ...live, settings: { ...live.settings, lans: [{ ...home, vlan: "30" }] } };
+    expect(session(guests).count).toBe(2);
+  });
+
   it("reports an IPoE WAN connection when no PPPoE session is configured", () => {
     const withIpoe = {
       ...LIVE,

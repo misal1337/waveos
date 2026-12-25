@@ -625,21 +625,26 @@ export const en = {
     poolStick: "The ONU's address must not lie in the pool.",
     lease: "Lease time",
     ipv6: "IPv6 for the devices",
-    ipv6On: "On",
-    ipv6Off: "Off",
-    ipv6OnHint:
-      "The devices make their own addresses in a /64 network (SLAAC) and get the operator's name servers. The ONU's firewall blocks connections from the internet to them.",
+    ipv6Dhcp: "DHCPv6",
+    ipv6Slaac: "SLAAC",
+    ipv6Static: "Static",
+    ipv6Off: "Disabled",
+    ipv6DhcpHint:
+      "Your router gets the provider's whole prefix (prefix delegation) for its own networks, and its own firewall guards them.",
+    ipv6SlaacHint:
+      "Each device makes its own IPv6 address. The ONU's firewall blocks connections from the internet to them.",
+    ipv6StaticHint:
+      "Addresses are typed in on each device, from the provider's prefix. The ONU's firewall blocks connections from the internet to them.",
     ipv6OffHint: "The devices in this network have IPv4 only.",
-    ipv6None: "{name} has no IPv6, so this network has IPv4 only.",
+    ipv6None: "{name} has no IPv6 for a local network. It needs PPPoE with IPv6.",
+    ipv6Taken: "Network {name} has the IPv6 of this connection.",
     ipv6OffShort: "no IPv6",
     ipv6Wait: "IPv6 waits for a prefix",
-    subnet: "Subnet number",
-    subnetHint: "In hex, 0 to {max}. Network: {net}.",
-    subnetWait:
-      "In hex, 0 to ff. The network comes from the prefix once {name} has it from the operator.",
-    subnetWhole: "The network takes the whole prefix {net}.",
-    subnetBad: "The subnet number is a hex number from 0 to {max}.",
-    subnetTaken: "Network {name} of this connection has this subnet already.",
+    address6: "ONU's IPv6 address",
+    prefixNow: "Provider's prefix now:",
+    moved: "Saved. The devices get new addresses; this page moves to",
+    bridge:
+      "In bridge mode your router has the LAN. Choose Router (HGU) on the WAN page to set one here.",
   },
   dos: {
     title: "Protection from attacks",
@@ -967,7 +972,7 @@ export const en = {
     staysRouter: "on the ONU, router with NAT",
     modeTitle: "Operating mode",
     modeHint:
-      "Switch between transparent bridge (for your own router) and plug-and-play router mode with NAT and DHCP. Changes save and reboot the ONU (~25 s).",
+      "Switch between transparent bridge (for your own router) and plug-and-play router mode with NAT and DHCP.",
     modeBridge: "Bridge (SFU)",
     modeBridgeHint:
       "Passes fiber traffic straight through to your own router (UniFi, pfSense, OPNsense).",
@@ -979,9 +984,9 @@ export const en = {
     modeActive: "Active",
     modeMgmtOnly: "Bridge management address",
     modeMgmtOnlyHint:
-      "After rebooting in Bridge mode, reach the panel at {ip} using a static IP on your PC (no DHCP server in Bridge mode).",
+      "In Bridge mode, reach the panel at {ip} using a static IP on your PC (no DHCP server in Bridge mode).",
     modeBridgeConfirm:
-      "Remove all WAN connections and local networks, switch to Bridge (SFU) mode, and reboot?",
+      "Remove all WAN connections and local networks, and switch to Bridge (SFU) mode?",
     modeWanType: "WAN connection",
     modeHome: "LAN",
     modeStatic: "Static IP",
@@ -1004,12 +1009,10 @@ export const en = {
     modeMacHint:
       "Leave blank for the default ONU MAC, or enter your ISP router's MAC if your provider binds DHCP/PPPoE to it.",
     modeMacBad: "Enter a valid MAC address, e.g. 00:00:5E:00:53:01.",
-    modeApplyReboot: "Apply & Reboot",
-    modeRebootNote: "Saves to flash and reboots (~25 s). Afterward, connect to https://{ip}.",
-    modeRebootRouter:
-      "Saved! The ONU is rebooting into Router mode (~25 s). Set your PC to DHCP (or replug Ethernet), then open https://{ip}. Hold reset 4+ s anytime for factory defaults.",
-    modeRebootBridge:
-      "Saved! The ONU is rebooting into Bridge mode (~25 s). Set your PC to a static IP on that subnet, then open https://{ip}.",
+    modeApply: "Apply",
+    modeNote: "In force without a restart.",
+    modeDoneRouter: "Saved. The ONU is a router now. This page is at https://{ip}.",
+    modeDoneBridge: "Saved. The ONU is a bridge now. This page is at https://{ip}.",
     staysOnStick: "on the ONU",
     details: "Details: {name}",
     factIface: "Interface",

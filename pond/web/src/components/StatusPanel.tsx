@@ -17,7 +17,7 @@ import { bitrate, bytes, dbmText, decimal, duration, percent } from "../lib/form
 import { type Isp, logoOf, useIsp } from "../lib/isp";
 import { madeOf } from "../lib/kernel";
 import { fibre, hostLink, LIGHT_TONE, linkSpeed, memory, session, thermal } from "../lib/state";
-import { conns } from "../pages/internet/conns";
+import { used } from "../pages/internet/conns";
 import { DeviceLights } from "./DeviceLights";
 import { Dot } from "./ui";
 
@@ -85,7 +85,7 @@ export function StatusPanel() {
   const link = hostLink(live);
   const mem = memory(live);
   const th = thermal(live);
-  const kinds = [...new Set(conns(live).map((c) => c.kind))].map((k) =>
+  const kinds = [...new Set(used(live).map((c) => c.kind))].map((k) =>
     k === "static" ? t(KIND.static) : KIND[k],
   );
   const cpu = now?.cpuBusy;
@@ -167,7 +167,7 @@ export function StatusPanel() {
           {s.configured && (
             <Line name={t("overview.address4")}>
               <span key={s.address} className="soft-in">
-                {s.address ?? "–"}
+                {s.address ?? (s.main?.aftrNow ? "DS-Lite" : "–")}
               </span>
             </Line>
           )}

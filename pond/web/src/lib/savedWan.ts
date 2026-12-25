@@ -25,6 +25,8 @@ export function savedWan(live: Live | undefined) {
     service: ppp?.service ?? "",
     family: ppp?.family ?? ("both" as const),
     pppDns: ppp?.dnsSet ?? "",
+    dslite: ppp?.dslite ?? false,
+    aftr: ppp?.aftr ?? "",
     address: fixed?.address ?? "",
     gateway: fixed?.gateway ?? "",
     dns: fixed?.dnsSet ?? "",

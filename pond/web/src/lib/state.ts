@@ -167,6 +167,11 @@ export interface SessionView {
   service: string;
   /** The name servers set instead of the operator's. */
   dnsSet: string;
+  /** IPv4 over a session of IPv6 alone, by the gateway set or, with "", the operator's. */
+  dslite: boolean;
+  aftr: string;
+  /** The gateway IPv4 goes by now. */
+  aftrNow: string | null;
   vlan: string;
   mac: string;
   gem: string;
@@ -215,6 +220,9 @@ export function sessions(live: Live | undefined): SessionView[] {
     secretSet: x.secret_set,
     service: x.service ?? "",
     dnsSet: x.dns_set ?? "",
+    dslite: x.dslite === "on",
+    aftr: x.aftr ?? "",
+    aftrNow: x.aftr_now ?? null,
     vlan: x.vlan,
     mac: x.mac,
     gem: x.gem,
@@ -329,10 +337,18 @@ export interface InternetView {
   routed: boolean;
 }
 
+/**
+ * The connection the home network, the untagged one, goes out by: "pppoe:N" or
+ * "ipoe:N"; none where the stick has no such network.
+ */
+export const inUse = (live: Live | undefined) => lans(live).find((l) => l.vlan === "")?.conn;
+
+/** The connections in sum; with a home network, the one it goes out by alone. */
 export function session(live: Live | undefined): InternetView {
   const s = live?.settings;
-  const all = sessions(live);
-  const ip = ipoes(live);
+  const key = inUse(live);
+  const all = sessions(live).filter((x) => !key || `pppoe:${x.id}` === key);
+  const ip = ipoes(live).filter((x) => !key || `ipoe:${x.id}` === key);
   const main = all.find((x) => x.handsOn) ?? all[0] ?? null;
   const mainIp = ip.find((x) => x.up && x.ipv4) ?? ip[0] ?? null;
   const configured = all.length + ip.length > 0;
@@ -353,7 +369,7 @@ export function session(live: Live | undefined): InternetView {
           ? mainIp.ipv4
           : null,
     prefix:
-      all.find((x) => x.prefix && x.prefixHost)?.prefix ??
+      all.find((x) => x.prefix && (key || x.prefixHost))?.prefix ??
       ip.find((x) => x.up && x.prefix)?.prefix ??
       null,
     dns: s?.dns ? s.dns.split(/\s+/).filter(Boolean) : mainIp?.up ? mainIp.dns : [],
@@ -516,9 +532,8 @@ export interface LanView {
   poolFrom: string;
   poolTo: string;
   leaseS: number;
-  /** IPv6 for its devices, and the number of its /64 network in its connection's prefix. */
+  /** IPv6 for its devices. */
   ipv6: boolean;
-  subnet6: number;
   /** How they get it: "dhcp", "slaac" or "static", with the ONU's address then. */
   mode6: string;
   address6: string;
@@ -536,7 +551,6 @@ export function lans(live: Live | undefined): LanView[] {
     poolTo: x.pool_to,
     leaseS: x.lease_s,
     ipv6: x.ipv6 === "on",
-    subnet6: Number.parseInt(x.ipv6_subnet ?? "0", 16) || 0,
     mode6: x.ipv6_mode || "dhcp",
     address6: x.ipv6_address ?? "",
   }));

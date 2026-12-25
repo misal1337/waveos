@@ -10,12 +10,10 @@
  * - Router (HGU): single form for WAN (DHCP, Static IP, or PPPoE + VLAN +
  *   optional MAC clone) and LAN (gateway IP/subnet — may match the Bridge
  *   management IP, e.g. 192.168.1.1/24 — + DHCP On/Off).
- * - Apply & Reboot saves the configuration, commits it to /config, and cleanly
- *   reboots the ONU (~25 s) so there are no mid-trial disconnects or netifd
- *   bounce races.
+ * - Apply saves the configuration and puts it in force, without a restart.
  */
 
-import { Check, ExternalLink, Network, RotateCcw, Router } from "lucide-react";
+import { Check, ExternalLink, Network, Router } from "lucide-react";
 import { useMemo, useState } from "react";
 import { request } from "../../api/client";
 import {
@@ -23,7 +21,6 @@ import {
   useIpoeChange,
   useLanChange,
   useMgmt,
-  useRestart,
   useSessionChange,
   useSfpPvid,
 } from "../../api/config";
@@ -34,6 +31,7 @@ import { Field } from "../../components/Field";
 import { Badge, Card } from "../../components/ui";
 import { useI18n } from "../../i18n";
 import { ip4, net4 } from "../../lib/ipv4";
+import { ip6 } from "../../lib/ipv6";
 import { kept } from "../../lib/keep";
 import { poolFor } from "../../lib/pool";
 import { savedWan, type WanKind } from "../../lib/savedWan";
@@ -51,6 +49,12 @@ function validIpList(s: string): boolean {
   return parts.length === 0 || parts.every((p) => ip4(p) != null);
 }
 
+const validDns = (s: string) =>
+  s
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((p) => ip4(p) != null || ip6(p) != null);
+
 async function retry<T>(fn: () => Promise<T>): Promise<T> {
   for (let i = 0; ; i++) {
     try {
@@ -63,8 +67,7 @@ async function retry<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 /* Whether a connection of this kind can have IPv6 for the home network. */
-const has6 = (kind: WanKind, family: Family) =>
-  kind === "dhcp" || (kind === "pppoe" && family !== "ipv4");
+const has6 = (kind: WanKind, family: Family) => kind === "pppoe" && family !== "ipv4";
 
 export function ModeCard() {
   const { t } = useI18n();
@@ -112,13 +115,12 @@ export function ModeCard() {
   const passKept = saved.secretSet && pppUser.trim() === saved.user;
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [rebooting, setRebooting] = useState<{ target: Selected; ip: string } | null>(null);
+  const [done, setDone] = useState<{ target: Selected; ip: string } | null>(null);
 
   const ipoe = useIpoeChange();
   const session = useSessionChange();
   const lan = useLanChange();
   const changes = useChanges();
-  const restart = useRestart();
 
   const defaultLanAddr = mgmt?.gateway ? "192.168.100.1/24" : mgmtAddr;
   /* The home network is set on its own page; a new one starts with this address. */
@@ -134,7 +136,7 @@ export function ModeCard() {
   const serviceValid = SERVICE_NAME.test(service.trim());
   const pppValid =
     wanKind !== "pppoe" ||
-    (pppUser.trim() !== "" && (pppPass !== "" || passKept) && serviceValid && validIpList(pppDns));
+    (pppUser.trim() !== "" && (pppPass !== "" || passKept) && serviceValid && validDns(pppDns));
   const staticNet = net4(staticAddr);
   const staticGwNum = ip4(staticGw.trim());
   const staticValid =
@@ -147,7 +149,7 @@ export function ModeCard() {
 
   const canApplyRouter = vlanValid && vlan !== "" && macValid && pppValid && staticValid && !busy;
 
-  const applyRouterAndReboot = async () => {
+  const applyRouter = async () => {
     setErr(null);
     setBusy(true);
     try {
@@ -205,20 +207,26 @@ export function ModeCard() {
       await retry(() =>
         lan.mutateAsync(
           untaggedLan?.id === 1
-            ? { ID: "1", CONN: connKey, ...(gains6 ? { IPV6: "on" } : {}) }
+            ? {
+                ID: "1",
+                CONN: connKey,
+                ...(gains6 ? { IPV6: "on" } : {}),
+                /* A router gives addresses, always: without them the one behind it gets none. */
+                ...(untaggedLan.dhcp
+                  ? {}
+                  : { DHCP: "on", POOL_FROM: pool?.from, POOL_TO: pool?.to }),
+              }
             : {
                 ID: "1",
                 CONN: connKey,
                 NAME: "HOME",
                 VLAN: "",
                 ADDRESS: lanAddr,
-                /* A router gives addresses, always: without them the one behind it gets none. */
                 DHCP: "on",
                 POOL_FROM: pool?.from,
                 POOL_TO: pool?.to,
                 LEASE: "86400",
                 IPV6: has6(wanKind, family) ? "on" : "off",
-                IPV6_SUBNET: "0",
               },
         ),
       );
@@ -228,12 +236,8 @@ export function ModeCard() {
         async () => (await getSettings()).value,
         connKey,
       );
-      setRebooting({ target: "router", ip: gwIp });
-      try {
-        await restart.mutateAsync();
-      } catch {
-        /* Expected if the connection drops as the ONU restarts or flips PVID. */
-      }
+      setPppPass("");
+      setDone({ target: "router", ip: gwIp });
     } catch (e) {
       setErr(e instanceof Error ? e.message || String(e) : String(e));
     } finally {
@@ -241,13 +245,13 @@ export function ModeCard() {
     }
   };
 
-  const applyBridgeAndReboot = async () => {
+  const applyBridge = async () => {
     if (!window.confirm(t("internet.modeBridgeConfirm"))) return;
     setErr(null);
     setBusy(true);
     try {
       await request<{ ok: boolean }>("/api/system/bridge-mode", "");
-      setRebooting({ target: "bridge", ip: mgmtIp });
+      setDone({ target: "bridge", ip: mgmtIp });
     } catch (e) {
       setErr(e instanceof Error ? e.message || String(e) : String(e));
     } finally {
@@ -255,8 +259,8 @@ export function ModeCard() {
     }
   };
 
-  const showRouterForm = mode === "router" && live != null && !rebooting;
-  const showBridgeConfirm = mode === "bridge" && !isBridge && !rebooting;
+  const showRouterForm = mode === "router" && live != null && !done;
+  const showBridgeConfirm = mode === "bridge" && !isBridge && !done;
 
   return (
     <Card title={t("internet.modeTitle")}>
@@ -265,8 +269,9 @@ export function ModeCard() {
       <div className="grid gap-3 md:grid-cols-2">
         <button
           type="button"
-          disabled={busy || !!rebooting}
+          disabled={busy}
           onClick={() => {
+            setDone(null);
             setSelected("bridge");
             setErr(null);
           }}
@@ -288,8 +293,9 @@ export function ModeCard() {
 
         <button
           type="button"
-          disabled={busy || !!rebooting}
+          disabled={busy}
           onClick={() => {
+            setDone(null);
             setSelected("router");
             setErr(null);
           }}
@@ -328,10 +334,10 @@ export function ModeCard() {
             type="button"
             className="btn btn-primary btn-sm"
             disabled={busy}
-            onClick={applyBridgeAndReboot}
+            onClick={applyBridge}
           >
-            <RotateCcw className="size-4" />
-            {busy ? t("internet.saving") : t("internet.modeApplyReboot")}
+            <Check className="size-4" />
+            {busy ? t("internet.saving") : t("internet.modeApply")}
           </button>
         </div>
       )}
@@ -399,7 +405,7 @@ export function ModeCard() {
                     mono
                     value={pppDns}
                     onInput={(e) => setPppDns(e.currentTarget.value)}
-                    error={!validIpList(pppDns) ? t("internet.modeDnsBad") : undefined}
+                    error={!validDns(pppDns) ? t("form.addresses") : undefined}
                   />
                 </>
               )}
@@ -465,28 +471,26 @@ export function ModeCard() {
               type="button"
               className="btn btn-primary btn-sm"
               disabled={!canApplyRouter}
-              onClick={applyRouterAndReboot}
+              onClick={applyRouter}
             >
-              <RotateCcw className="size-4" />
-              {busy ? t("internet.saving") : t("internet.modeApplyReboot")}
+              <Check className="size-4" />
+              {busy ? t("internet.saving") : t("internet.modeApply")}
             </button>
-            <span className="text-xs text-base-content/70">
-              {t("internet.modeRebootNote", { ip: gwIp || mgmtIp })}
-            </span>
+            <span className="text-xs text-base-content/70">{t("internet.modeNote")}</span>
           </div>
         </div>
       )}
 
-      {rebooting && (
+      {done && (
         <div role="status" className="alert alert-success alert-soft mt-4 text-base-content">
           <Check className="size-4 shrink-0 text-success" aria-hidden />
           <span className="text-sm">
-            {rebooting.target === "router"
-              ? t("internet.modeRebootRouter", { ip: rebooting.ip })
-              : t("internet.modeRebootBridge", { ip: rebooting.ip })}
+            {done.target === "router"
+              ? t("internet.modeDoneRouter", { ip: done.ip })
+              : t("internet.modeDoneBridge", { ip: done.ip })}
           </span>
-          <a href={`https://${rebooting.ip}/`} className="btn btn-sm btn-primary" rel="noreferrer">
-            {`https://${rebooting.ip}`}
+          <a href={`https://${done.ip}/`} className="btn btn-sm btn-primary" rel="noreferrer">
+            {`https://${done.ip}`}
             <ExternalLink className="size-3.5" />
           </a>
         </div>

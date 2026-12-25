@@ -616,21 +616,26 @@ export const pl: Dictionary = {
     poolStick: "Adres wkładki nie może leżeć w puli.",
     lease: "Czas dzierżawy",
     ipv6: "IPv6 dla urządzeń",
-    ipv6On: "Włączone",
-    ipv6Off: "Wyłączone",
-    ipv6OnHint:
-      "Urządzenia same składają adres z podsieci /64 (SLAAC) i dostają DNS operatora. Połączenia z internetu do nich blokuje zapora wkładki.",
+    ipv6Dhcp: "DHCPv6",
+    ipv6Slaac: "SLAAC",
+    ipv6Static: "Statyczny",
+    ipv6Off: "Wyłączony",
+    ipv6DhcpHint:
+      "Router dostaje cały prefiks operatora (delegacja prefiksu) dla swoich sieci i sam je chroni zaporą.",
+    ipv6SlaacHint:
+      "Każde urządzenie tworzy swój adres IPv6. Połączenia z internetu do nich blokuje zapora ONU.",
+    ipv6StaticHint:
+      "Adresy wpisuje się w każdym urządzeniu, z prefiksu operatora. Połączenia z internetu do nich blokuje zapora ONU.",
     ipv6OffHint: "Urządzenia w tej sieci mają tylko IPv4.",
-    ipv6None: "{name} nie ma IPv6, więc ta sieć ma tylko IPv4.",
+    ipv6None: "{name} nie ma IPv6 dla sieci lokalnej. Potrzebne jest PPPoE z IPv6.",
+    ipv6Taken: "IPv6 tego połączenia ma sieć {name}.",
     ipv6OffShort: "bez IPv6",
     ipv6Wait: "IPv6 czeka na prefiks",
-    subnet: "Numer podsieci",
-    subnetHint: "Szesnastkowo, od 0 do {max}. Podsieć: {net}.",
-    subnetWait:
-      "Szesnastkowo, od 0 do ff. Podsieć wyjdzie z prefiksu, gdy {name} dostanie go od operatora.",
-    subnetWhole: "Sieć dostaje cały prefiks {net}.",
-    subnetBad: "Numer podsieci to liczba szesnastkowa od 0 do {max}.",
-    subnetTaken: "Tę podsieć ma już sieć {name} tego połączenia.",
+    address6: "Adres IPv6 ONU",
+    prefixNow: "Obecny prefiks operatora:",
+    moved: "Zapisano. Urządzenia dostaną nowe adresy; ta strona będzie pod",
+    bridge:
+      "W trybie mostu LAN należy do routera. Aby ustawić ją tutaj, wybierz Router (HGU) na stronie WAN.",
   },
   dos: {
     title: "Ochrona przed atakami",
@@ -958,7 +963,7 @@ export const pl: Dictionary = {
     staysRouter: "na ONU, router z NAT",
     modeTitle: "Tryb pracy",
     modeHint:
-      "Przełącz między przezroczystym mostkiem (dla własnego routera) a trybem routera z NAT i DHCP. Zastosowanie zapisuje i restartuje ONU (~25 s).",
+      "Przełącz między przezroczystym mostkiem (dla własnego routera) a trybem routera z NAT i DHCP.",
     modeBridge: "Mostek (SFU)",
     modeBridgeHint:
       "Przekazuje ruch światłowodowy bezpośrednio do własnego routera (UniFi, pfSense, OPNsense).",
@@ -970,9 +975,9 @@ export const pl: Dictionary = {
     modeActive: "Aktywny",
     modeMgmtOnly: "Adres zarządzania w trybie Mostek",
     modeMgmtOnlyHint:
-      "Po restarcie w trybie Mostek otwórz panel pod adresem {ip} ze statycznym IP na PC (brak DHCP w trybie Mostek).",
+      "W trybie Mostek otwórz panel pod adresem {ip} ze statycznym IP na PC (brak DHCP w trybie Mostek).",
     modeBridgeConfirm:
-      "Usunąć wszystkie połączenia WAN i sieci lokalne, przełączyć w tryb Mostek (SFU) i zrestartować?",
+      "Usunąć wszystkie połączenia WAN i sieci lokalne i przełączyć w tryb Mostek (SFU)?",
     modeWanType: "Połączenie WAN",
     modeHome: "LAN",
     modeStatic: "Statyczne IP",
@@ -995,12 +1000,10 @@ export const pl: Dictionary = {
     modeMacHint:
       "Pozostaw puste dla domyślnego MAC ONU lub wpisz MAC routera operatora, jeśli tego wymaga.",
     modeMacBad: "Podaj poprawny adres MAC, np. 00:00:5E:00:53:01.",
-    modeApplyReboot: "Zastosuj i zrestartuj",
-    modeRebootNote: "Zapisuje we flash i restartuje (~25 s). Następnie otwórz https://{ip}.",
-    modeRebootRouter:
-      "Zapisano! ONU restartuje się w trybie Router (~25 s). Ustaw PC na DHCP (lub przepnij Ethernet) i otwórz https://{ip}. Przytrzymaj reset 4+ s dla ustawień fabrycznych.",
-    modeRebootBridge:
-      "Zapisano! ONU restartuje się w trybie Mostek (~25 s). Ustaw statyczne IP na PC w tej podsieci i otwórz https://{ip}.",
+    modeApply: "Zastosuj",
+    modeNote: "Działa bez ponownego uruchamiania.",
+    modeDoneRouter: "Zapisano. ONU jest teraz routerem. Ta strona jest pod https://{ip}.",
+    modeDoneBridge: "Zapisano. ONU jest teraz mostkiem. Ta strona jest pod https://{ip}.",
     staysOnStick: "na wkładce",
     details: "Szczegóły: {name}",
     factIface: "Interfejs",

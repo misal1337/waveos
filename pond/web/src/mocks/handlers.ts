@@ -1636,6 +1636,8 @@ const stick = [
       if (body.VLAN !== undefined) x.vlan = body.VLAN;
       if (body.SERVICE !== undefined) x.service = body.SERVICE;
       if (body.DNS_SET !== undefined) x.dns_set = body.DNS_SET;
+      if (body.DSLITE !== undefined) x.dslite = body.DSLITE;
+      if (body.AFTR !== undefined) x.aftr = body.AFTR;
       if (body.MAC !== undefined) x.mac = body.MAC;
       if (body.FAMILY === "ipv4" || body.FAMILY === "ipv6" || body.FAMILY === "both")
         x.family = body.FAMILY;

@@ -10,7 +10,14 @@
 
 import type { Live } from "../../api/types";
 import type { Service } from "../../lib/omci";
-import { type IpoeView, ipoes, MAX_CONNS, type SessionView, sessions } from "../../lib/state";
+import {
+  type IpoeView,
+  inUse,
+  ipoes,
+  MAX_CONNS,
+  type SessionView,
+  sessions,
+} from "../../lib/state";
 import { hostSide } from "./shared";
 
 export const KINDS = ["pppoe", "static", "dhcp"] as const;
@@ -41,6 +48,19 @@ export function conns(live: Live | undefined): Conn[] {
       a.x.id - z.x.id,
   );
 }
+
+/** The connections in use: the home network's alone where there is one, else all. */
+export function used(live: Live | undefined): Conn[] {
+  const key = inUse(live);
+  return conns(live).filter((c) => !key || c.key === key);
+}
+
+/**
+ * Whether @c has IPv6 for a network behind the ONU: a PPPoE session that
+ * keeps its address, with IPv6.
+ */
+export const gives6 = (c: Conn | undefined) =>
+  c?.kind === "pppoe" && !c.x.pass && c.x.family !== "ipv4";
 
 /** Whether another connection can be added: seven of every kind together. */
 export function room(list: Conn[]) {
