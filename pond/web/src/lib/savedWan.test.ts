@@ -54,11 +54,6 @@ test("both saved: the type is the one in use, the other keeps its fields", () =>
   ]);
   expect(savedWan(live({ ...both, lans: [lan("ipoe:1")] })).kind).toBe("static");
 });
-test("IPv4 over IPv6 keeps what was set", () => {
-  const f = savedWan(live({ sessions: [{ ...ppp, dslite: "on", aftr: "aftr.example.net" }] }));
-  expect([f.dslite, f.aftr]).toEqual([true, "aftr.example.net"]);
-  expect(savedWan(live({ sessions: [ppp] })).dslite).toBe(false);
-});
 test("DHCP has no typed address", () => {
   const f = savedWan(live({ ipoe: [{ ...fixed, kind: "dhcp" }], lans: [lan("ipoe:1")] }));
   expect([f.kind, f.address, f.gateway, f.dns]).toEqual(["dhcp", "", "", ""]);

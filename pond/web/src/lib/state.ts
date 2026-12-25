@@ -167,11 +167,6 @@ export interface SessionView {
   service: string;
   /** The name servers set instead of the operator's. */
   dnsSet: string;
-  /** IPv4 over a session of IPv6 alone, by the gateway set or, with "", the operator's. */
-  dslite: boolean;
-  aftr: string;
-  /** The gateway IPv4 goes by now. */
-  aftrNow: string | null;
   vlan: string;
   mac: string;
   gem: string;
@@ -220,9 +215,6 @@ export function sessions(live: Live | undefined): SessionView[] {
     secretSet: x.secret_set,
     service: x.service ?? "",
     dnsSet: x.dns_set ?? "",
-    dslite: x.dslite === "on",
-    aftr: x.aftr ?? "",
-    aftrNow: x.aftr_now ?? null,
     vlan: x.vlan,
     mac: x.mac,
     gem: x.gem,

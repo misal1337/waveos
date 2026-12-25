@@ -333,10 +333,6 @@ static void pv_sessions(struct prov_buf *out, const struct account acct[SESSIONS
 			pv_key(out, name);
 			pv_strn(out, eq + 1, vlen);
 		}
-		/* The gateway IPv4 goes by now (DS-Lite), beside the one set. */
-		pv_comma(out);
-		pv_key(out, "aftr_now");
-		pv_session_fact(out, st, n, "aftr");
 		pv_comma(out);
 		pv_key(out, "hands_on");
 		pv_bool(out, session_hands(st, n, "ipv4"));
@@ -1367,8 +1363,8 @@ static void lans_drop(const char *text, const char *conn, char *change, size_t c
  * A session of the stick's own: ID, 1 to 7, or none for the first free one;
  * USER and SECRET, its account, an empty USER removing the session (an
  * absent SECRET keeps the one there is); VLAN, MAC, GEM, SERVICE, FAMILY,
- * DNS_SET, DSLITE, AFTR, PASS and HOST_VLAN. onu-config judges them, and takes over the WAN's settings of before,
- * which the first session took when it had none of its own. A session
+ * DNS_SET, PASS and HOST_VLAN. onu-config judges them, and takes over the WAN's
+ * settings of before, which the first session took when it had none of its own. A session
  * removed takes the networks that go out by it with it, and so does one
  * that hands its address down, PASS=on. Sessions and the IPoE connections
  * are seven at most together.
@@ -1379,8 +1375,7 @@ int prov_session_write(const char *val, char *err, size_t errcap,
 	static char text[TEXT_MAX], change[TEXT_MAX];
 	char id[VALUE_MAX], user[USER_MAX + 2], secret[SECRET_MAX + 2],
 		vlan[VALUE_MAX], mac[VALUE_MAX], gem[VALUE_MAX], fam[VALUE_MAX],
-		pass[VALUE_MAX], host[VALUE_MAX], service[VALUE_MAX], dns[VALUE_MAX],
-		dslite[VALUE_MAX], aftr[VALUE_MAX];
+		pass[VALUE_MAX], host[VALUE_MAX], service[VALUE_MAX], dns[VALUE_MAX];
 	const char *i = line_value(val, "ID", id, sizeof(id));
 	const char *u = line_value(val, "USER", user, sizeof(user));
 	const char *sec = line_value(val, "SECRET", secret, sizeof(secret));
@@ -1392,8 +1387,6 @@ int prov_session_write(const char *val, char *err, size_t errcap,
 	const char *h = line_value(val, "HOST_VLAN", host, sizeof(host));
 	const char *s = line_value(val, "SERVICE", service, sizeof(service));
 	const char *d = line_value(val, "DNS_SET", dns, sizeof(dns));
-	const char *t = line_value(val, "DSLITE", dslite, sizeof(dslite));
-	const char *a = line_value(val, "AFTR", aftr, sizeof(aftr));
 	struct account acct[SESSIONS];
 	char conn[16], key[32];
 	int n = 0;
@@ -1463,10 +1456,6 @@ int prov_session_write(const char *val, char *err, size_t errcap,
 			append(change, sizeof(change), &len, "SESSION%d_HOST_VLAN=%s\n", n, h);
 		if (d)
 			append(change, sizeof(change), &len, "SESSION%d_DNS_SET=%s\n", n, d);
-		if (t)
-			append(change, sizeof(change), &len, "SESSION%d_DSLITE=%s\n", n, t);
-		if (a)
-			append(change, sizeof(change), &len, "SESSION%d_AFTR=%s\n", n, a);
 		/*
 		 * A session that hands its address down, PASS on as told or
 		 * as it is (on, as a new one's, where the settings name

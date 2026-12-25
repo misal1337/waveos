@@ -167,7 +167,7 @@ export function StatusPanel() {
           {s.configured && (
             <Line name={t("overview.address4")}>
               <span key={s.address} className="soft-in">
-                {s.address ?? (s.main?.aftrNow ? "DS-Lite" : "–")}
+                {s.address ?? "–"}
               </span>
             </Line>
           )}

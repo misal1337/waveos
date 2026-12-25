@@ -1000,10 +1000,6 @@ export const es: Dictionary = {
       "En modo Puente, accede al panel en {ip} usando una IP estática en tu PC (sin DHCP en modo Puente).",
     modeBridgeConfirm:
       "¿Eliminar todas las conexiones WAN y redes locales y cambiar a modo Puente (SFU)?",
-    dslite: "IPv4 sobre IPv6",
-    aftr: "Puerta de enlace DS-Lite (AFTR, opcional)",
-    aftrHint: "Vacío para usar la que anuncia el operador.",
-    aftrBad: "Un nombre de host o una dirección IPv6.",
     modeWanType: "Conexión WAN",
     modeHome: "LAN",
     modeStatic: "IP estática",

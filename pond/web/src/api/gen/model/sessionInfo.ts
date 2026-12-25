@@ -21,15 +21,6 @@ export interface SessionInfo {
   mac: string;
   /** The name servers set instead of the operator's. */
   dns_set?: string;
-  /** Whether a session of IPv6 alone carries IPv4 as well (DS-Lite): "on" or "off". */
-  dslite?: string;
-  /** The gateway of DS-Lite set by hand; "" for the one the operator names. */
-  aftr?: string;
-  /**
-   * The address of the gateway IPv4 goes by now.
-   * @nullable
-   */
-  aftr_now?: string | null;
   /** The PPPoE service name asked for; "" for any. */
   service: string;
   family: Family;

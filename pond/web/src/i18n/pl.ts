@@ -979,10 +979,6 @@ export const pl: Dictionary = {
       "W trybie Mostek otwórz panel pod adresem {ip} ze statycznym IP na PC (brak DHCP w trybie Mostek).",
     modeBridgeConfirm:
       "Usunąć wszystkie połączenia WAN i sieci lokalne i przełączyć w tryb Mostek (SFU)?",
-    dslite: "IPv4 przez IPv6",
-    aftr: "Brama DS-Lite (AFTR, opcjonalnie)",
-    aftrHint: "Puste: ta, którą podaje operator.",
-    aftrBad: "Nazwa hosta albo adres IPv6.",
     modeWanType: "Połączenie WAN",
     modeHome: "LAN",
     modeStatic: "Statyczne IP",

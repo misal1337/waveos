@@ -2156,8 +2156,7 @@ static void test_panel_values(void)
 	      "with the service name it asks for");
 	check(strstr(s, "\"id\":1,") && strstr(s, "\"id\":2,") &&
 		      strstr(s, "\"family\":\"ipv6\",\"pass\":\"on\",\"host_vlan\":\"\","
-				"\"dns_set\":\"\",\"dslite\":\"off\",\"aftr\":\"\","
-				"\"aftr_now\":null,\"hands_on\":false"),
+				"\"dns_set\":\"\",\"hands_on\":false"),
 	      "both are served, both hand down in their own VLAN, and the IPv6 one no IPv4");
 	rc = prov_session_set("USER=third@example.net\nSECRET=example-secret\nVLAN=410\n"
 			      "FAMILY=ipv6\n",
@@ -2170,11 +2169,6 @@ static void test_panel_values(void)
 	s = settled(buf, sizeof(buf));
 	check(rc == 0 && file_has("/run/onu.conf", "SESSION3_PASS=off"),
 	      "a session that keeps its prefix on the stick is taken");
-	rc = prov_session_set("ID=2\nDSLITE=on\nAFTR=aftr.example.net\n", err, sizeof(err));
-	wait_taken();
-	check(rc == 0 && file_has("/run/onu.conf", "SESSION2_DSLITE=on\nSESSION2_AFTR=aftr.example.net") &&
-		      prov_session_set("ID=2\nAFTR=192.0.2.1\n", err, sizeof(err)) == -EINVAL,
-	      "a session of IPv6 alone carries IPv4 by a gateway of IPv6 (DS-Lite)");
 	rc = prov_session_set("ID=3\nPASS=on\nHOST_VLAN=37\n", err, sizeof(err));
 	s = settled(buf, sizeof(buf));
 	check(rc == 0 && file_has("/run/onu.conf", "SESSION3_PASS=on\nSESSION3_HOST_VLAN=37") &&

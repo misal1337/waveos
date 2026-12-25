@@ -988,10 +988,6 @@ export const en = {
       "In Bridge mode, reach the panel at {ip} using a static IP on your PC (no DHCP server in Bridge mode).",
     modeBridgeConfirm:
       "Remove all WAN connections and local networks, and switch to Bridge (SFU) mode?",
-    dslite: "IPv4 over IPv6",
-    aftr: "DS-Lite gateway (AFTR, optional)",
-    aftrHint: "Blank for the one your provider announces.",
-    aftrBad: "A host name or an IPv6 address.",
     modeWanType: "WAN connection",
     modeHome: "LAN",
     modeStatic: "Static IP",

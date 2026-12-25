@@ -5045,14 +5045,6 @@
                     "type": "string",
                     "description": "Name servers instead of the operator's, a blank apart; empty for the operator's."
                   },
-                  "DSLITE": {
-                    "type": "string",
-                    "description": "on or off: IPv4 over a session of IPv6 alone (DS-Lite)."
-                  },
-                  "AFTR": {
-                    "type": "string",
-                    "description": "The gateway of DS-Lite, a name or an IPv6 address; empty for the one the operator names."
-                  },
                   "FAMILY": {
                     "type": "string",
                     "description": "ipv4, ipv6 or both"
@@ -7743,21 +7735,6 @@
           "dns_set": {
             "type": "string",
             "description": "The name servers set instead of the operator's."
-          },
-          "dslite": {
-            "type": "string",
-            "description": "Whether a session of IPv6 alone carries IPv4 as well (DS-Lite): \"on\" or \"off\"."
-          },
-          "aftr": {
-            "type": "string",
-            "description": "The gateway of DS-Lite set by hand; \"\" for the one the operator names."
-          },
-          "aftr_now": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The address of the gateway IPv4 goes by now."
           },
           "service": {
             "type": "string",

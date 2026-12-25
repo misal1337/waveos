@@ -18,10 +18,6 @@ export type SetSessionBody = {
   SERVICE?: string;
   /** Name servers instead of the operator's, a blank apart; empty for the operator's. */
   DNS_SET?: string;
-  /** on or off: IPv4 over a session of IPv6 alone (DS-Lite). */
-  DSLITE?: string;
-  /** The gateway of DS-Lite, a name or an IPv6 address; empty for the one the operator names. */
-  AFTR?: string;
   /** ipv4, ipv6 or both */
   FAMILY?: string;
   /** on or off */

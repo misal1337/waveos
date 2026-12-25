@@ -76,7 +76,6 @@ describe("what the figures mean", () => {
       prefix_host: null,
       dns: "9.9.9.9",
       gateway: "192.0.2.1",
-      aftr_now: "2001:db8:ffff::1",
     };
     const idle = { ...one, id: 2, hands_on: false, ppp: null, ipv4: null };
     const home = {
@@ -102,7 +101,6 @@ describe("what the figures mean", () => {
       gateway: "192.0.2.1",
       routed: true,
     });
-    expect(session(live).main?.aftrNow).toBe("2001:db8:ffff::1");
     /* A network in a VLAN alone leaves the sum of all. */
     const guests = { ...live, settings: { ...live.settings, lans: [{ ...home, vlan: "30" }] } };
     expect(session(guests).count).toBe(2);
