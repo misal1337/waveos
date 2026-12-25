@@ -31,6 +31,7 @@ import { Field } from "../../components/Field";
 import { Badge, Card } from "../../components/ui";
 import { useI18n } from "../../i18n";
 import { ip4, net4 } from "../../lib/ipv4";
+import { ip6 } from "../../lib/ipv6";
 import { kept } from "../../lib/keep";
 import { poolFor } from "../../lib/pool";
 import { savedWan, type WanKind } from "../../lib/savedWan";
@@ -91,6 +92,12 @@ const splitDns = (x: string): [string, string] => {
   return [one, two];
 };
 
+/* A gateway of DS-Lite: a host's name, or an IPv6 address; "" for the operator's. */
+const validAftr = (s: string) =>
+  s === "" ||
+  ip6(s) != null ||
+  (s.length <= 63 && /[a-z]/i.test(s) && /^[a-z0-9-]+(\.[a-z0-9-]+)*$/i.test(s));
+
 async function retry<T>(fn: () => Promise<T>): Promise<T> {
   for (let i = 0; ; i++) {
     try {
@@ -135,6 +142,8 @@ export function ModeCard() {
   const [typedService, setService] = useState<string | null>(null);
   const [typedFamily, setFamily] = useState<Family | null>(null);
   const [typedPppDns, setPppDns] = useState<[string, string] | null>(null);
+  const [typedDslite, setDslite] = useState<boolean | null>(null);
+  const [typedAftr, setAftr] = useState<string | null>(null);
   const [typedAddr, setStaticAddr] = useState<string | null>(null);
   const [typedGw, setStaticGw] = useState<string | null>(null);
   const [typedDns, setStaticDns] = useState<[string, string] | null>(null);
@@ -145,6 +154,8 @@ export function ModeCard() {
   const service = typedService ?? saved.service;
   const family = typedFamily ?? saved.family;
   const pppDns = typedPppDns ?? splitDns(saved.pppDns);
+  const dslite = typedDslite ?? saved.dslite;
+  const aftr = typedAftr ?? saved.aftr;
   const staticAddr = typedAddr ?? saved.address;
   const staticGw = typedGw ?? saved.gateway;
   const staticDns = typedDns ?? splitDns(saved.dns);
@@ -178,7 +189,8 @@ export function ModeCard() {
     (pppUser.trim() !== "" &&
       (pppPass !== "" || passKept) &&
       serviceValid &&
-      pppDns.every(validDns));
+      pppDns.every(validDns) &&
+      (family !== "ipv6" || !dslite || validAftr(aftr.trim())));
   const staticNet = net4(staticAddr);
   const staticGwNum = ip4(staticGw.trim());
   const staticValid =
@@ -212,6 +224,9 @@ export function ModeCard() {
             MAC: cleanMac,
             FAMILY: family,
             DNS_SET: joinDns(...pppDns),
+            ...(family === "ipv6"
+              ? { DSLITE: dslite ? "on" : "off", ...(dslite ? { AFTR: aftr.trim() } : {}) }
+              : {}),
             SERVICE: service.trim(),
             /* The ONU keeps the address: its own network goes out by it. */
             PASS: "off",
@@ -443,6 +458,35 @@ export function ModeCard() {
                       ))}
                     </div>
                   </div>
+                  {family === "ipv6" && (
+                    <div className="grid content-start gap-1">
+                      <span className="text-sm font-semibold">{t("internet.dslite")}</span>
+                      <div className="join grid grid-cols-2">
+                        {([false, true] as const).map((on) => (
+                          <button
+                            key={String(on)}
+                            type="button"
+                            aria-pressed={dslite === on}
+                            className={`btn btn-sm join-item ${dslite === on ? "btn-primary" : ""}`}
+                            onClick={() => setDslite(on)}
+                          >
+                            {on ? "DS-Lite" : t("internet.modeOff")}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {family === "ipv6" && dslite && (
+                    <Field
+                      label={t("internet.aftr")}
+                      placeholder="aftr.example.net"
+                      hint={t("internet.aftrHint")}
+                      mono
+                      value={aftr}
+                      onInput={(e) => setAftr(e.currentTarget.value)}
+                      error={!validAftr(aftr.trim()) ? t("internet.aftrBad") : undefined}
+                    />
+                  )}
                   <DnsFields value={pppDns} onChange={setPppDns} hint={t("internet.modeDnsHint")} />
                 </>
               )}
