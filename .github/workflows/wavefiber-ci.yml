@@ -106,6 +106,7 @@ jobs:
         if: "!startsWith(github.ref, 'refs/tags/')"
         run: |
           echo "overlay=$(git ls-files 'br2-external/board/*/overlay/*' | sha256sum | cut -c1-16)" >>"$GITHUB_OUTPUT"
+          echo "linux=$(git rev-parse HEAD:linux | cut -c1-16)" >>"$GITHUB_OUTPUT"
 
       - name: Cache the build tree
         if: "!startsWith(github.ref, 'refs/tags/')"
@@ -114,7 +115,11 @@ jobs:
           path: |
             build
             !build/dl
-          key: tree-${{ steps.tree.outputs.overlay }}-${{ hashFiles('Makefile', 'buildroot/**', 'br2-external/package/**', 'br2-external/configs/**', 'br2-external/toolchain/**', 'br2-external/board/**', '!br2-external/board/*/overlay/**', '!br2-external/tests/**') }}
+          # The kernel is last in the key: a tree is saved for each, so that the
+          # kernel is built once, and a new one starts from the last tree.
+          key: tree-${{ steps.tree.outputs.overlay }}-${{ hashFiles('Makefile', 'buildroot/**', 'br2-external/package/**', 'br2-external/configs/**', 'br2-external/toolchain/**', 'br2-external/board/**', '!br2-external/board/*/overlay/**', '!br2-external/tests/**') }}-${{ steps.tree.outputs.linux }}
+          restore-keys: |
+            tree-${{ steps.tree.outputs.overlay }}-${{ hashFiles('Makefile', 'buildroot/**', 'br2-external/package/**', 'br2-external/configs/**', 'br2-external/toolchain/**', 'br2-external/board/**', '!br2-external/board/*/overlay/**', '!br2-external/tests/**') }}
 
       # The image names the tag of its commit as its version (post-build.sh). A
       # commit is tagged once its image and its checks are good, so the tag is
