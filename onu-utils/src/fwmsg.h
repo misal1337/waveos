@@ -104,9 +104,15 @@
  * The networks, the ways out, the WANs, the forwards, the DMZs and the
  * firewall's are lines of a file, which onu-apply writes:
  *
- *   lan IFNAME ADDRESS/LEN   a network: its interface and its addresses
- *   out IFNAME               an interface the networks go out by, or with
- *                            a '*' at its end every one whose name begins so
+ *   lan IFNAME ADDRESS/LEN [open6]
+ *                            a network: its interface and its addresses; with
+ *                            open6 its IPv6 goes to a router that has the
+ *                            operator's prefix and a firewall of its own, and
+ *                            comes in unjudged, as the switch's engine, which
+ *                            keeps no state of IPv6, would take it in
+ *   out IFNAME [plain]       an interface the networks go out by, or with
+ *                            a '*' at its end every one whose name begins so;
+ *                            plain is one whose far end does the NAT (DS-Lite)
  *   wan IFNAME               a connection's GEM interface
  *   offload off              no flowtable: the CPU carries every flow
  *   fwd IFNAME ADDR PROTO PORTS DEV PORT
@@ -174,16 +180,19 @@ struct fw_lan {
 	char ifname[FW_IFNAMSIZ];
 	uint32_t net;
 	uint8_t len;
+	bool open6;
 };
 
 /**
  * struct fw_out - An interface the networks go out by.
  * @ifname: its name, or the beginning of the names when @prefix
  * @prefix: whether it stands for every interface whose name begins so
+ * @plain: whether nothing is translated there
  */
 struct fw_out {
 	char ifname[FW_IFNAMSIZ];
 	bool prefix;
+	bool plain;
 };
 
 /**
@@ -425,8 +434,9 @@ size_t fw_batch_clear(char *buf, size_t cap, uint32_t seq, uint32_t *last);
  *                           a link a session hands its address down by, with
  *                           the DHCP server, and its prefix, with the DHCPv6
  *                           server
- *   lan IFNAME [dhcp] [mgmt]
- *                           a local network's interface, with its DHCP server
+ *   lan IFNAME [dhcp] [dhcp6] [mgmt]
+ *                           a local network's interface, with its DHCP server,
+ *                           what a network with the stick's IPv6 needs
  *                           and optional local panel/SSH management access
  *   ping in|lans            a ping answered from the operator's side, or from
  *                           the host side's networks
@@ -457,7 +467,7 @@ enum fw_guard_kind {
  * @kind: %FW_G_SESSION, %FW_G_IPOE, %FW_G_LINK or %FW_G_LAN
  * @dhcp: with a DHCP server (a link's, a network's) or client (an IPoE
  *        connection's)
- * @dhcp6: with the DHCPv6 server (a link's)
+ * @dhcp6: with the DHCPv6 server and the stick as an IPv6 router
  */
 struct fw_gif {
 	struct fw_out dev;

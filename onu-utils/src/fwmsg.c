@@ -346,7 +346,7 @@ int fw_spec_line(struct fw_spec *s, const char *line, char *err, size_t errcap)
 		s->ndmzs++;
 		return 0;
 	}
-	if (n == 3 && !strcmp(word, "lan")) {
+	if ((n == 3 || (n == 4 && !strcmp(c, "open6"))) && !strcmp(word, "lan")) {
 		struct fw_lan *l = &s->lan[s->nlans];
 
 		if (s->nlans == FW_LANS_MAX || !ifname_ok(a) ||
@@ -356,10 +356,11 @@ int fw_spec_line(struct fw_spec *s, const char *line, char *err, size_t errcap)
 		}
 		/* ifname_ok() took no more than the field holds. */
 		memcpy(l->ifname, a, strlen(a) + 1);
+		l->open6 = n == 4;
 		s->nlans++;
 		return 0;
 	}
-	if (n == 2 && !strcmp(word, "out")) {
+	if ((n == 2 || (n == 3 && !strcmp(b, "plain"))) && !strcmp(word, "out")) {
 		size_t len = strlen(a);
 		bool prefix = len > 1 && a[len - 1] == '*';
 
@@ -373,6 +374,7 @@ int fw_spec_line(struct fw_spec *s, const char *line, char *err, size_t errcap)
 			if (!strcmp(s->out[i].ifname, a) && s->out[i].prefix == prefix)
 				return 0;
 		memcpy(s->out[s->nouts].ifname, a, len + 1);
+		s->out[s->nouts].plain = n == 3;
 		s->out[s->nouts++].prefix = prefix;
 		return 0;
 	}
@@ -813,6 +815,21 @@ static void guard(struct batch *bt, const struct fw_out *in, const struct fw_out
 	rule_end(bt, nlh, exprs);
 }
 
+/* What comes in by @in to a network with a router of its own IPv6, accepted. */
+static void open6(struct batch *bt, const struct fw_out *in, const struct fw_lan *l)
+{
+	static const uint8_t ipv6 = NFPROTO_IPV6;
+	struct nlattr *exprs;
+	struct nlmsghdr *nlh = rule_begin(bt, FORWARD, &exprs);
+
+	ifname_out(nlh, NFT_META_IIFNAME, in);
+	ifname_is(nlh, NFT_META_OIFNAME, l->ifname, false);
+	meta(nlh, NFT_META_NFPROTO);
+	cmp(nlh, NFT_CMP_EQ, &ipv6, sizeof(ipv6));
+	verdict(nlh, NF_ACCEPT);
+	rule_end(bt, nlh, exprs);
+}
+
 /* Network @l as an interface of guard(). */
 static struct fw_out lan_if(const struct fw_lan *l)
 {
@@ -1192,10 +1209,14 @@ size_t fw_batch(const struct fw_spec *s, char *buf, size_t cap, uint32_t seq,
 	accept_answers(&bt, FORWARD);
 	if (forwards)
 		accept_forwarded(&bt);
+	for (int i = 0; i < s->nlans; i++)
+		for (int o = 0; s->lan[i].open6 && o < s->nouts; o++)
+			open6(&bt, &s->out[o], &s->lan[i]);
 	guards(&bt, s);
 	for (int i = 0; i < s->nlans; i++)
 		for (int o = 0; o < s->nouts; o++)
-			masquerade(&bt, &s->lan[i], &s->out[o]);
+			if (!s->out[o].plain)
+				masquerade(&bt, &s->lan[i], &s->out[o]);
 	for (int i = 0; i < s->nfwds; i++)
 		forward_rule(&bt, &s->fwd[i], (uint32_t)i + 1);
 	for (int i = 0; i < s->ndmzs; i++)
@@ -1239,14 +1260,14 @@ static bool dev_of(char *v, struct fw_out *o)
 }
 
 /* The words after an interface of the guard: what its programs take, each once. */
-static bool takes_of(struct fw_gif *f, const char *a, const char *b)
+static bool takes_of(struct fw_gif *f, const char *const w[3])
 {
-	const char *w[2] = { a, b };
 
-	for (int i = 0; i < 2 && *w[i]; i++) {
+	for (int i = 0; i < 3 && *w[i]; i++) {
 		if (!strcmp(w[i], "dhcp") && !f->dhcp && f->kind != FW_G_SESSION)
 			f->dhcp = true;
-		else if (!strcmp(w[i], "dhcp6") && !f->dhcp6 && f->kind == FW_G_LINK)
+		else if (!strcmp(w[i], "dhcp6") && !f->dhcp6 &&
+			 (f->kind == FW_G_LINK || f->kind == FW_G_LAN))
 			f->dhcp6 = true;
 		else if (!strcmp(w[i], "mgmt") && !f->mgmt && f->kind == FW_G_LAN)
 			f->mgmt = true;
@@ -1264,12 +1285,13 @@ int fw_guard_line(struct fw_guard *g, const char *line, char *err, size_t errcap
 		[FW_G_LINK] = "link",
 		[FW_G_LAN] = "lan",
 	};
-	char word[16], a[64] = "", b[64] = "", c[64] = "", x[2];
+	char word[16], a[64] = "", b[64] = "", c[64] = "", d[64] = "", x[2];
+	const char *const takes[] = { b, c, d };
 	int n;
 
 	if (!*line || *line == '#')
 		return 0;
-	n = sscanf(line, "%15s %63s %63s %63s %1s", word, a, b, c, x);
+	n = sscanf(line, "%15s %63s %63s %63s %63s %1s", word, a, b, c, d, x);
 	if (n == 2 && !strcmp(word, "mgmt")) {
 		struct fw_out m;
 
@@ -1299,12 +1321,12 @@ int fw_guard_line(struct fw_guard *g, const char *line, char *err, size_t errcap
 			g->ping_lans = true;
 		return 0;
 	}
-	for (size_t k = 0; n >= 2 && n <= 4 && k < ARRAY_SIZE(kinds); k++) {
+	for (size_t k = 0; n >= 2 && n <= 5 && k < ARRAY_SIZE(kinds); k++) {
 		struct fw_gif f = { .kind = (uint8_t)k };
 
 		if (strcmp(word, kinds[k]))
 			continue;
-		if (g->ngifs == FW_GUARD_IFS_MAX || !dev_of(a, &f.dev) || !takes_of(&f, b, c)) {
+		if (g->ngifs == FW_GUARD_IFS_MAX || !dev_of(a, &f.dev) || !takes_of(&f, takes)) {
 			snprintf(err, errcap, "%.40s: no interface of the guard", line);
 			return -1;
 		}
@@ -1442,8 +1464,8 @@ static void take_gif(struct batch *bt, const struct fw_guard *g, const struct fw
 		take_tcp(bt, &f->dev, 443);
 		take_tcp(bt, &f->dev, 22);
 	}
-	/* A local network carries no IPv6 of the stick's (onu-apply). */
-	if (f->kind != FW_G_LAN) {
+	/* A local network without the stick's IPv6 has no neighbours to answer. */
+	if (f->kind != FW_G_LAN || f->dhcp6) {
 		take_icmp(bt, &f->dev, IPPROTO_ICMPV6, ND_NEIGHBOR_SOLICIT);
 		take_icmp(bt, &f->dev, IPPROTO_ICMPV6, ND_NEIGHBOR_ADVERT);
 	}
