@@ -35,6 +35,7 @@ import { useI18n } from "../../i18n";
 import { ip4, net4 } from "../../lib/ipv4";
 import { kept } from "../../lib/keep";
 import { poolFor } from "../../lib/pool";
+import { savedWan, type WanKind } from "../../lib/savedWan";
 import { SERVICE_NAME } from "../../lib/schemas";
 import { lans } from "../../lib/state";
 import { internetVlan } from "../../lib/vlans";
@@ -42,7 +43,6 @@ import { conns } from "./conns";
 import { useServices } from "./shared";
 import { useVlanKind, VlanField, vlanOptions } from "./VlanField";
 
-type WanKind = "dhcp" | "static" | "pppoe";
 type Selected = "bridge" | "router";
 
 function validIpList(s: string): boolean {
@@ -82,16 +82,27 @@ export function ModeCard() {
   const [selected, setSelected] = useState<Selected | null>(null);
   const mode: Selected = selected ?? (isRouter ? "router" : "bridge");
 
-  const [wanKind, setWanKind] = useState<WanKind>("pppoe");
+  /* What is typed; until then each field shows what the ONU has. */
+  const saved = savedWan(live);
+  const [typedKind, setWanKind] = useState<WanKind | null>(null);
   const [typedVlan, setVlan] = useState<string | null>(null);
-  const [wanMac, setWanMac] = useState("");
-  const [pppUser, setPppUser] = useState("");
+  const [typedMac, setWanMac] = useState<string | null>(null);
+  const [typedUser, setPppUser] = useState<string | null>(null);
   const [pppPass, setPppPass] = useState("");
-  const [service, setService] = useState("");
-  const [staticAddr, setStaticAddr] = useState("");
-  const [staticGw, setStaticGw] = useState("");
-  const [staticDns, setStaticDns] = useState("");
-  const [lanAddr, setLanAddr] = useState("");
+  const [typedService, setService] = useState<string | null>(null);
+  const [typedAddr, setStaticAddr] = useState<string | null>(null);
+  const [typedGw, setStaticGw] = useState<string | null>(null);
+  const [typedDns, setStaticDns] = useState<string | null>(null);
+  const [typedLan, setLanAddr] = useState<string | null>(null);
+  const wanKind = typedKind ?? saved.kind;
+  const wanMac = typedMac ?? saved.mac(wanKind);
+  const pppUser = typedUser ?? saved.user;
+  const service = typedService ?? saved.service;
+  const staticAddr = typedAddr ?? saved.address;
+  const staticGw = typedGw ?? saved.gateway;
+  const staticDns = typedDns ?? saved.dns;
+  /* The password is never read back: the one the ONU has stays unless another is typed. */
+  const passKept = saved.secretSet && pppUser.trim() === saved.user;
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [rebooting, setRebooting] = useState<{ target: Selected; ip: string } | null>(null);
@@ -103,7 +114,7 @@ export function ModeCard() {
   const restart = useRestart();
 
   const defaultLanAddr = mgmt?.gateway ? "192.168.100.1/24" : mgmtAddr;
-  const effectiveLanAddr = lanAddr || untaggedLan?.address || defaultLanAddr;
+  const effectiveLanAddr = typedLan ?? (untaggedLan?.address || defaultLanAddr);
   const parsedLan = net4(effectiveLanAddr);
   const gwIp = effectiveLanAddr.split("/")[0]?.trim() ?? "";
   const gwNum = ip4(gwIp);
@@ -120,13 +131,14 @@ export function ModeCard() {
     parsedLan.first <= mgmtNet.last &&
     parsedLan.last >= mgmtNet.first;
 
-  /* The VLAN page's, until another is typed. */
-  const vlan = typedVlan ?? internetVlan(pvid, mgmt?.vlan);
+  /* The connection's, or the VLAN page's, until another is typed. */
+  const vlan = typedVlan ?? (saved.vlan(wanKind) || internetVlan(pvid, mgmt?.vlan));
   const vlanValid = vlan === "" || (/^\d+$/.test(vlan) && +vlan >= 1 && +vlan <= 4094);
   const cleanMac = wanMac.trim().replace(/-/g, ":").toUpperCase();
   const macValid = cleanMac === "" || /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(cleanMac);
   const serviceValid = SERVICE_NAME.test(service.trim());
-  const pppValid = wanKind !== "pppoe" || (pppUser.trim() !== "" && pppPass !== "" && serviceValid);
+  const pppValid =
+    wanKind !== "pppoe" || (pppUser.trim() !== "" && (pppPass !== "" || passKept) && serviceValid);
   const staticNet = net4(staticAddr);
   const staticGwNum = ip4(staticGw.trim());
   const staticValid =
@@ -145,41 +157,51 @@ export function ModeCard() {
     setBusy(true);
     try {
       const connKey = wanKind === "pppoe" ? "pppoe:1" : "ipoe:1";
+      /* The other type's connection stays saved; in one VLAN it may not have a MAC of its own. */
+      const other = saved.otherMac(wanKind);
+      if (cleanMac && other && other.toUpperCase() !== cleanMac)
+        await retry(() => (wanKind === "pppoe" ? ipoe : session).mutateAsync({ ID: "1", MAC: "" }));
       if (wanKind === "pppoe") {
-        await session.mutateAsync({
-          ID: "1",
-          USER: pppUser.trim(),
-          SECRET: pppPass,
-          VLAN: vlan,
-          GEM: "auto",
-          MAC: cleanMac,
-          FAMILY: "both",
-          SERVICE: service.trim(),
-          /* The ONU keeps the address: its own network goes out by it. */
-          PASS: "off",
-          HOST_VLAN: "",
-        });
+        await retry(() =>
+          session.mutateAsync({
+            ID: "1",
+            USER: pppUser.trim(),
+            SECRET: pppPass || undefined,
+            VLAN: vlan,
+            GEM: "auto",
+            MAC: cleanMac,
+            FAMILY: "both",
+            SERVICE: service.trim(),
+            /* The ONU keeps the address: its own network goes out by it. */
+            PASS: "off",
+            HOST_VLAN: "",
+          }),
+        );
       } else if (wanKind === "static") {
-        await ipoe.mutateAsync({
-          ID: "1",
-          KIND: "static",
-          VLAN: vlan,
-          GEM: "auto",
-          MAC: cleanMac,
-          FAMILY: "ipv4",
-          ADDRESS: staticAddr.trim(),
-          GATEWAY: staticGw.trim(),
-          DNS: staticDns.trim(),
-        });
+        await retry(() =>
+          ipoe.mutateAsync({
+            ID: "1",
+            KIND: "static",
+            VLAN: vlan,
+            GEM: "auto",
+            MAC: cleanMac,
+            FAMILY: "ipv4",
+            ADDRESS: staticAddr.trim(),
+            GATEWAY: staticGw.trim(),
+            DNS: staticDns.trim(),
+          }),
+        );
       } else {
-        await ipoe.mutateAsync({
-          ID: "1",
-          KIND: "dhcp",
-          VLAN: vlan,
-          GEM: "auto",
-          MAC: cleanMac,
-          FAMILY: "both",
-        });
+        await retry(() =>
+          ipoe.mutateAsync({
+            ID: "1",
+            KIND: "dhcp",
+            VLAN: vlan,
+            GEM: "auto",
+            MAC: cleanMac,
+            FAMILY: "both",
+          }),
+        );
       }
 
       await retry(() =>
@@ -231,7 +253,7 @@ export function ModeCard() {
     }
   };
 
-  const showRouterForm = mode === "router" && (!isRouter || selected === "router") && !rebooting;
+  const showRouterForm = mode === "router" && live != null && !rebooting;
   const showBridgeConfirm = mode === "bridge" && !isBridge && !rebooting;
 
   return (
@@ -267,7 +289,6 @@ export function ModeCard() {
           disabled={busy || !!rebooting}
           onClick={() => {
             setSelected("router");
-            if (!lanAddr) setLanAddr(untaggedLan?.address || defaultLanAddr);
             setErr(null);
           }}
           className={`flex flex-col gap-1 rounded-box border p-3 text-left transition-colors ${
@@ -344,6 +365,8 @@ export function ModeCard() {
                     label={t("internet.modePassword")}
                     secret
                     value={pppPass}
+                    placeholder={passKept ? t("internet.passwordSaved") : undefined}
+                    hint={passKept ? t("internet.passwordKept") : undefined}
                     onInput={(e) => setPppPass(e.currentTarget.value)}
                   />
                 </>
