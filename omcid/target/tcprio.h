@@ -23,7 +23,11 @@
  *                                 for the management address alone: the
  *                                 switch's trap of its IPv4 (3), and in
  *                                 software the management VLAN's tag for that
- *                                 (4) and for ARP that asks for it (5)
+ *                                 (4) and for ARP that asks for it (5). For
+ *                                 an untagged network of the stick's own 3
+ *                                 alone: the tag of its connection's VLAN,
+ *                                 or without one the trap
+ *   3          onu-mgmt  pon      the tag of that VLAN taken away
  *   6-7        omcid  sfp         while the PVID leads nowhere, the trap of
  *                                 the untagged ARP (6) and the drop of the
  *                                 other untagged frames (7)

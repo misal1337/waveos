@@ -421,6 +421,26 @@ void lan_mgmt_sync(bool active)
 }
 
 /*
+ * The VLAN the untagged network $1 is in inside the switch: its connection's,
+ * when it is the one network, so that the switch forwards its flows itself;
+ * else "1", for none. With several networks the tag cannot be taken from all
+ * that comes in that VLAN, and the CPU forwards the untagged one's.
+ */
+static char *untagged_vlan(int l, int count, char *out)
+{
+	const char *conn = lan_conn(l);
+
+	out[0] = '\0';
+	if (count == 1 && starts(conn, "pppoe:"))
+		session_vlan(atoi(conn + 6), out);
+	else if (count == 1 && starts(conn, "ipoe:"))
+		ipoe_vlan(atoi(conn + 5), out);
+	if (!*out)
+		copy_val(out, "1");
+	return out;
+}
+
+/*
  * An untagged network of the stick's own has the host's untagged frames,
  * whatever PVID the store holds, a service's too: onu-pvid keeps that one for
  * when the network goes. In a trial it follows the management interface: the
@@ -429,7 +449,7 @@ void lan_mgmt_sync(bool active)
 void lan_pvid_sync(bool active)
 {
 	char marker[PATH_MAX], pvid_path[PATH_MAX];
-	char cur_pvid[VAL], ifn[VAL];
+	char cur_pvid[VAL], ifn[VAL], vlan[VAL];
 	int l[MAX_LANS], c = active ? lans(l) : 0;
 	bool has_untagged = false;
 
@@ -439,6 +459,7 @@ void lan_pvid_sync(bool active)
 	for (int i = 0; i < c; i++) {
 		if (!strcmp(lan_if(l[i], ifn), "eth0")) {
 			has_untagged = true;
+			untagged_vlan(l[i], c, vlan);
 			break;
 		}
 	}
@@ -446,7 +467,7 @@ void lan_pvid_sync(bool active)
 	PATHF(pvid_path, "%s/run/onu-pvid", g_root);
 	if (has_untagged) {
 		if (state_field(pvid_path, "PVID", cur_pvid)) {
-			write_text(marker, "1\n", 2);
+			write_line(marker, vlan);
 			if (run(0, "onu-pvid", "runtime", "1", NULL))
 				rm_f(marker);
 		}

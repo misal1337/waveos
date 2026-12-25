@@ -485,6 +485,19 @@ check '[ "$(state)" = 1 ] && says PVID=500'
 run choose 35
 check '[ $rc -eq 0 ] && [ "$(state)" = 1 ] && says PVID=35'
 check 'grep -q "eth0 pref 3 untagged hw trap" "$T/nl" && ! grep -q push "$T/nl"'
+# Its connection's VLAN, which the switch forwards the flows in: both rules, no
+# trap, and both go with the network.
+echo 744 >"$ONU_ROOT/run/onu-pvid-hgu"
+: >"$T/nl"
+run runtime 1
+check '[ $rc -eq 0 ] && [ "$(state)" = 1 ]'
+check 'grep -q "filter add pon pref 3 vlan 744 hw pop" "$T/nl"'
+check 'grep -q "filter add eth0 pref 3 untagged hw push 744" "$T/nl" && ! grep -q "hw trap" "$T/nl"'
+check 'grep -q "filter del pon pref 3" "$T/nl"'
+echo 1 >"$ONU_ROOT/run/onu-pvid-hgu"
+: >"$T/nl"
+run runtime 1
+check 'grep -q "eth0 pref 3 untagged hw trap" "$T/nl" && ! grep -q "add pon" "$T/nl"'
 run auto on
 run auto off
 check 'grep -qx SFP_PVID=35 "$ONU_ROOT/run/onu-system"'

@@ -108,6 +108,9 @@ PVID_TRAP=3
 PVID_PUSH=4
 PVID_PRIO=5
 PVID_POP=3
+# On pon's ingress, for an untagged network whose connection runs in a VLAN:
+# the VLAN's tag taken away.
+WAN_POP=3
 
 log() {
 	echo "onu-pvid: $*" >&2
@@ -168,6 +171,7 @@ rules_off() {
 	onu-nl filter del eth0 pref "$PVID_PUSH" 2>/dev/null
 	onu-nl filter del eth0 pref "$PVID_PRIO" 2>/dev/null
 	onu-nl filter del eth0 egress pref "$PVID_POP" 2>/dev/null
+	onu-nl filter del pon pref "$WAN_POP" 2>/dev/null
 	return 0
 }
 
@@ -197,9 +201,8 @@ rules_page() {
 
 # The PVID $1 in force: recorded for omcid, and the rules of the stick's own
 # VLAN when it is one. While /run/onu-pvid-hgu is present (an untagged HGU LAN
-# on eth0) the PVID in force is 1 whatever a person chooses, and the untagged
-# frames are trapped directly to the CPU without pushing a VLAN tag so
-# omcid/switch never drops them when O5 comes up.
+# on eth0) the PVID in force is 1 whatever a person chooses, and rules_hgu()
+# has the untagged frames.
 use() {
 	rm -f "$NEXT"
 	[ ! -e "$RUN/onu-pvid-hgu" ] || set -- 1
@@ -208,11 +211,38 @@ use() {
 	rules_for "$1"
 }
 
+# The VLAN of the connection the untagged network goes out by, when it is the
+# one network: what onu-apply wrote to the marker. Fails without one.
+hgu_vlan() {
+	v=$(head -n 1 "$RUN/onu-pvid-hgu" 2>/dev/null)
+	valid "$v" && [ "$v" != 1 ] && echo "$v"
+}
+
+# The rules of an untagged network of the stick's own. With its connection in
+# a VLAN the network is in that VLAN inside the switch, which forwards its
+# flows in hardware: the untagged frames of the host get the tag, and what
+# comes from the fibre loses it, or the host would be sent frames with a tag
+# it does not take. Without one the untagged frames are trapped to the CPU,
+# which forwards them all.
+rules_hgu() {
+	onu-nl clsact add eth0 || return 1
+	if vid=$(hgu_vlan); then
+		onu-nl clsact add pon &&
+			onu-nl filter add pon pref "$WAN_POP" vlan "$vid" hw pop &&
+			onu-nl filter add eth0 pref "$PVID_TRAP" untagged hw push "$vid" &&
+			return 0
+		log "the switch does not take the untagged network into VLAN $vid; the CPU forwards it"
+		rules_off
+		# For mend(): the trap alone is what there is to be.
+		echo 1 >"$RUN/onu-pvid-hgu"
+	fi
+	onu-nl filter add eth0 pref "$PVID_TRAP" untagged hw trap
+}
+
 # The rules of the PVID $1, after rules_off.
 rules_for() {
 	if [ "$1" = 1 ] && [ -e "$RUN/onu-pvid-hgu" ]; then
-		onu-nl clsact add eth0 &&
-			onu-nl filter add eth0 pref "$PVID_TRAP" untagged hw trap || {
+		rules_hgu || {
 			log "the untagged frames do not reach the HGU LAN on eth0"
 			return 1
 		}
@@ -595,7 +625,8 @@ waits() {
 }
 
 # Whether the rules of the PVID in force are on sfp's ingress. An untagged
-# HGU LAN has the trap alone.
+# HGU LAN has one there alone, and one on pon's when its connection has a VLAN;
+# where the switch refused that pair, the marker says so.
 rules_there() {
 	have=" $(onu-nl filter prefs eth0 2>/dev/null | tr '\n' ' ')"
 	want="$PVID_TRAP $PVID_PUSH $PVID_PRIO"
@@ -603,6 +634,9 @@ rules_there() {
 	for p in $want; do
 		case $have in *" $p "*) ;; *) return 1 ;; esac
 	done
+	[ -e "$RUN/onu-pvid-hgu" ] && hgu_vlan >/dev/null || return 0
+	have=" $(onu-nl filter prefs pon 2>/dev/null | tr '\n' ' ')"
+	case $have in *" $WAN_POP "*) ;; *) return 1 ;; esac
 }
 
 # The rules set again when they are missing at two looks in a row, as another
