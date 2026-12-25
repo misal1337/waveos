@@ -868,7 +868,7 @@ export const es: Dictionary = {
     connecting: "Conectando",
     off: "Sin configurar",
     serviceNoVlan: "sin VLAN",
-    serviceVia: "VLAN {host} (subida {fiber})",
+    serviceVia: "VLAN {host} (subida {fibre})",
     gatewayIs: "puerta de enlace",
     kind: "Qué hace la ONU con la dirección",
     kindStick: "Es el router",
@@ -951,7 +951,7 @@ export const es: Dictionary = {
     vlanList: "Mostrar las VLAN del operador",
     vlanHint:
       "El número con el que el operador entrega el servicio al host. La ONU identifica la conexión por él.",
-    vlanVia: "La ONU lo envía por la fibra como VLAN {fiber}, en el canal GEM {gem}.",
+    vlanVia: "La ONU lo envía por la fibra como VLAN {fibre}, en el canal GEM {gem}.",
     vlanSame: "La misma VLAN en la fibra, canal GEM {gem}.",
     vlanAbsent:
       "El operador no entrega la VLAN {vid}. La conexión queda guardada, pero no funcionará hasta que el operador la entregue.",
@@ -959,7 +959,7 @@ export const es: Dictionary = {
       "El operador aún no ha entregado ningún servicio. La conexión queda guardada y funcionará cuando entregue la VLAN {vid}.",
     vlanTyped: "VLAN {vid}",
     vlanTypedHint: "el operador no la entrega: la conexión no funcionará",
-    optVia: "en la fibra {fiber} · GEM {gem}",
+    optVia: "en la fibra {fibre} · GEM {gem}",
     optSame: "la misma en la fibra · GEM {gem}",
     vlanMore: "Y {n} más: escribe un número para acotar la lista.",
     vlanNoMatch: "No existe esa VLAN. Una VLAN es un número del 1 al 4094.",
@@ -1675,7 +1675,7 @@ export const es: Dictionary = {
     dtmf_inband: "en banda",
     dtmf_info: "SIP INFO",
     vlan: "VLAN de voz",
-    vlanValue: "{host} hacia el host, {fiber} en la fibra",
+    vlanValue: "{host} hacia el host, {fibre} en la fibra",
     howTo: "Cómo conectar",
     step1:
       "Conecte un gateway VoIP (con conector para teléfono convencional), un teléfono IP o un router con VoIP en la red de la VLAN {vlan}: la ONU la deja pasar por la LAN (2.5GbE).",

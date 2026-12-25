@@ -856,7 +856,7 @@ export const en = {
     connecting: "Connecting",
     off: "Not set up",
     serviceNoVlan: "no VLAN",
-    serviceVia: "VLAN {host} (upstream {fiber})",
+    serviceVia: "VLAN {host} (upstream {fibre})",
     gatewayIs: "gateway",
     kind: "What the ONU does with the address",
     kindStick: "Is the router",
@@ -939,7 +939,7 @@ export const en = {
     vlanList: "Show the operator's VLANs",
     vlanHint:
       "The number the operator gives the service to the host by. The ONU knows the connection by it.",
-    vlanVia: "The ONU sends it on the fiber as VLAN {fiber}, on GEM channel {gem}.",
+    vlanVia: "The ONU sends it on the fiber as VLAN {fibre}, on GEM channel {gem}.",
     vlanSame: "The same VLAN on the fiber, GEM channel {gem}.",
     vlanAbsent:
       "The operator does not give VLAN {vid}. The connection is saved, but will not work until the operator gives it.",
@@ -947,7 +947,7 @@ export const en = {
       "The operator has given no service yet. The connection is saved and will work once it gives VLAN {vid}.",
     vlanTyped: "VLAN {vid}",
     vlanTypedHint: "the operator does not give it: the connection will not work",
-    optVia: "on the fiber {fiber} · GEM {gem}",
+    optVia: "on the fiber {fibre} · GEM {gem}",
     optSame: "the same on the fiber · GEM {gem}",
     vlanMore: "And {n} more: type a number to narrow the list.",
     vlanNoMatch: "No such VLAN. A VLAN is a number from 1 to 4094.",
@@ -1651,7 +1651,7 @@ export const en = {
     dtmf_inband: "in band",
     dtmf_info: "SIP INFO",
     vlan: "Voice VLAN",
-    vlanValue: "{host} to the host, {fiber} on the fiber",
+    vlanValue: "{host} to the host, {fibre} on the fiber",
     howTo: "How to connect",
     step1:
       "Put a VoIP gateway (with a socket for a plain phone), an IP phone or a router that does VoIP in the network of VLAN {vlan}: the ONU passes it through the LAN (2.5GbE).",
