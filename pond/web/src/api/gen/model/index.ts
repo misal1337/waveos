@@ -140,6 +140,7 @@ export * from "./iptvQuerier.ts";
 export * from "./iptvRejectedItem.ts";
 export * from "./iptvRejectedItemReason.ts";
 export * from "./iptvTest.ts";
+export * from "./isp.ts";
 export * from "./laneMode.ts";
 export * from "./lanInfo.ts";
 export * from "./lanInfoDhcp.ts";

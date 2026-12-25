@@ -51,6 +51,28 @@
     }
   ],
   "paths": {
+    "/api/isp": {
+      "get": {
+        "tags": ["values"],
+        "summary": "Whose line the ONU's own connection is, as it asked over it; empty while unknown, and for a bridge",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Isp"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          }
+        },
+        "operationId": "isp"
+      }
+    },
     "/api/monitor": {
       "get": {
         "tags": ["keys"],
@@ -5019,6 +5041,10 @@
                     "type": "string",
                     "description": "The PPPoE service name asked for, up to 63 characters; empty for any."
                   },
+                  "DNS_SET": {
+                    "type": "string",
+                    "description": "Name servers instead of the operator's, a blank apart; empty for the operator's."
+                  },
                   "FAMILY": {
                     "type": "string",
                     "description": "ipv4, ipv6 or both"
@@ -5248,6 +5274,14 @@
                   },
                   "IPV6_SUBNET": {
                     "type": "string"
+                  },
+                  "IPV6_MODE": {
+                    "type": "string",
+                    "description": "dhcp, slaac or static"
+                  },
+                  "IPV6_ADDRESS": {
+                    "type": "string",
+                    "description": "The ONU's own, ADDRESS/LEN, for static"
                   }
                 },
                 "additionalProperties": false
@@ -6995,6 +7029,13 @@
       }
     },
     "schemas": {
+      "Isp": {
+        "type": "object",
+        "properties": {
+          "asn": { "type": "integer" },
+          "name": { "type": "string" }
+        }
+      },
       "Health": {
         "type": "object",
         "properties": {
@@ -7691,6 +7732,10 @@
           "mac": {
             "type": "string"
           },
+          "dns_set": {
+            "type": "string",
+            "description": "The name servers set instead of the operator's."
+          },
           "service": {
             "type": "string",
             "description": "The PPPoE service name asked for; \"\" for any."
@@ -7977,6 +8022,12 @@
             "description": "IPv6 for its devices, by SLAAC: the /64 network @ipv6_subnet (hex) of the prefix its connection has from the operator. None from a stick of before."
           },
           "ipv6_subnet": {
+            "type": "string"
+          },
+          "ipv6_mode": {
+            "type": "string"
+          },
+          "ipv6_address": {
             "type": "string"
           }
         },

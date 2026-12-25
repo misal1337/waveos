@@ -420,6 +420,19 @@ static void test_ra(void)
 	r.lifetime = 0;
 	CHECK(ra_build(&r, buf, sizeof(buf)) == 32 && get16(buf + 6) == 0);
 	CHECK(!ra_build(&r, buf, 16));
+	/* For SLAAC: the /64 to make addresses of, and no word of DHCPv6. */
+	r.slaac = true;
+	r.nnet = 1;
+	r.net[0].addr[0] = 0x20;
+	r.net[0].addr[7] = 0x42;
+	r.net[0].addr[8] = 0xff;
+	r.net[0].valid = 3600;
+	r.net[0].preferred = 1800;
+	n = ra_build(&r, buf, sizeof(buf));
+	CHECK(n == 64 && buf[5] == 0);
+	CHECK(buf[32] == 3 && buf[33] == 4 && buf[34] == 64 && buf[35] == 0xc0);
+	CHECK(get32(buf + 36) == 3600 && get32(buf + 40) == 1800);
+	CHECK(buf[48] == 0x20 && buf[55] == 0x42 && buf[56] == 0);
 }
 
 int main(void)

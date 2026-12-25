@@ -76,6 +76,7 @@ import type {
   GetmParams,
   Health,
   IptvTest,
+  Isp,
   MonitorNew200,
   Ok,
   OltLogin,
@@ -158,6 +159,105 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getIspUrl = () => {
+  return `/api/isp`;
+};
+
+/**
+ * @summary Whose line the ONU's own connection is, as it asked over it; empty while unknown, and for a bridge
+ */
+export const isp = async (options?: Parameters<typeof pondFetch>[1]): Promise<Isp> => {
+  return pondFetch<Isp>(getIspUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getIspQueryKey = () => {
+  return [`/api/isp`] as const;
+};
+
+export const getIspQueryOptions = <
+  TData = Awaited<ReturnType<typeof isp>>,
+  TError = UnauthorisedResponse,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof isp>>, TError, TData>>;
+  request?: SecondParameter<typeof pondFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getIspQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof isp>>> = ({ signal }) =>
+    isp({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof isp>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type IspQueryResult = NonNullable<Awaited<ReturnType<typeof isp>>>;
+export type IspQueryError = UnauthorisedResponse;
+
+export function useIsp<TData = Awaited<ReturnType<typeof isp>>, TError = UnauthorisedResponse>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof isp>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof isp>>,
+          TError,
+          Awaited<ReturnType<typeof isp>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useIsp<TData = Awaited<ReturnType<typeof isp>>, TError = UnauthorisedResponse>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof isp>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof isp>>,
+          TError,
+          Awaited<ReturnType<typeof isp>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useIsp<TData = Awaited<ReturnType<typeof isp>>, TError = UnauthorisedResponse>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof isp>>, TError, TData>>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Whose line the ONU's own connection is, as it asked over it; empty while unknown, and for a bridge
+ */
+
+export function useIsp<TData = Awaited<ReturnType<typeof isp>>, TError = UnauthorisedResponse>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof isp>>, TError, TData>>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getIspQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getMonitorUrl = () => {
   return `/api/monitor`;

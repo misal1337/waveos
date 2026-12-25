@@ -81,8 +81,7 @@ export function StatusPanel() {
   const mgmt = useMgmt().data;
   const f = fibre(live);
   const s = session(live);
-  /* A bridge has no line of its own: the browser's may be another. */
-  const isp = useIsp(s.up);
+  const isp = useIsp(s.up ? (s.address ?? "") : null);
   const link = hostLink(live);
   const mem = memory(live);
   const th = thermal(live);
@@ -118,15 +117,12 @@ export function StatusPanel() {
             LAN {linkSpeed(link.speedMbit, lang) ?? ""}
           </span>
         </div>
-        <Link
-          to="/internet/wan"
-          className="grid grid-cols-2 rounded-lg border border-base-300 bg-base-200 text-center text-sm transition-colors hover:border-primary"
-        >
+        <div className="grid grid-cols-2 rounded-lg border border-base-300 bg-base-200 text-center text-sm">
           <span className="rounded-lg bg-base-300/60 py-1.5 font-medium">WAN1</span>
           <span className="py-1.5 text-base-content/70">
             {s.configured ? kinds.join(", ") : t("overview.bridge")}
           </span>
-        </Link>
+        </div>
       </div>
       <div className="grid content-start gap-4">
         <dl className="grid gap-2">

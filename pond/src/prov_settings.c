@@ -539,6 +539,8 @@ static void pv_lans(struct prov_buf *out, const char *text)
 		pv_num(out, line_value(text, k, v, sizeof(v)) ? atol(v) : 0);
 		pv_lan_field(out, text, n, "IPV6", "ipv6");
 		pv_lan_field(out, text, n, "IPV6_SUBNET", "ipv6_subnet");
+		pv_lan_field(out, text, n, "IPV6_MODE", "ipv6_mode");
+		pv_lan_field(out, text, n, "IPV6_ADDRESS", "ipv6_address");
 		pv_close(out, '}');
 	}
 	pv_close(out, ']');
@@ -1368,7 +1370,7 @@ int prov_session_write(const char *val, char *err, size_t errcap,
 	static char text[TEXT_MAX], change[TEXT_MAX];
 	char id[VALUE_MAX], user[USER_MAX + 2], secret[SECRET_MAX + 2],
 		vlan[VALUE_MAX], mac[VALUE_MAX], gem[VALUE_MAX], fam[VALUE_MAX],
-		pass[VALUE_MAX], host[VALUE_MAX], service[VALUE_MAX];
+		pass[VALUE_MAX], host[VALUE_MAX], service[VALUE_MAX], dns[VALUE_MAX];
 	const char *i = line_value(val, "ID", id, sizeof(id));
 	const char *u = line_value(val, "USER", user, sizeof(user));
 	const char *sec = line_value(val, "SECRET", secret, sizeof(secret));
@@ -1379,6 +1381,7 @@ int prov_session_write(const char *val, char *err, size_t errcap,
 	const char *p = line_value(val, "PASS", pass, sizeof(pass));
 	const char *h = line_value(val, "HOST_VLAN", host, sizeof(host));
 	const char *s = line_value(val, "SERVICE", service, sizeof(service));
+	const char *d = line_value(val, "DNS_SET", dns, sizeof(dns));
 	struct account acct[SESSIONS];
 	char conn[16], key[32];
 	int n = 0;
@@ -1446,6 +1449,8 @@ int prov_session_write(const char *val, char *err, size_t errcap,
 			append(change, sizeof(change), &len, "SESSION%d_PASS=%s\n", n, p);
 		if (h)
 			append(change, sizeof(change), &len, "SESSION%d_HOST_VLAN=%s\n", n, h);
+		if (d)
+			append(change, sizeof(change), &len, "SESSION%d_DNS_SET=%s\n", n, d);
 		/*
 		 * A session that hands its address down, PASS on as told or
 		 * as it is (on, as a new one's, where the settings name
@@ -1485,7 +1490,7 @@ int prov_lan_write(const char *val, char *err, size_t errcap, prov_done done,
 {
 	static const char *const keys[] = {
 		"NAME", "VLAN", "ADDRESS", "DHCP", "POOL_FROM", "POOL_TO",
-		"LEASE", "IPV6", "IPV6_SUBNET",
+		"LEASE", "IPV6", "IPV6_SUBNET", "IPV6_MODE", "IPV6_ADDRESS",
 	};
 	static char text[TEXT_MAX], change[TEXT_MAX];
 	char id[VALUE_MAX], c[VALUE_MAX], k[32], v[NAME_MAX];

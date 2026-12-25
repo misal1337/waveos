@@ -90,6 +90,21 @@ int ppp_open(const struct pppoe_session *s, struct ppp_link *l)
 			strerror(-err));
 		goto fail;
 	}
+#ifdef PPPOED_REAL_DEVICE
+	/*
+	 * Broadcom's kernels: the port under the link, as their pppd names it.
+	 * Without it their accelerator does not know where the link's packets
+	 * go, and the processor carries every one.
+	 */
+	{
+		char dev[16] = "";
+
+		snprintf(dev, sizeof(dev), "%s", s->ifname);
+		if (ioctl(l->fd, _IOW('t', 53, char[16]), dev) < 0)
+			PPPOED_WARN("the port under the link was not told to the accelerator: %s",
+				    strerror(errno));
+	}
+#endif
 	if (ioctl(l->chfd, PPPIOCCONNECT, &l->unit) < 0) {
 		err = -errno;
 		PPPOED_ERR("PPPIOCCONNECT unit %d: %s", l->unit,

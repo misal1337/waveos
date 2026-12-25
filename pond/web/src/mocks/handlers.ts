@@ -7,7 +7,6 @@
  * traffic that moves, and changes of settings that are kept until reload.
  */
 
-import { OLT_PRESETS } from "../lib/oltPresets";
 import type {
   Crash,
   Identity,
@@ -30,6 +29,7 @@ import type {
 } from "../api/types";
 import { CHECKS, DOS_OFF, FLOODS, isLimit } from "../lib/dos";
 import { checkKey, checkPem, fingerprint, type KeyProblem, type PemProblem } from "../lib/keys";
+import { OLT_PRESETS } from "../lib/oltPresets";
 import { MAX_MOVED, moved } from "../lib/ports";
 import { DEFAULT_PRODUCT, productNameOk, productSlug } from "../lib/product";
 import { MAX_FIXED, MAX_FORWARDS, MAX_LANS, MAX_RULES } from "../lib/state";
@@ -1138,8 +1138,9 @@ const stick = [
     return HttpResponse.json({ services: 3 + n });
   }),
 
-  http.get("*/api/health", () =>
-    away() ?? HttpResponse.json({ ok: true, setup: rootSecret === "", trial: "none" }),
+  http.get(
+    "*/api/health",
+    () => away() ?? HttpResponse.json({ ok: true, setup: rootSecret === "", trial: "none" }),
   ),
 
   http.get("*/api/auth/session", async () => {
@@ -1191,6 +1192,7 @@ const stick = [
   }),
 
   /* Whether a token of scripts is in force; a new one, shown once; none. */
+  http.get("*/api/isp", () => HttpResponse.json({ asn: 64500, name: "Example Fibre" })),
   http.get("*/api/token", async () => {
     await delay(100);
     if (!signedIn) return away() ?? unauthorized();
@@ -1305,7 +1307,8 @@ const stick = [
     else if (b.KEEP) sfpPvid = { ...sfpPvid, trial: null, auto: null };
     else if (b.AUTO)
       sfpPvid = { ...sfpPvid, auto: b.AUTO === "on" ? { state: null, vlans: [] } : null };
-    else if (b.REVERT && sfpPvid.trial) sfpPvid = { ...sfpPvid, pvid: sfpPvid.trial.previous, trial: null };
+    else if (b.REVERT && sfpPvid.trial)
+      sfpPvid = { ...sfpPvid, pvid: sfpPvid.trial.previous, trial: null };
     return HttpResponse.json({ id: "sfp_pvid", ok: true });
   }),
 
@@ -1632,6 +1635,7 @@ const stick = [
       if (body.SECRET) x.secret_set = true;
       if (body.VLAN !== undefined) x.vlan = body.VLAN;
       if (body.SERVICE !== undefined) x.service = body.SERVICE;
+      if (body.DNS_SET !== undefined) x.dns_set = body.DNS_SET;
       if (body.MAC !== undefined) x.mac = body.MAC;
       if (body.FAMILY === "ipv4" || body.FAMILY === "ipv6" || body.FAMILY === "both")
         x.family = body.FAMILY;
@@ -1728,6 +1732,8 @@ const stick = [
     if (body.LEASE) x.lease_s = Number(body.LEASE);
     if (body.IPV6 === "on" || body.IPV6 === "off") x.ipv6 = body.IPV6;
     if (body.IPV6_SUBNET !== undefined) x.ipv6_subnet = body.IPV6_SUBNET;
+    if (body.IPV6_MODE !== undefined) x.ipv6_mode = body.IPV6_MODE;
+    if (body.IPV6_ADDRESS !== undefined) x.ipv6_address = body.IPV6_ADDRESS;
     return HttpResponse.json({ id: "lan", ok: true });
   }),
 
@@ -2054,7 +2060,9 @@ const stick = [
 
   http.get("*/api/get/pon_drop", async () => {
     await delay(100);
-    return away() ?? (signedIn ? HttpResponse.json({ id: "pon_drop", value: null }) : unauthorized());
+    return (
+      away() ?? (signedIn ? HttpResponse.json({ id: "pon_drop", value: null }) : unauthorized())
+    );
   }),
 
   http.get("*/api/get/hwopt", async () => {
@@ -2062,7 +2070,10 @@ const stick = [
     return (
       away() ??
       (signedIn
-        ? HttpResponse.json({ id: "hwopt", value: { gpon_mcast_drop: false, sfp_pause: true, ssh_enabled: true } })
+        ? HttpResponse.json({
+            id: "hwopt",
+            value: { gpon_mcast_drop: false, sfp_pause: true, ssh_enabled: true },
+          })
         : unauthorized())
     );
   }),
@@ -2102,10 +2113,26 @@ const stick = [
             id: "logs",
             value: {
               entries: [
-                { level: 6, channel: "system", text: "[    0.508831] mtdoops: Attached to MTD device 8" },
-                { level: 6, channel: "gpon", text: "[    1.081237] rtl8290c 0-0050: Realtek RTL8290C detected (id 0x8290, rev 0x02)" },
-                { level: 6, channel: "network", text: "[    6.817317] rtl9602c 1b000000.switch eth0: Link is Up - 2.5Gbps/Full - flow control rx/tx" },
-                { level: 6, channel: "gpon", text: "[   17.104210] rtl9602c-switch: <GPON> O4 ranging -> O5 operation" },
+                {
+                  level: 6,
+                  channel: "system",
+                  text: "[    0.508831] mtdoops: Attached to MTD device 8",
+                },
+                {
+                  level: 6,
+                  channel: "gpon",
+                  text: "[    1.081237] rtl8290c 0-0050: Realtek RTL8290C detected (id 0x8290, rev 0x02)",
+                },
+                {
+                  level: 6,
+                  channel: "network",
+                  text: "[    6.817317] rtl9602c 1b000000.switch eth0: Link is Up - 2.5Gbps/Full - flow control rx/tx",
+                },
+                {
+                  level: 6,
+                  channel: "gpon",
+                  text: "[   17.104210] rtl9602c-switch: <GPON> O4 ranging -> O5 operation",
+                },
               ],
             },
           })

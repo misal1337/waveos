@@ -29,6 +29,7 @@ import {
 } from "../../api/config";
 import { getSettings } from "../../api/gen/pond";
 import { useLive } from "../../api/live";
+import type { Family } from "../../api/types";
 import { Field } from "../../components/Field";
 import { Badge, Card } from "../../components/ui";
 import { useI18n } from "../../i18n";
@@ -40,7 +41,7 @@ import { SERVICE_NAME } from "../../lib/schemas";
 import { lans } from "../../lib/state";
 import { internetVlan } from "../../lib/vlans";
 import { conns } from "./conns";
-import { useServices } from "./shared";
+import { FAMILY, useServices } from "./shared";
 import { useVlanKind, VlanField, vlanOptions } from "./VlanField";
 
 type Selected = "bridge" | "router";
@@ -61,6 +62,10 @@ async function retry<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
+/* Whether a connection of this kind can have IPv6 for the home network. */
+const has6 = (kind: WanKind, family: Family) =>
+  kind === "dhcp" || (kind === "pppoe" && family !== "ipv4");
+
 export function ModeCard() {
   const { t } = useI18n();
   const { data: live } = useLive();
@@ -77,7 +82,6 @@ export function ModeCard() {
   const untaggedLan = allLans.find((l) => l.vlan === "");
   const mgmtAddr = mgmt?.address ?? "192.168.1.1/24";
   const mgmtIp = mgmtAddr.split("/")[0] ?? "192.168.1.1";
-  const mgmtNet = net4(mgmtAddr);
 
   const [selected, setSelected] = useState<Selected | null>(null);
   const mode: Selected = selected ?? (isRouter ? "router" : "bridge");
@@ -90,14 +94,17 @@ export function ModeCard() {
   const [typedUser, setPppUser] = useState<string | null>(null);
   const [pppPass, setPppPass] = useState("");
   const [typedService, setService] = useState<string | null>(null);
+  const [typedFamily, setFamily] = useState<Family | null>(null);
+  const [typedPppDns, setPppDns] = useState<string | null>(null);
   const [typedAddr, setStaticAddr] = useState<string | null>(null);
   const [typedGw, setStaticGw] = useState<string | null>(null);
   const [typedDns, setStaticDns] = useState<string | null>(null);
-  const [typedLan, setLanAddr] = useState<string | null>(null);
   const wanKind = typedKind ?? saved.kind;
   const wanMac = typedMac ?? saved.mac(wanKind);
   const pppUser = typedUser ?? saved.user;
   const service = typedService ?? saved.service;
+  const family = typedFamily ?? saved.family;
+  const pppDns = typedPppDns ?? saved.pppDns;
   const staticAddr = typedAddr ?? saved.address;
   const staticGw = typedGw ?? saved.gateway;
   const staticDns = typedDns ?? saved.dns;
@@ -114,22 +121,10 @@ export function ModeCard() {
   const restart = useRestart();
 
   const defaultLanAddr = mgmt?.gateway ? "192.168.100.1/24" : mgmtAddr;
-  const effectiveLanAddr = typedLan ?? (untaggedLan?.address || defaultLanAddr);
-  const parsedLan = net4(effectiveLanAddr);
-  const gwIp = effectiveLanAddr.split("/")[0]?.trim() ?? "";
-  const gwNum = ip4(gwIp);
-  const pool = poolFor(effectiveLanAddr);
-  const lanValid =
-    pool != null &&
-    parsedLan != null &&
-    gwNum != null &&
-    gwNum > parsedLan.first &&
-    gwNum < parsedLan.last;
-  const sameAsMgmt =
-    parsedLan != null &&
-    mgmtNet != null &&
-    parsedLan.first <= mgmtNet.last &&
-    parsedLan.last >= mgmtNet.first;
+  /* The home network is set on its own page; a new one starts with this address. */
+  const lanAddr = untaggedLan?.address || defaultLanAddr;
+  const gwIp = lanAddr.split("/")[0]?.trim() ?? "";
+  const pool = poolFor(lanAddr);
 
   /* The connection's, or the VLAN page's, until another is typed. */
   const vlan = typedVlan ?? (saved.vlan(wanKind) || internetVlan(pvid, mgmt?.vlan));
@@ -138,7 +133,8 @@ export function ModeCard() {
   const macValid = cleanMac === "" || /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(cleanMac);
   const serviceValid = SERVICE_NAME.test(service.trim());
   const pppValid =
-    wanKind !== "pppoe" || (pppUser.trim() !== "" && (pppPass !== "" || passKept) && serviceValid);
+    wanKind !== "pppoe" ||
+    (pppUser.trim() !== "" && (pppPass !== "" || passKept) && serviceValid && validIpList(pppDns));
   const staticNet = net4(staticAddr);
   const staticGwNum = ip4(staticGw.trim());
   const staticValid =
@@ -149,8 +145,7 @@ export function ModeCard() {
       staticGwNum < staticNet.last &&
       validIpList(staticDns));
 
-  const canApplyRouter =
-    vlanValid && vlan !== "" && lanValid && macValid && pppValid && staticValid && !busy;
+  const canApplyRouter = vlanValid && vlan !== "" && macValid && pppValid && staticValid && !busy;
 
   const applyRouterAndReboot = async () => {
     setErr(null);
@@ -170,7 +165,8 @@ export function ModeCard() {
             VLAN: vlan,
             GEM: "auto",
             MAC: cleanMac,
-            FAMILY: "both",
+            FAMILY: family,
+            DNS_SET: pppDns.trim().split(/\s+/).join(" "),
             SERVICE: service.trim(),
             /* The ONU keeps the address: its own network goes out by it. */
             PASS: "off",
@@ -204,21 +200,27 @@ export function ModeCard() {
         );
       }
 
+      /* The connection had no IPv6 to give, so none was asked for: now it has. */
+      const gains6 = has6(wanKind, family) && !has6(saved.kind, saved.family);
       await retry(() =>
-        lan.mutateAsync({
-          ID: "1",
-          CONN: connKey,
-          NAME: "HOME",
-          VLAN: "",
-          ADDRESS: effectiveLanAddr.trim(),
-          /* A router gives addresses, always: without them the one behind it gets none. */
-          DHCP: "on",
-          POOL_FROM: pool?.from,
-          POOL_TO: pool?.to,
-          LEASE: "86400",
-          IPV6: wanKind === "static" ? "off" : "on",
-          IPV6_SUBNET: "0",
-        }),
+        lan.mutateAsync(
+          untaggedLan?.id === 1
+            ? { ID: "1", CONN: connKey, ...(gains6 ? { IPV6: "on" } : {}) }
+            : {
+                ID: "1",
+                CONN: connKey,
+                NAME: "HOME",
+                VLAN: "",
+                ADDRESS: lanAddr,
+                /* A router gives addresses, always: without them the one behind it gets none. */
+                DHCP: "on",
+                POOL_FROM: pool?.from,
+                POOL_TO: pool?.to,
+                LEASE: "86400",
+                IPV6: has6(wanKind, family) ? "on" : "off",
+                IPV6_SUBNET: "0",
+              },
+        ),
       );
 
       await kept(
@@ -336,12 +338,18 @@ export function ModeCard() {
 
       {showRouterForm && (
         <div className="mt-4 grid gap-4 rounded-box border border-base-300 bg-base-200/40 p-4">
-          <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
-            <section className="grid content-start gap-4" aria-labelledby="mode-wan">
-              <h3 id="mode-wan" className="border-b border-base-300 pb-2 font-semibold">
+          <div>
+            <section
+              className="grid content-start gap-4 lg:grid-cols-2 lg:gap-x-8"
+              aria-labelledby="mode-wan"
+            >
+              <h3
+                id="mode-wan"
+                className="border-b border-base-300 pb-2 font-semibold lg:col-span-full"
+              >
                 {t("internet.modeWanType")}
               </h3>
-              <div className="join grid grid-cols-3">
+              <div className="join grid grid-cols-3 lg:col-span-full">
                 {(["pppoe", "dhcp", "static"] as const).map((k) => (
                   <button
                     key={k}
@@ -368,6 +376,30 @@ export function ModeCard() {
                     placeholder={passKept ? t("internet.passwordSaved") : undefined}
                     hint={passKept ? t("internet.passwordKept") : undefined}
                     onInput={(e) => setPppPass(e.currentTarget.value)}
+                  />
+                  <div className="grid gap-1">
+                    <span className="text-sm font-semibold">{t("internet.family")}</span>
+                    <div className="join grid grid-cols-3">
+                      {(["both", "ipv4", "ipv6"] as const).map((f) => (
+                        <button
+                          key={f}
+                          type="button"
+                          aria-pressed={family === f}
+                          className={`btn btn-sm join-item ${family === f ? "btn-primary" : ""}`}
+                          onClick={() => setFamily(f)}
+                        >
+                          {t(FAMILY[f])}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <Field
+                    label={t("internet.modeStaticDns")}
+                    placeholder="192.0.2.53 198.51.100.53"
+                    mono
+                    value={pppDns}
+                    onInput={(e) => setPppDns(e.currentTarget.value)}
+                    error={!validIpList(pppDns) ? t("internet.modeDnsBad") : undefined}
                   />
                 </>
               )}
@@ -425,26 +457,6 @@ export function ModeCard() {
                 onInput={(e) => setWanMac(e.currentTarget.value)}
                 error={!macValid ? t("internet.modeMacBad") : undefined}
               />
-            </section>
-
-            <section className="grid content-start gap-4" aria-labelledby="mode-lan">
-              <h3 id="mode-lan" className="border-b border-base-300 pb-2 font-semibold">
-                {t("internet.modeHome")}
-              </h3>
-              <Field
-                label={t("internet.modeLanIp")}
-                hint={sameAsMgmt ? t("internet.modeLanSameMgmt") : t("internet.modeLanIpHint")}
-                value={effectiveLanAddr}
-                onInput={(e) => setLanAddr(e.currentTarget.value)}
-                error={!lanValid ? t("internet.modeLanIpBad") : undefined}
-              />
-              <div className="grid content-start gap-2">
-                <span className="text-sm font-semibold">{t("lan.dhcp")}</span>
-                <p className="text-sm">
-                  {t("internet.modeDhcpOn", pool ?? { from: "–", to: "–" })}
-                </p>
-                <p className="text-xs text-base-content/70">{t("internet.modeDhcpHint")}</p>
-              </div>
             </section>
           </div>
 

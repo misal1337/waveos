@@ -403,6 +403,8 @@ struct daemon {
 	int64_t ra_next;
 	unsigned int ra_burst;
 	int64_t ra_last;
+	/* The hosts take addresses by SLAAC, or have theirs typed in: no DHCPv6. */
+	bool no_dhcp;
 };
 
 /* The line @text in the file @path, written whole; no file without one. */
@@ -599,6 +601,40 @@ static void default_route(struct daemon *d, bool on)
 		d->default_route = true;
 }
 
+static uint32_t left(int64_t until, int64_t now)
+{
+	int64_t s = (until - now) / 1000;
+
+	return s <= 0 ? 0 : s >= DHCP6_INFINITY ? DHCP6_INFINITY : (uint32_t)s;
+}
+
+/* The /64 for SLAAC: the first of the prefix; one of before is told to end. */
+static void ra_networks(struct daemon *d, int64_t now)
+{
+	const struct prefix *p = &d->client.prefix;
+	uint8_t net[16] = { 0 };
+	bool have = d->server.have && d->client.bound && p->len <= 64;
+
+	if (!d->ra.slaac)
+		return;
+	memcpy(net, p->addr, 8);
+	if (d->ra.nnet && (!have || memcmp(d->ra.net[0].addr, net, 16))) {
+		d->ra.net[1] = d->ra.net[0];
+		d->ra.net[1].valid = d->ra.net[1].preferred = 0;
+		d->ra.net[0] = d->ra.net[1];
+		d->ra.nnet = 1;
+	}
+	if (!have)
+		return;
+	if (d->ra.nnet && memcmp(d->ra.net[0].addr, net, 16))
+		d->ra.nnet = 2;
+	else if (!d->ra.nnet)
+		d->ra.nnet = 1;
+	memcpy(d->ra.net[0].addr, net, 16);
+	d->ra.net[0].valid = left(p->valid_until, now);
+	d->ra.net[0].preferred = left(p->preferred_until, now);
+}
+
 static void ra_send(struct daemon *d, int64_t now)
 {
 	uint8_t buf[256];
@@ -611,6 +647,7 @@ static void ra_send(struct daemon *d, int64_t now)
 	memcpy(d->ra.dns, d->server.dns, sizeof(d->ra.dns));
 	d->ra.ndns = d->server.ndns;
 	d->ra.dns_lifetime = 3 * RA_INTERVAL_MAX / 1000;
+	ra_networks(d, now);
 	n = ra_build(&d->ra, buf, sizeof(buf));
 	if (n && send_to(d->rsock, buf, n, "ff02::1", NULL, 0, d->lan_idx) == -EADDRNOTAVAIL) {
 		/* The link's address is not usable yet: again in a second. */
@@ -726,7 +763,7 @@ static int print_usage(void)
 {
 	fprintf(stderr,
 		"usage: dhcp6d -w WAN -l LAN [-m IFACE] [-o DIR] [-b FILE] [-t TABLE]\n"
-		"              [-x PROGRAM] [-n NAME] [-v]\n"
+		"              [-x PROGRAM] [-n NAME] [-a slaac|static] [-v]\n"
 		"       dhcp6d -c IFACE [-m IFACE] [-v]\n"
 		"       dhcp6d -s PREFIX/LEN -l LAN [-d DNS] [-v]\n"
 		"\n"
@@ -737,7 +774,9 @@ static int print_usage(void)
 		"         host's binding for the next start; -t puts the default route\n"
 		"         in TABLE, by which what comes from the prefix is routed; -x\n"
 		"         runs PROGRAM with the argument dhcp6d when the binding changes;\n"
-		"         -n publishes the state on ubus as the object dhcp6d.NAME.\n"
+		"         -n publishes the state on ubus as the object dhcp6d.NAME;\n"
+		"         -a delegates nothing: the hosts make addresses of the first\n"
+		"         /64 of the prefix (slaac), or have theirs typed in (static).\n"
 		"  -c     the client alone: print the prefix delegated on IFACE.\n"
 		"  -s     the server alone: delegate PREFIX/LEN on LAN, with DNS.\n");
 	return 2;
@@ -870,7 +909,7 @@ int main(int argc, char **argv)
 	struct prefix fp;
 	int opt;
 
-	while ((opt = getopt(argc, argv, "w:l:m:o:b:c:s:d:t:x:n:v")) != -1) {
+	while ((opt = getopt(argc, argv, "w:l:m:o:b:c:s:d:t:x:n:a:v")) != -1) {
 		switch (opt) {
 		case 'w':
 			d.wan = optarg;
@@ -901,6 +940,12 @@ int main(int argc, char **argv)
 			break;
 		case 'n':
 			d.name = optarg;
+			break;
+		case 'a':
+			d.ra.slaac = !strcmp(optarg, "slaac");
+			d.no_dhcp = d.ra.slaac || !strcmp(optarg, "static");
+			if (!d.no_dhcp)
+				return print_usage();
 			break;
 		case 't': {
 			char *end;
@@ -984,8 +1029,9 @@ int main(int argc, char **argv)
 		server_init(&d.server, duid, duid_ll(duid, d.ra.mac));
 		clear_leftovers(&d);
 		load_binding(&d);
-		d.ssock = udp_socket(d.lan, DHCP6_SERVER_PORT, true);
-		if (d.ssock < 0) {
+		if (!d.no_dhcp)
+			d.ssock = udp_socket(d.lan, DHCP6_SERVER_PORT, true);
+		if (d.ssock < 0 && !d.no_dhcp) {
 			DHCP6D_ERR("%s: %s", d.lan, strerror(-d.ssock));
 			return 1;
 		}

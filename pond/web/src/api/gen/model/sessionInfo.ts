@@ -19,6 +19,8 @@ export interface SessionInfo {
   gem: string;
   vlan: string;
   mac: string;
+  /** The name servers set instead of the operator's. */
+  dns_set?: string;
   /** The PPPoE service name asked for; "" for any. */
   service: string;
   family: Family;

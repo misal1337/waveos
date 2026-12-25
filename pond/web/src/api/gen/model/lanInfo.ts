@@ -29,4 +29,6 @@ export interface LanInfo {
   /** IPv6 for its devices, by SLAAC: the /64 network @ipv6_subnet (hex) of the prefix its connection has from the operator. None from a stick of before. */
   ipv6?: LanInfoIpv6;
   ipv6_subnet?: string;
+  ipv6_mode?: string;
+  ipv6_address?: string;
 }

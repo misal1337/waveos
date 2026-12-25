@@ -36,6 +36,7 @@ enum kind {
 	K_PREFIX6,
 	K_FLOOD,
 	K_DOS_SIDE,
+	K_IPV6_MODE,
 };
 
 /*
@@ -81,6 +82,8 @@ static const struct {
 	[SET_S_FAMILY] = { "FAMILY", K_FAMILY, "both" },
 	[SET_S_PASS] = { "PASS", K_ONOFF, "on" },
 	[SET_S_HOST_VLAN] = { "HOST_VLAN", K_HOST_VLAN, "" },
+	/* Name servers instead of those the operator gives. */
+	[SET_S_DNS_SET] = { "DNS_SET", K_ADDRS, "" },
 };
 
 /*
@@ -125,6 +128,12 @@ static const struct {
 	[SET_L_LEASE] = { "LEASE", K_LEASE, "86400" },
 	[SET_L_IPV6] = { "IPV6", K_ONOFF, "off" },
 	[SET_L_IPV6_SUBNET] = { "IPV6_SUBNET", K_SUBNET6, "" },
+	/*
+	 * How its devices get IPv6: the prefix delegated by DHCPv6, a /64 of it
+	 * by SLAAC, or addresses typed in, the ONU's being IPV6_ADDRESS.
+	 */
+	[SET_L_IPV6_MODE] = { "IPV6_MODE", K_IPV6_MODE, "dhcp" },
+	[SET_L_IPV6_ADDRESS] = { "IPV6_ADDRESS", K_CIDR6, "" },
 };
 
 /* A lease runs for a minute to a week. */
@@ -442,6 +451,9 @@ static bool valid(enum kind kind, const char *v)
 		return !*v || prefix6(v);
 	case K_FLOOD:
 		return !strcmp(v, "off") || number(v, 1, 255, NULL);
+	case K_IPV6_MODE:
+		return !strcmp(v, "dhcp") || !strcmp(v, "slaac") ||
+		       !strcmp(v, "static");
 	case K_DOS_SIDE:
 		return !strcmp(v, "internet") || !strcmp(v, "host") ||
 		       !strcmp(v, "both");
@@ -1309,6 +1321,13 @@ static bool lans_coherent(const struct settings *s, char *err, size_t errcap)
 			}
 		}
 		m = mask_of(len);
+		if (!strcmp(la[SET_L_IPV6], "on") &&
+		    !strcmp(la[SET_L_IPV6_MODE], "static") && !*la[SET_L_IPV6_ADDRESS]) {
+			snprintf(err, errcap,
+				 "network %d: static IPv6 needs an address, LAN%d_IPV6_ADDRESS",
+				 a + 1, a + 1);
+			return false;
+		}
 		if (*la[SET_L_POOL_FROM] || *la[SET_L_POOL_TO]) {
 			if (!ipv4(la[SET_L_POOL_FROM], &from) ||
 			    !ipv4(la[SET_L_POOL_TO], &to) || from > to ||

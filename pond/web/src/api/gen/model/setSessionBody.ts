@@ -16,6 +16,8 @@ export type SetSessionBody = {
   MAC?: string;
   /** The PPPoE service name asked for, up to 63 characters; empty for any. */
   SERVICE?: string;
+  /** Name servers instead of the operator's, a blank apart; empty for the operator's. */
+  DNS_SET?: string;
   /** ipv4, ipv6 or both */
   FAMILY?: string;
   /** on or off */

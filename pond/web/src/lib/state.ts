@@ -68,11 +68,18 @@ export function fibre(live: Live | undefined): FibreView {
   const known = state in STATE_TONE;
 
   /* Optical signal is dark/lost when framing/signal alarms (LOF, LOS) are present or in unlinked state */
-  const hasLoss = alarms.includes("lof") || alarms.includes("los") || alarms.includes("lcdg") ||
-                  (state === "o1" && alarms.length > 0) || state === "noPon";
+  const hasLoss =
+    alarms.includes("lof") ||
+    alarms.includes("los") ||
+    alarms.includes("lcdg") ||
+    (state === "o1" && alarms.length > 0) ||
+    state === "noPon";
 
   const rxDbm = hasLoss ? null : dbm(optics?.rx_power_uw);
-  const txDbm = (hasLoss || (state !== "o3" && state !== "o4" && state !== "o5")) ? null : dbm(optics?.tx_power_uw);
+  const txDbm =
+    hasLoss || (state !== "o3" && state !== "o4" && state !== "o5")
+      ? null
+      : dbm(optics?.tx_power_uw);
 
   return {
     present: onu !== null,
@@ -158,6 +165,8 @@ export interface SessionView {
   secretSet: boolean;
   /** The PPPoE service name asked for; "" for any. */
   service: string;
+  /** The name servers set instead of the operator's. */
+  dnsSet: string;
   vlan: string;
   mac: string;
   gem: string;
@@ -205,6 +214,7 @@ export function sessions(live: Live | undefined): SessionView[] {
     user: x.user,
     secretSet: x.secret_set,
     service: x.service ?? "",
+    dnsSet: x.dns_set ?? "",
     vlan: x.vlan,
     mac: x.mac,
     gem: x.gem,
@@ -334,7 +344,14 @@ export function session(live: Live | undefined): InternetView {
     up,
     count: all.length + ip.length,
     main,
-    address: main?.handsOn && main.up ? (s?.pass?.address ?? null) : mainIp?.up ? mainIp.ipv4 : null,
+    address:
+      main?.up && (main.handsOn || main.ipv4)
+        ? main.handsOn
+          ? (s?.pass?.address ?? null)
+          : main.ipv4
+        : mainIp?.up
+          ? mainIp.ipv4
+          : null,
     prefix:
       all.find((x) => x.prefix && x.prefixHost)?.prefix ??
       ip.find((x) => x.up && x.prefix)?.prefix ??
@@ -502,6 +519,9 @@ export interface LanView {
   /** IPv6 for its devices, and the number of its /64 network in its connection's prefix. */
   ipv6: boolean;
   subnet6: number;
+  /** How they get it: "dhcp", "slaac" or "static", with the ONU's address then. */
+  mode6: string;
+  address6: string;
 }
 
 export function lans(live: Live | undefined): LanView[] {
@@ -517,6 +537,8 @@ export function lans(live: Live | undefined): LanView[] {
     leaseS: x.lease_s,
     ipv6: x.ipv6 === "on",
     subnet6: Number.parseInt(x.ipv6_subnet ?? "0", 16) || 0,
+    mode6: x.ipv6_mode || "dhcp",
+    address6: x.ipv6_address ?? "",
   }));
 }
 

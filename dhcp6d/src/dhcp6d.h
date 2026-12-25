@@ -274,6 +274,16 @@ struct ra {
 	uint8_t dns[DHCP6_DNS_MAX][16];
 	unsigned int ndns;
 	uint32_t dns_lifetime;
+	/*
+	 * SLAAC: the /64 networks the hosts make their addresses of, the one in
+	 * use and one of before with no lifetime left; none for DHCPv6.
+	 */
+	bool slaac;
+	struct {
+		uint8_t addr[16];
+		uint32_t valid, preferred;
+	} net[2];
+	unsigned int nnet;
 };
 
 /* The Router Advertisement of @r, its checksum left to the kernel. */

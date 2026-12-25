@@ -158,6 +158,7 @@ enum settings_skey {
 	SET_S_FAMILY,
 	SET_S_PASS,
 	SET_S_HOST_VLAN,
+	SET_S_DNS_SET,
 	SETTINGS_NSKEYS
 };
 
@@ -189,6 +190,8 @@ enum settings_lkey {
 	SET_L_LEASE,
 	SET_L_IPV6,
 	SET_L_IPV6_SUBNET,
+	SET_L_IPV6_MODE,
+	SET_L_IPV6_ADDRESS,
 	SETTINGS_NLKEYS
 };
 

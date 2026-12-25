@@ -52,6 +52,7 @@
 #include "changes.h"
 #include "firmware.h"
 #include "iptv.h"
+#include "isp.h"
 #include "keys.h"
 #include "later.h"
 #include "mgmt.h"
@@ -906,8 +907,10 @@ static void api_bridge_mode(struct mg_connection *c)
 		reply_err(c, 500, "failed", *out ? out : "could not switch to bridge mode");
 		return;
 	}
+#ifndef POND_LIVE_MODES
 	g_restart_keep = true;
 	g_restart_at = time(NULL) + 1;
+#endif
 	reply_json(c, 200, "{\"ok\":true}");
 }
 
@@ -1310,6 +1313,10 @@ static void handler(struct mg_connection *c, int ev, void *ev_data)
 		api_token(c);
 		return;
 	}
+	if (mg_match(hm->uri, mg_str("/api/isp"), NULL)) {
+		isp_reply(c);
+		return;
+	}
 	if (mg_match(hm->uri, mg_str("/api/monitor"), NULL)) {
 		api_monitor(c);
 		return;
@@ -1551,6 +1558,7 @@ int main(int argc, char **argv)
 		mg_mgr_poll(&mgr, iptv_running() ? 10 : 200);
 		prov_settings_reap();
 		firmware_poll();
+		isp_poll(&mgr);
 		iptv_poll();
 		prov_optics_history_poll();
 		restart_when_due();

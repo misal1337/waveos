@@ -23,6 +23,8 @@ export function savedWan(live: Live | undefined) {
     user: ppp?.user ?? "",
     secretSet: ppp?.secretSet ?? false,
     service: ppp?.service ?? "",
+    family: ppp?.family ?? ("both" as const),
+    pppDns: ppp?.dnsSet ?? "",
     address: fixed?.address ?? "",
     gateway: fixed?.gateway ?? "",
     dns: fixed?.dnsSet ?? "",
