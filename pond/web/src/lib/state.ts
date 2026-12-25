@@ -375,13 +375,14 @@ export function session(live: Live | undefined): InternetView {
       ip.find((x) => x.up && x.prefix)?.prefix ??
       null,
     /* The settings' are those handed on with an address. */
-    dns: s?.dns && !key
-      ? s.dns.split(/\s+/).filter(Boolean)
-      : main?.up
-        ? main.dns
-        : mainIp?.up
-          ? mainIp.dns
-          : [],
+    dns:
+      s?.dns && !key
+        ? s.dns.split(/\s+/).filter(Boolean)
+        : main?.up
+          ? main.dns
+          : mainIp?.up
+            ? mainIp.dns
+            : [],
     gateway: main?.up ? main.gateway : (mainIp?.router ?? null),
     routed: (all.length === 0 && ip.length > 0) || (main != null && !main.handsOn),
   };
