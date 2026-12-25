@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// SPDX-FileCopyrightText: 2026 misal1337
+
 import { expect, test } from "vitest";
 import type { Live } from "../api/types";
 import { savedWan } from "./savedWan";
@@ -8,7 +11,7 @@ const fixed = {
   id: 1,
   kind: "static",
   vlan: "200",
-  mac: "02:00:00:00:00:01",
+  mac: "00:00:5e:00:53:01",
   family: "ipv4",
   address: "198.51.100.10/24",
   gateway: "198.51.100.1",
@@ -36,7 +39,7 @@ test("a static address: its type and every field", () => {
     "198.51.100.1",
     "192.0.2.8",
   ]);
-  expect([f.vlan("static"), f.mac("static")]).toEqual(["200", "02:00:00:00:00:01"]);
+  expect([f.vlan("static"), f.mac("static")]).toEqual(["200", "00:00:5e:00:53:01"]);
 });
 test("both saved: the type is the one in use, the other keeps its fields", () => {
   const both = { sessions: [ppp], ipoe: [fixed] };
@@ -50,7 +53,7 @@ test("both saved: the type is the one in use, the other keeps its fields", () =>
   expect([a.vlan("pppoe"), a.vlan("static"), a.otherMac("pppoe")]).toEqual([
     "100",
     "200",
-    "02:00:00:00:00:01",
+    "00:00:5e:00:53:01",
   ]);
   expect(savedWan(live({ ...both, lans: [lan("ipoe:1")] })).kind).toBe("static");
 });

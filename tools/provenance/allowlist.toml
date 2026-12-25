@@ -478,3 +478,28 @@ reason = """
 The front page shows the panel. The unit's MAC address and the line's own
 numbers are averaged away in the pictures, not only covered.
 """
+
+[[allow]]
+gate = "unit-ids"
+rules = ["ipv4-address", "ipv6-address"]
+values = ["1.1.1.1", "8.8.8.8", "9.9.9.9", "2620:fe::fe"]
+paths = ["onu-utils/src/applyconf.c", "onu-utils/tests/test_onu_apply.sh", "pond/tests/test_prov.c", "pond/web/src/i18n/*.ts", "pond/web/src/lib/state.test.ts", "tools/provenance/allowlist.toml"]
+reason = """
+Public name servers: the first two are what a connection without any of its
+own hands out, and the panel says so; the others are typed in by the tests.
+"""
+
+[[allow]]
+gate = "unit-ids"
+rules = ["ipv4-address"]
+values = [
+  "10.0.0.1", "10.0.0.2", "10.10.0.0", "10.10.0.1", "10.10.0.255", "100.1.1.1",
+  "100.64.0.1", "172.16.5.1", "192.168.0.1", "192.168.1.1", "192.168.1.10", "192.168.1.254",
+  "192.168.2.1", "192.168.2.10", "192.168.2.100", "192.168.2.101", "192.168.2.253", "192.168.2.254",
+  "192.168.10.1", "192.168.10.255",
+]
+paths = [".github/README.md", "onu-utils/tests/test_onu_mgmt.sh", "pond/web/src/i18n/*.ts", "pond/web/src/lib/*.test.ts", "tools/provenance/allowlist.toml"]
+reason = """
+Examples of addresses a home network may have, and of ones it may not: the
+rules for the address of the ONU are about these very ranges.
+"""

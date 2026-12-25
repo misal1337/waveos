@@ -357,7 +357,7 @@ export const en = {
     groupSoftware: "OMCI and software",
     presetsTitle: "OLT identity presets",
     presetsHint:
-      "Pre-fills vendor/model/OMCC fields for review (never alters Serial, PLOAM, or LOID).",
+      "Pre-fills manufacturer/model/OMCC fields for review (never alters Serial, PLOAM, or LOID).",
     presetVerified: "Verified",
     presetCommunity: "Template",
     presetCustom: "Custom",

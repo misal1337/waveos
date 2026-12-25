@@ -613,7 +613,7 @@ check 'logged "^onu-fw acl-clear$" && logged "^onu-fw clear$"'
 check '[ ! -e "$ONU_ROOT/run/onu-fw-acl.conf" ]'
 teardown
 
-echo "a PPPoE session without name servers"
+echo "a PPPoE session without name servers has the public ones"
 setup
 printf '#!/bin/sh\necho "pppoed $*" >>"$LOG"\n%s\nexec "%s"\n' \
 	'echo "up ppp0 local 192.0.2.2 peer 192.0.2.1 session 17 dns - -"' \
@@ -625,9 +625,8 @@ echo "user secret" >"$ONU_ROOT/etc/onu-pppoe"
 "$MODE_SCRIPT" sync 2>/dev/null
 told
 check 'logged "IPv4 up on ppp0"'
-check '[ ! -e "$ONU_ROOT/run/onu-dns" ]'
-check '"$MODE_SCRIPT" status >/dev/null'
-check '! "$MODE_SCRIPT" status | grep -q "^dns"'
+check 'grep -q "1.1.1.1 *8.8.8.8" "$ONU_ROOT/run/onu-dns"'
+check '"$MODE_SCRIPT" status | grep "^dns" | grep -q "1.1.1.1"'
 teardown
 
 echo "IPv6 of a session for its network, each way its devices can get it"

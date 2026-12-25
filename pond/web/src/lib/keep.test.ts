@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// SPDX-FileCopyrightText: 2026 misal1337
+
 import { expect, test } from "vitest";
 import { ApiError } from "../api/client";
 import { kept } from "./keep";
