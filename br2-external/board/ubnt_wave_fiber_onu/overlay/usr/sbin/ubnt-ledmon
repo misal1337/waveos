@@ -1,12 +1,11 @@
 #!/bin/sh
-# Ubiquiti Wave Fiber ONU: the three signal lights at the front, as the
-# device's guide has them:
+# Ubiquiti Wave Fiber ONU: the three signal lights at the front:
 #
 #   all off            starting
 #   1 red              signal too low (under -28 dBm)
 #   1 white            signal low (from -28 dBm)
 #   2 white            signal good (from -26 dBm)
-#   3 white            signal strong (from -11 dBm)
+#   3 white            signal strong (from -25 dBm)
 #   1 red, 2 white     signal too strong (from -8 dBm)
 #   3 red              no signal
 #   red and the signal in turn: light, but the OLT has not let the ONU in
@@ -50,7 +49,7 @@ show() {
 signal() {
 	if [ "$1" -ge 159 ]; then
 		echo rww
-	elif [ "$1" -ge 80 ]; then
+	elif [ "$1" -ge 4 ]; then
 		echo www
 	elif [ "$1" -ge 3 ]; then
 		echo ww-
