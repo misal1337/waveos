@@ -91,7 +91,8 @@ export const en = {
       "The ONU cannot read its settings, so no password is known. Restart it; if that does not help, reset it to factory defaults.",
     offline: "The ONU does not answer. Check the cable and try again.",
     changeTitle: "Set a new password",
-    changeForced: "No password is set yet. Choose one for the user admin; it opens this page and SSH.",
+    changeForced:
+      "No password is set yet. Choose one for the user admin; it opens this page and SSH.",
     current: "Current password",
     next: "New password",
     repeat: "Repeat the new password",
@@ -224,9 +225,11 @@ export const en = {
     byLoidHint: "Only if the operator gave you a LOID and its password.",
     barSave: "Save",
     barApply: "Apply",
-    barApplying: "Applying: registering with the operator again. The internet stops for up to a minute.",
+    barApplying:
+      "Applying: registering with the operator again. The internet stops for up to a minute.",
     barApplied: "In use. The operator accepted the ONU.",
-    barRefused: "In use, but the operator has not accepted the ONU. Check the serial number and the password.",
+    barRefused:
+      "In use, but the operator has not accepted the ONU. Check the serial number and the password.",
     barUnsaved: "Changes not saved yet.",
     barWaits: "Saved, but not in use yet. Press Apply to use it now.",
     barSaved: "Saved and in use.",
@@ -291,8 +294,10 @@ export const en = {
     lineRateFec: "↓ {down} ({fec} FEC) · ↑ {up}\u00a0Gb/s",
     eqd: "Equalization delay",
     eqdWithDist: "{us} µs (~{km} km)",
-    eqdHint: "OLT-assigned ranging delay; approximate fiber length assumes a standard 20 km GPON cell.",
-    rxDipAlert: "Rx optical dip: −{drop} dB below 24h baseline ({base}). Check fiber bend or connectors.",
+    eqdHint:
+      "OLT-assigned ranging delay; approximate fiber length assumes a standard 20 km GPON cell.",
+    rxDipAlert:
+      "Rx optical dip: −{drop} dB below 24h baseline ({base}). Check fiber bend or connectors.",
     encryption: "Encryption",
     encryptedN: "AES-128 on {n} channels",
     encryptedNone: "none",
@@ -347,7 +352,8 @@ export const en = {
     groupUnit: "Unit (ONU-G)",
     groupSoftware: "OMCI and software",
     presetsTitle: "OLT identity presets",
-    presetsHint: "Pre-fills vendor/model/OMCC fields for review (never alters Serial, PLOAM, or LOID).",
+    presetsHint:
+      "Pre-fills vendor/model/OMCC fields for review (never alters Serial, PLOAM, or LOID).",
     presetVerified: "Verified",
     presetCommunity: "Template",
     presetCustom: "Custom",
@@ -957,16 +963,22 @@ export const en = {
     goesDownUntagged: "to the host, untagged",
     staysRouter: "on the ONU, router with NAT",
     modeTitle: "Operating mode",
-    modeHint: "Switch between transparent bridge (for your own router) and plug-and-play router mode with NAT and DHCP. Changes save and reboot the ONU (~25 s).",
+    modeHint:
+      "Switch between transparent bridge (for your own router) and plug-and-play router mode with NAT and DHCP. Changes save and reboot the ONU (~25 s).",
     modeBridge: "Bridge (SFU)",
-    modeBridgeHint: "Passes fiber traffic straight through to your own router (UniFi, pfSense, OPNsense).",
+    modeBridgeHint:
+      "Passes fiber traffic straight through to your own router (UniFi, pfSense, OPNsense).",
     modeRouter: "Router (HGU)",
-    modeRouterHint: "Works like a standard ISP router with built-in NAT, firewall, and DHCP. You can keep the same 192.168.0.1 IP.",
-    modeRouterRunning: "Active — LAN gateway at {ip} (untagged, DHCP/NAT enabled). Click to reconfigure.",
+    modeRouterHint:
+      "Works like a standard ISP router with built-in NAT, firewall, and DHCP. You can keep the same 192.168.0.1 IP.",
+    modeRouterRunning:
+      "Active — LAN gateway at {ip} (untagged, DHCP/NAT enabled). Click to reconfigure.",
     modeActive: "Active",
     modeMgmtOnly: "Bridge management address",
-    modeMgmtOnlyHint: "After rebooting in Bridge mode, reach the panel at {ip} using a static IP on your PC (no DHCP server in Bridge mode).",
-    modeBridgeConfirm: "Remove all WAN connections and local networks, switch to Bridge (SFU) mode, and reboot?",
+    modeMgmtOnlyHint:
+      "After rebooting in Bridge mode, reach the panel at {ip} using a static IP on your PC (no DHCP server in Bridge mode).",
+    modeBridgeConfirm:
+      "Remove all WAN connections and local networks, switch to Bridge (SFU) mode, and reboot?",
     modeWanType: "WAN connection",
     modeHome: "LAN",
     modeStatic: "Static IP",
@@ -976,19 +988,24 @@ export const en = {
     modeDnsBad: "Enter space-separated IPv4 addresses, e.g. 1.1.1.1 8.8.8.8.",
     modeLanIp: "LAN gateway IP / subnet",
     modeLanIpHint: "Separate from the management subnet — both remain reachable.",
-    modeLanSameMgmt: "Same IP as Bridge mode — the ONU will serve the panel here in Router mode too.",
+    modeLanSameMgmt:
+      "Same IP as Bridge mode — the ONU will serve the panel here in Router mode too.",
     modeLanIpBad: "Enter a valid host IP with prefix, e.g. 192.168.0.1/24.",
     modePassword: "Password",
     modeOn: "On",
     modeOff: "Off",
-    modeDhcpHint: "Automatically assigns IP addresses, gateway, and DNS to devices plugged into the LAN port.",
+    modeDhcpHint:
+      "Automatically assigns IP addresses, gateway, and DNS to devices plugged into the LAN port.",
     modeMac: "Clone WAN MAC (optional)",
-    modeMacHint: "Leave blank for the default ONU MAC, or enter your ISP router's MAC if your provider binds DHCP/PPPoE to it.",
+    modeMacHint:
+      "Leave blank for the default ONU MAC, or enter your ISP router's MAC if your provider binds DHCP/PPPoE to it.",
     modeMacBad: "Enter a valid MAC address, e.g. 00:00:5E:00:53:01.",
     modeApplyReboot: "Apply & Reboot",
     modeRebootNote: "Saves to flash and reboots (~25 s). Afterward, connect to https://{ip}.",
-    modeRebootRouter: "Saved! The ONU is rebooting into Router mode (~25 s). Set your PC to DHCP (or replug Ethernet), then open https://{ip}. Hold reset 4+ s anytime for factory defaults.",
-    modeRebootBridge: "Saved! The ONU is rebooting into Bridge mode (~25 s). Set your PC to a static IP on that subnet, then open https://{ip}.",
+    modeRebootRouter:
+      "Saved! The ONU is rebooting into Router mode (~25 s). Set your PC to DHCP (or replug Ethernet), then open https://{ip}. Hold reset 4+ s anytime for factory defaults.",
+    modeRebootBridge:
+      "Saved! The ONU is rebooting into Bridge mode (~25 s). Set your PC to a static IP on that subnet, then open https://{ip}.",
     staysOnStick: "on the ONU",
     details: "Details: {name}",
     factIface: "Interface",
@@ -1009,8 +1026,7 @@ export const en = {
   },
   vlan: {
     title: "Internet VLAN",
-    hint:
-      "Most operators send the internet in a VLAN, a number. Either the ONU handles it or your router does, never both.",
+    hint: "Most operators send the internet in a VLAN, a number. Either the ONU handles it or your router does, never both.",
     own: "Manual",
     ownHint: "The ONU adds the number you give. Your router needs no VLAN.",
     ownNow: "The ONU adds VLAN {vlan}, as you set it. Your router needs no VLAN.",
@@ -1092,8 +1108,8 @@ export const en = {
     mgmtHint:
       "Where this page and SSH answer. Behind a gateway, other networks can reach them too. This traffic never goes out to the fiber.",
     mgmtAddress: "Address",
-    mgmtAddressHint: "An address with its prefix, e.g. 192.0.2.2/30.",
-    mgmtAddressRule: "An IPv4 address with its prefix, e.g. 192.0.2.2/30",
+    mgmtAddressHint: "Any address, e.g. 10.10.0.1 or 192.168.10.1. Without a prefix, /24 is used.",
+    mgmtAddressRule: "An address the ONU can hold, e.g. 10.10.0.1 or 192.168.10.1/24",
     mgmtGateway: "Gateway (optional)",
     mgmtGatewayHint:
       "The router on the management network. Through it the panel answers from other networks and the ONU reaches its time and log servers. Empty: the management network alone.",
@@ -1103,15 +1119,18 @@ export const en = {
     dataAddress: "Address without a VLAN",
     mgmtHere: "Panel opened at",
     mgmtAdd: "Change address",
-    mgmtConfirm: "Change the ONU's address? The old one keeps working until you open this page at the new one.",
-    mgmtPending: "The new address {address}{where} is ready. Open this page there and sign in within 10\u00a0min to finish; otherwise the old address stays.",
+    mgmtConfirm:
+      "Change the ONU's address? The old one keeps working until you open this page at the new one.",
+    mgmtPending:
+      "The new address {address}{where} is ready. Open this page there and sign in within 10\u00a0min to finish; otherwise the old address stays.",
     mgmtPendingGateway: ", gateway {gateway}",
     mgmtConfirmHere:
       "This panel runs at the new address, so the change worked. Confirm it and the old address goes.",
     mgmtOpenNew: "Open at the new address",
     mgmtCommit: "Finish the change",
     mgmtCancel: "Give up",
-    mgmtSafety: "Then open this page at the new address and sign in within 10\u00a0min. If you do not, the old address stays, so you cannot lock yourself out.",
+    mgmtSafety:
+      "Then open this page at the new address and sign in within 10\u00a0min. If you do not, the old address stays, so you cannot lock yourself out.",
     mgmtUnavailable:
       "This ONU cannot change its management address from the panel yet (it needs a software update).",
     crcErrors: "CRC errors (from the host)",
@@ -1134,7 +1153,8 @@ export const en = {
   },
   switch: {
     walkTitle: "GPON → Switch Packet-Walk",
-    walkHint: "Trace how untagged frames or a specific VLAN ID travel between your 2.5GbE port, the ONU, and the OLT.",
+    walkHint:
+      "Trace how untagged frames or a specific VLAN ID travel between your 2.5GbE port, the ONU, and the OLT.",
     walkPlaceholder: "VLAN ID or untagged",
     walkUntagged: "Untagged",
     walkModeBridge: "Bridge (SFU)",
@@ -1154,7 +1174,7 @@ export const en = {
     walkDescMgmt: "Delivered to the ONU management interface (VLAN {vid}) for Web UI & SSH.",
     walkDescLan: "Untagged client traffic on {lan} is NAT-routed out through {wan}.",
     walkDescWan: "Terminated on the ONU WAN interface ({dev}) for built-in routing/NAT.",
-    walkDescDropped: "No active bridge, WAN, or management rule matches \"{q}\" on this ONU.",
+    walkDescDropped: 'No active bridge, WAN, or management rule matches "{q}" on this ONU.',
     missed: "Missed (buffer full)",
     link: "Link",
     cOctets: "Bytes",
@@ -1242,8 +1262,7 @@ export const en = {
       "The two systems of the flash, A and B: which runs, which starts next, and the update of the one that does not run.",
     deviceHint:
       "The ONU itself: its model, since when it runs, its names, its clock and its upkeep.",
-    aboutHint:
-      "Project overview, upstream credits, source repository, and safety disclaimers.",
+    aboutHint: "Project overview, upstream credits, source repository, and safety disclaimers.",
     cpu: "Processor",
     cpuBusy: "busy",
     cpuModel: "Core",
@@ -1377,7 +1396,8 @@ export const en = {
       "All saved settings, custom scripts, and credentials will be removed. The ONU will reboot and return to factory defaults (default IP: 192.168.0.1, user admin, no password).",
     factoryResetAction: "Restore factory settings",
     factoryResetHint: "Erase configuration and restore factory defaults.",
-    factoryResetting: "The ONU is restoring factory defaults and restarting. This page reconnects by itself.",
+    factoryResetting:
+      "The ONU is restoring factory defaults and restarting. This page reconnects by itself.",
     partBoot: "Boot loader",
     partEnv: "Boot loader settings",
     partConfig: "Your settings",
@@ -1631,8 +1651,7 @@ export const en = {
     howToHint:
       "If the operator takes only the ONT's own equipment, give the device the MAC address of the ONT's label.",
     noSocketsTitle: "The ONU tells the OLT of no phone socket",
-    noSockets:
-      "The OLT sets the phone up only on sockets the ONU tells it of. Set how many under:",
+    noSockets: "The OLT sets the phone up only on sockets the ONU tells it of. Set how many under:",
     tr069Title: "The operator sets the phone up through TR-069",
     tr069:
       "The SIP settings come from the operator's management server, not through the OLT, so the ONU does not get them. Ask the operator for them, or read them from the ONT.",
@@ -1679,25 +1698,34 @@ export const en = {
     tokenUse: "Use it as the header Authorization: Bearer followed by the token.",
     aiTitle: "AI agent access",
     aiToggle: "Allow an AI agent to use this ONU",
-    aiOff: "Off. Switch it on to issue a revocable token and generate ready-to-paste instructions for an AI agent.",
-    aiActive: "Active. An AI agent with the current token can access this ONU. Switch off to revoke at once, or rotate to generate fresh instructions.",
-    aiWarn: "An AI agent on a computer in this network (Claude Code, Gemini CLI, Codex, Antigravity…) can read the ONU's state and try changes. Every change undoes itself unless the agent confirms it. What the agent reads — including the GPON serial and passwords — goes to its AI provider.",
+    aiOff:
+      "Off. Switch it on to issue a revocable token and generate ready-to-paste instructions for an AI agent.",
+    aiActive:
+      "Active. An AI agent with the current token can access this ONU. Switch off to revoke at once, or rotate to generate fresh instructions.",
+    aiWarn:
+      "An AI agent on a computer in this network (Claude Code, Gemini CLI, Codex, Antigravity…) can read the ONU's state and try changes. Every change undoes itself unless the agent confirms it. What the agent reads — including the GPON serial and passwords — goes to its AI provider.",
     aiEnableTitle: "Enable AI agent access",
-    aiEnableConfirm: "The ONU creates a revocable Bearer token and shows ready-to-paste instructions for your AI agent once. Any previous script token will be replaced.",
+    aiEnableConfirm:
+      "The ONU creates a revocable Bearer token and shows ready-to-paste instructions for your AI agent once. Any previous script token will be replaced.",
     aiEnableAction: "Enable access",
     aiRotate: "New token & prompt",
     aiPromptReady: "Copy this text and paste it into your AI agent. The token is shown only once.",
     aiCopyPrompt: "Copy instructions",
     monTitle: "Monitoring",
     monToggle: "Allow read-only monitoring",
-    monOff: "Off. Switch it on to issue a read-only key for Prometheus, Home Assistant, or monitoring scripts.",
-    monActive: "Active. Polling once a minute is often enough. Switch off to revoke at once, or rotate for a new key.",
-    monWarn: "For Home Assistant, Prometheus, or a script on this network: a key that can only read status (PON state, optics, thermals, LAN link, counters). It cannot change anything or read secrets.",
+    monOff:
+      "Off. Switch it on to issue a read-only key for Prometheus, Home Assistant, or monitoring scripts.",
+    monActive:
+      "Active. Polling once a minute is often enough. Switch off to revoke at once, or rotate for a new key.",
+    monWarn:
+      "For Home Assistant, Prometheus, or a script on this network: a key that can only read status (PON state, optics, thermals, LAN link, counters). It cannot change anything or read secrets.",
     monEnableTitle: "Enable read-only monitoring",
-    monEnableConfirm: "The ONU creates a read-only monitoring key and shows it here once. Any previous monitoring key stops working at once.",
+    monEnableConfirm:
+      "The ONU creates a read-only monitoring key and shows it here once. Any previous monitoring key stops working at once.",
     monEnableAction: "Enable monitoring",
     monOffTitle: "Disable read-only monitoring",
-    monOffConfirm: "The monitoring key stops working at once for Prometheus, Home Assistant, and any scripts using it.",
+    monOffConfirm:
+      "The monitoring key stops working at once for Prometheus, Home Assistant, and any scripts using it.",
     monOffAction: "Disable monitoring",
     monRotate: "New monitoring key",
     monOnce: "The new read-only monitoring key. Copy it now: the ONU does not show it again.",
@@ -1718,7 +1746,8 @@ export const en = {
     sshRunning: "Running",
     sshDisabled: "Disabled",
     sshEnableLabel: "Enable SSH server",
-    sshEnableHint: "Turn off to stop Dropbear and close TCP port 22. Persists across reboots; re-enable here anytime.",
+    sshEnableHint:
+      "Turn off to stop Dropbear and close TCP port 22. Persists across reboots; re-enable here anytime.",
     passwordOrKey: "Password or a key",
     keysOnlyToggle: "Take keys only, no password",
     keysOnlyHint:

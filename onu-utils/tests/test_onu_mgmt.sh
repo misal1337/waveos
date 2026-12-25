@@ -166,9 +166,19 @@ run commit
 check '[ $rc -eq 0 ] && ! logged "onu-pvid set 1" && logged "onu-pvid runtime 35"'
 teardown
 
+echo "any address a host can hold starts"
+for good in 192.168.0.1/24 10.10.0.1/24 192.168.10.1/24 100.1.1.1/24 172.16.5.1/16 100.64.0.1/10 10.0.0.1/8 192.0.2.2/30; do
+	setup
+	run start 4094 "$good"
+	check '[ $rc -eq 0 ] && grep -qx "ADDRESS=$good" "$ONU_ROOT/run/onu-mgmt"'
+	teardown
+done
+
 echo "what is not a pair does not start"
 setup
-for bad in "0 198.51.100.2/30" "4094 198.51.100.2" "x y"; do
+for bad in "0 198.51.100.2/30" "4094 198.51.100.2" "x y" "4094 0.1.1.1/24" "4094 127.0.0.1/24" \
+	"4094 224.0.0.1/24" "4094 255.255.255.255/24" "4094 10.10.0.0/24" "4094 192.168.10.255/24" \
+	"4094 10.10.0.256/24" "4094 10.10.0.1/31" "4094 10.10.0.1/7"; do
 	# shellcheck disable=SC2086
 	run start $bad
 	check '[ $rc -eq 2 ]'

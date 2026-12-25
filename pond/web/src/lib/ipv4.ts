@@ -26,3 +26,22 @@ export function net4(cidr: string): { first: number; last: number; text: string 
   const first = Math.floor(a / size) * size;
   return { first, last: first + size - 1, text: `${ip4s(first)}/${len}` };
 }
+
+/** An address as a person types it: without a prefix, its network is a /24. */
+export function withPrefix(s: string): string {
+  const v = s.trim();
+  return ip4(v) == null ? v : `${v}/24`;
+}
+
+/**
+ * Whether a host can hold @cidr's address: in any network of 8 to 30 bits, but
+ * not in 0.x, 127.x, multicast and above, nor a network's first or last address.
+ */
+export function hostCidr(cidr: string): boolean {
+  const n = net4(cidr);
+  const a = ip4(cidr.split("/")[0] ?? "");
+  const len = Number(cidr.split("/")[1]);
+  if (n == null || a == null || len < 8 || len > 30) return false;
+  const top = Math.floor(a / 2 ** 24);
+  return top !== 0 && top !== 127 && top <= 223 && a !== n.first && a !== n.last;
+}

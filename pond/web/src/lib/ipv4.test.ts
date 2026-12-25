@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Paweł Phan <szop.hektar_1w@icloud.com>
 
 import { describe, expect, it } from "vitest";
-import { ip4, ip4s, net4 } from "./ipv4";
+import { hostCidr, ip4, ip4s, net4, withPrefix } from "./ipv4";
 
 describe("ip4", () => {
   it("reads an address", () => {
@@ -28,5 +28,30 @@ describe("net4", () => {
   });
   it("refuses a length out of range", () => {
     expect(net4("198.51.100.7/33")).toBeNull();
+  });
+});
+
+describe("the ONU's address", () => {
+  it("takes any that a host can hold", () => {
+    for (const a of ["10.10.0.1", "192.168.10.1", "100.1.1.1", "172.16.5.1/16", "10.0.0.1/8"])
+      expect(hostCidr(withPrefix(a)), a).toBe(true);
+  });
+  it("refuses what none can", () => {
+    for (const a of [
+      "0.1.1.1",
+      "127.0.0.1",
+      "224.0.0.1",
+      "10.10.0.0",
+      "10.10.0.255",
+      "10.10.0.1/31",
+      "10.10.0.1/7",
+      "10.10.0",
+      "",
+    ])
+      expect(hostCidr(withPrefix(a)), a).toBe(false);
+  });
+  it("is in a /24 without a prefix", () => {
+    expect(withPrefix(" 10.10.0.1 ")).toBe("10.10.0.1/24");
+    expect(withPrefix("10.10.0.1/16")).toBe("10.10.0.1/16");
   });
 });

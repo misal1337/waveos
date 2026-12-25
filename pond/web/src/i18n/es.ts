@@ -226,9 +226,11 @@ export const es: Dictionary = {
     byLoidHint: "Solo si el operador te dio un LOID y su contraseña.",
     barSave: "Guardar",
     barApply: "Aplicar",
-    barApplying: "Aplicando: registrándose de nuevo con el operador. Internet se interrumpe hasta un minuto.",
+    barApplying:
+      "Aplicando: registrándose de nuevo con el operador. Internet se interrumpe hasta un minuto.",
     barApplied: "En uso. El operador aceptó la ONU.",
-    barRefused: "En uso, pero el operador no ha aceptado la ONU. Revise el número de serie y la contraseña.",
+    barRefused:
+      "En uso, pero el operador no ha aceptado la ONU. Revise el número de serie y la contraseña.",
     barUnsaved: "Hay cambios sin guardar.",
     barWaits: "Guardado, pero aún no en uso. Pulse Aplicar para usarlo ahora.",
     barSaved: "Guardado y en uso.",
@@ -293,8 +295,10 @@ export const es: Dictionary = {
     lineRateFec: "↓ {down} ({fec} FEC) · ↑ {up}\u00a0Gb/s",
     eqd: "Retardo de ecualización",
     eqdWithDist: "{us} µs (~{km} km)",
-    eqdHint: "Retardo asignado por la OLT; la distancia aproximada asume una celda GPON estándar de 20 km.",
-    rxDipAlert: "Caída óptica Rx: −{drop} dB por debajo de la línea base de 24h ({base}). Revisa dobleces o conectores.",
+    eqdHint:
+      "Retardo asignado por la OLT; la distancia aproximada asume una celda GPON estándar de 20 km.",
+    rxDipAlert:
+      "Caída óptica Rx: −{drop} dB por debajo de la línea base de 24h ({base}). Revisa dobleces o conectores.",
     encryption: "Cifrado",
     encryptedN: "AES-128 en {n} canales",
     encryptedNone: "ninguno",
@@ -307,7 +311,8 @@ export const es: Dictionary = {
     reading: "Leyendo lo que configuró la OLT…",
     omciAbsent:
       "Esta ONU aún no expone su base de datos OMCI. Llegará con la próxima actualización de software de la ONU.",
-    truncated: "La base de datos OMCI es más grande de lo que cabe en una respuesta; algunas entidades quedaron fuera.",
+    truncated:
+      "La base de datos OMCI es más grande de lo que cabe en una respuesta; algunas entidades quedaron fuera.",
     servicesHint:
       "Cómo configuró la OLT del operador la ONU (OMCI): cada servicio es una VLAN, los canales GEM que lo transportan y su asignación de subida (T-CONT).",
     hostAll: "cualquier VLAN",
@@ -349,7 +354,8 @@ export const es: Dictionary = {
     groupUnit: "Unidad (ONU-G)",
     groupSoftware: "OMCI y software",
     presetsTitle: "Perfiles predefinidos de OLT",
-    presetsHint: "Rellena fabricante/modelo/OMCC para revisar (nunca modifica Serial, PLOAM ni LOID).",
+    presetsHint:
+      "Rellena fabricante/modelo/OMCC para revisar (nunca modifica Serial, PLOAM ni LOID).",
     presetVerified: "Verificado",
     presetCommunity: "Plantilla",
     presetCustom: "Personalizado",
@@ -412,7 +418,8 @@ export const es: Dictionary = {
     identityHint:
       "Lo que la ONU le informa de sí misma al operador por OMCI. Cámbialo solo para que coincida con lo que el operador espera.",
     serial: "Número de serie",
-    serialRule: "Cuatro letras o dígitos, luego ocho dígitos hexadecimales, por ejemplo ABCD1234ABCD",
+    serialRule:
+      "Cuatro letras o dígitos, luego ocho dígitos hexadecimales, por ejemplo ABCD1234ABCD",
     vendorId: "ID de fabricante",
     equipmentId: "ID de equipo",
     version: "Versión de hardware",
@@ -446,7 +453,8 @@ export const es: Dictionary = {
     oltLoginHidden: "oculta",
     oltLoginNoPassword: "ninguna",
     oltLoginShow: "Mostrar la contraseña",
-    oltLoginShowConfirm: "La contraseña PPPoE de la OLT se mostrará en esta página hasta que salgas de ella.",
+    oltLoginShowConfirm:
+      "La contraseña PPPoE de la OLT se mostrará en esta página hasta que salgas de ella.",
     oltLoginUse: "Usar en una nueva conexión PPPoE",
     oltLoginUseConfirm:
       "Se abre el formulario de una nueva conexión PPPoE con este usuario y contraseña; elige allí su VLAN y guarda.",
@@ -529,7 +537,8 @@ export const es: Dictionary = {
     addTitle: "Agregar red local",
     editTitle: "Cambiar la red {name}",
     name: "Nombre de la red",
-    nameHint: "Se muestra en la lista de dispositivos y en los filtros, por ejemplo Hogar, Invitados, Oficina.",
+    nameHint:
+      "Se muestra en la lista de dispositivos y en los filtros, por ejemplo Hogar, Invitados, Oficina.",
     nameDefault: "Red {n}",
     nameTaken: "Ya existe una red con este nombre.",
     nameLong: "Máximo 24 caracteres.",
@@ -563,9 +572,12 @@ export const es: Dictionary = {
     fixedName: "Nombre (opcional)",
     fixedNameHint: "Se muestra en el panel en lugar del nombre que el dispositivo reporta.",
     fixedIp: "Dirección IP fija",
-    fixedIpHint: "Puede estar dentro del pool DHCP o fuera de él; el servidor no se la asigna a nadie más.",
-    fixedMoves: "El dispositivo pasa a esta dirección cuando renueva su concesión, en un plazo de {time}.",
-    fixedOut: "La dirección debe estar dentro de la red {net}, sin ser su primera ni su última dirección.",
+    fixedIpHint:
+      "Puede estar dentro del pool DHCP o fuera de él; el servidor no se la asigna a nadie más.",
+    fixedMoves:
+      "El dispositivo pasa a esta dirección cuando renueva su concesión, en un plazo de {time}.",
+    fixedOut:
+      "La dirección debe estar dentro de la red {net}, sin ser su primera ni su última dirección.",
     fixedStick: "Esa es la dirección de la ONU.",
     fixedTaken: "Esa ya es la dirección fija de {name}.",
     fixedBusy: "{name} tiene esta dirección ahora.",
@@ -684,7 +696,8 @@ export const es: Dictionary = {
       syn_low_port:
         "Una conexión iniciada desde un puerto privilegiado, algo que los clientes rara vez hacen. Algunos programas sí lo hacen.",
       tcp_short: "Un paquete TCP cuyo encabezado es más corto de lo que permite TCP.",
-      tcp_frag: "Fragmentos de un paquete TCP con un desplazamiento que el switch interpreta como un ataque.",
+      tcp_frag:
+        "Fragmentos de un paquete TCP con un desplazamiento que el switch interpreta como un ataque.",
       icmp_frag: "Un paquete ICMP en fragmentos. Un ping muy grande del remitente es uno de ellos.",
       ping_of_death: "Fragmentos que suman más de los 65535 bytes de un paquete.",
       udp_bomb: "Un paquete UDP que indica ser más largo de lo que realmente es.",
@@ -707,7 +720,8 @@ export const es: Dictionary = {
     out: "De las LAN a internet",
     outHint: "Bloquear, si solo los dispositivos que permiten las reglas deben llegar a internet.",
     between: "Entre las LAN",
-    betweenHint: "Bloquear, para que los invitados no vean los dispositivos de la casa; una regla abre un camino específico.",
+    betweenHint:
+      "Bloquear, para que los invitados no vean los dispositivos de la casa; una regla abre un camino específico.",
     pingIn: "Ping desde internet",
     pingInHint:
       "Permitir, si el operador verifica la línea con un ping a la dirección de la ONU. La ONU responde a un ping en la VLAN de gestión sin importar lo que indique esto.",
@@ -792,7 +806,8 @@ export const es: Dictionary = {
     name: "Nombre (opcional)",
     namePlaceholder: "por ejemplo Servidor web",
     conn: "Conexión (WAN)",
-    connHint: "El tráfico entra por la dirección de esta conexión; eliges el dispositivo de su LAN.",
+    connHint:
+      "El tráfico entra por la dirección de esta conexión; eliges el dispositivo de su LAN.",
     deviceIn: "{name} · {net}",
     proto: "Protocolo",
     both: "TCP y UDP",
@@ -808,7 +823,8 @@ export const es: Dictionary = {
     device: "Dispositivo",
     devicePick: "Elige un dispositivo",
     deviceOther: "Elige un dispositivo de una red de {name}.",
-    pinWill: "Recibe la dirección fija {ip}, para que el tráfico también le llegue después de una nueva concesión.",
+    pinWill:
+      "Recibe la dirección fija {ip}, para que el tráfico también le llegue después de una nueva concesión.",
     pinned: "Su dirección es fija: {ip}.",
     state: "Reenvío",
     strip: "Desde internet hacia la dirección de {name}:",
@@ -959,16 +975,22 @@ export const es: Dictionary = {
     goesDownUntagged: "al host, sin etiquetar",
     staysRouter: "en la ONU, router con NAT",
     modeTitle: "Modo de operación",
-    modeHint: "Cambia entre puente transparente (para tu propio router) y modo router plug-and-play con NAT y DHCP. Al aplicar se guarda y reinicia la ONU (~25 s).",
+    modeHint:
+      "Cambia entre puente transparente (para tu propio router) y modo router plug-and-play con NAT y DHCP. Al aplicar se guarda y reinicia la ONU (~25 s).",
     modeBridge: "Puente (SFU)",
-    modeBridgeHint: "Pasa el tráfico de fibra directo a tu propio router (UniFi, pfSense, OPNsense).",
+    modeBridgeHint:
+      "Pasa el tráfico de fibra directo a tu propio router (UniFi, pfSense, OPNsense).",
     modeRouter: "Router (HGU)",
-    modeRouterHint: "Funciona como un router ISP normal con NAT, firewall y DHCP integrados. Puedes usar la misma IP 192.168.0.1.",
-    modeRouterRunning: "Activo — puerta de enlace LAN en {ip} (sin etiqueta, DHCP/NAT activos). Haz clic para reconfigurar.",
+    modeRouterHint:
+      "Funciona como un router ISP normal con NAT, firewall y DHCP integrados. Puedes usar la misma IP 192.168.0.1.",
+    modeRouterRunning:
+      "Activo — puerta de enlace LAN en {ip} (sin etiqueta, DHCP/NAT activos). Haz clic para reconfigurar.",
     modeActive: "Activo",
     modeMgmtOnly: "Dirección de administración en Puente",
-    modeMgmtOnlyHint: "Tras reiniciar en modo Puente, accede al panel en {ip} usando una IP estática en tu PC (sin DHCP en modo Puente).",
-    modeBridgeConfirm: "¿Eliminar todas las conexiones WAN y redes locales, cambiar a modo Puente (SFU) y reiniciar?",
+    modeMgmtOnlyHint:
+      "Tras reiniciar en modo Puente, accede al panel en {ip} usando una IP estática en tu PC (sin DHCP en modo Puente).",
+    modeBridgeConfirm:
+      "¿Eliminar todas las conexiones WAN y redes locales, cambiar a modo Puente (SFU) y reiniciar?",
     modeWanType: "Conexión WAN",
     modeHome: "LAN",
     modeStatic: "IP estática",
@@ -978,19 +1000,24 @@ export const es: Dictionary = {
     modeDnsBad: "Ingresa direcciones IPv4 separadas por espacio, p. ej. 1.1.1.1 8.8.8.8.",
     modeLanIp: "IP / subred de puerta de enlace LAN",
     modeLanIpHint: "Separada de la subred de administración — ambas siguen accesibles.",
-    modeLanSameMgmt: "Misma IP que en modo Puente — la ONU servirá el panel aquí también en modo Router.",
+    modeLanSameMgmt:
+      "Misma IP que en modo Puente — la ONU servirá el panel aquí también en modo Router.",
     modeLanIpBad: "Ingresa una IP válida con prefijo, p. ej. 192.168.0.1/24.",
     modePassword: "Contraseña",
     modeOn: "Activado",
     modeOff: "Desactivado",
-    modeDhcpHint: "Asigna automáticamente IPs, puerta de enlace y DNS a los dispositivos conectados al puerto LAN.",
+    modeDhcpHint:
+      "Asigna automáticamente IPs, puerta de enlace y DNS a los dispositivos conectados al puerto LAN.",
     modeMac: "Clonar MAC WAN (opcional)",
-    modeMacHint: "Déjalo vacío para usar la MAC predeterminada de la ONU, o ingresa la MAC de tu router ISP si tu proveedor la exige.",
+    modeMacHint:
+      "Déjalo vacío para usar la MAC predeterminada de la ONU, o ingresa la MAC de tu router ISP si tu proveedor la exige.",
     modeMacBad: "Ingresa una dirección MAC válida, p. ej. 00:00:5E:00:53:01.",
     modeApplyReboot: "Aplicar y reiniciar",
     modeRebootNote: "Guarda en flash y reinicia (~25 s). Luego abre https://{ip}.",
-    modeRebootRouter: "¡Guardado! La ONU está reiniciando en modo Router (~25 s). Pon tu PC en DHCP (o reconecta Ethernet) y abre https://{ip}. Mantén reset 4+ s para restaurar fábrica.",
-    modeRebootBridge: "¡Guardado! La ONU está reiniciando en modo Puente (~25 s). Pon tu PC en IP estática en esa subred y abre https://{ip}.",
+    modeRebootRouter:
+      "¡Guardado! La ONU está reiniciando en modo Router (~25 s). Pon tu PC en DHCP (o reconecta Ethernet) y abre https://{ip}. Mantén reset 4+ s para restaurar fábrica.",
+    modeRebootBridge:
+      "¡Guardado! La ONU está reiniciando en modo Puente (~25 s). Pon tu PC en IP estática en esa subred y abre https://{ip}.",
     staysOnStick: "en la ONU",
     details: "Detalles: {name}",
     factIface: "Interfaz",
@@ -998,7 +1025,8 @@ export const es: Dictionary = {
     factDown: "Hacia el host",
     factLease: "Concesión restante",
     remove: "Eliminar",
-    removeConfirm: "¿Eliminar {name} de la VLAN {vid}? La ONU la finaliza y olvida su configuración.",
+    removeConfirm:
+      "¿Eliminar {name} de la VLAN {vid}? La ONU la finaliza y olvida su configuración.",
     noL2: "Sin servicios del operador",
     noL2Fibre:
       "La ONU no está conectada a la OLT (estado {state}), por lo que el operador no ha enviado ningún servicio por OMCI. Sin ellos ninguna conexión funciona. Aún puedes agregarlas, cambiarlas y eliminarlas; empezarán a funcionar cuando vuelvan los servicios.",
@@ -1006,23 +1034,21 @@ export const es: Dictionary = {
       "La OLT no ha configurado ningún servicio por OMCI. Sin ellos ninguna conexión funciona. Aún puedes agregarlas, cambiarlas y eliminarlas; empezarán a funcionar cuando el operador entregue servicios.",
     noPon: "sin PON",
     vlanHas: "aquí: {list}",
-    vlanTaken: "{name} ya está aquí, y una VLAN admite como máximo una conexión de IP estática o DHCP",
+    vlanTaken:
+      "{name} ya está aquí, y una VLAN admite como máximo una conexión de IP estática o DHCP",
     and: " y ",
   },
   vlan: {
     title: "VLAN de internet",
-    hint:
-      "La mayoría de los operadores envían internet en una VLAN, un número. La gestiona la ONU o su router, nunca los dos.",
+    hint: "La mayoría de los operadores envían internet en una VLAN, un número. La gestiona la ONU o su router, nunca los dos.",
     own: "Manual",
     ownHint: "La ONU añade el número que indique. Su router no necesita VLAN.",
-    ownNow:
-      "La ONU añade la VLAN {vlan}, como usted la configuró. Su router no necesita VLAN.",
+    ownNow: "La ONU añade la VLAN {vlan}, como usted la configuró. Su router no necesita VLAN.",
     noneNow: "No se añade ninguna VLAN: el tráfico de su router va al operador tal cual.",
     router: "Transparente",
     routerHint:
       "La ONU no añade nada y deja pasar todas las VLAN. Configure la VLAN de su operador en el router.",
-    routerNow:
-      "La ONU no añade ninguna VLAN. Configure la VLAN de su operador en su router.",
+    routerNow: "La ONU no añade ninguna VLAN. Configure la VLAN de su operador en su router.",
     routerNowFound:
       "La ONU no añade ninguna VLAN. Configúrela en su router. Su operador ha configurado: {vlans}.",
     rule: "Un número de 2 a 4094, salvo {own}, que usa la propia ONU",
@@ -1072,8 +1098,7 @@ export const es: Dictionary = {
     mode2500anHint:
       "2.5\u00a0Gb/s con negociación (cláusula 37): una vez levantado el enlace, la ONU acuerda dúplex y pausa con el host. Para un host que lo requiera a 2.5G. Probado con un host.",
     mode1000: "1G",
-    mode1000Hint:
-      "1\u00a0Gb/s sin negociación, para puertos que no negocian. Probado con un host.",
+    mode1000Hint: "1\u00a0Gb/s sin negociación, para puertos que no negocian. Probado con un host.",
     mode1000anHint:
       "1\u00a0Gb/s con negociación (cláusula 37), como la mayoría de los puertos 1G LAN (2.5GbE): una vez levantado el enlace, la ONU acuerda dúplex y pausa con el host. Probado con un host.",
     withAn: "con negociación",
@@ -1096,8 +1121,9 @@ export const es: Dictionary = {
     mgmtHint:
       "Dónde responden esta página y SSH. Con una puerta de enlace, otras redes también llegan a ellas. Este tráfico nunca sale hacia la fibra.",
     mgmtAddress: "Dirección",
-    mgmtAddressHint: "Una dirección con su prefijo, p. ej., 192.0.2.2/30.",
-    mgmtAddressRule: "Una dirección IPv4 con su prefijo, p. ej., 192.0.2.2/30",
+    mgmtAddressHint:
+      "Cualquier dirección, p. ej., 10.10.0.1 o 192.168.10.1. Sin prefijo se usa /24.",
+    mgmtAddressRule: "Una dirección que la ONU pueda tener, p. ej., 10.10.0.1 o 192.168.10.1/24",
     mgmtGateway: "Puerta de enlace (opcional)",
     mgmtGatewayHint:
       "El router en la red de gestión. A través de él el panel responde desde otras redes y la ONU alcanza sus servidores de hora y registros. Vacío: solo la red de gestión.",
@@ -1107,15 +1133,18 @@ export const es: Dictionary = {
     dataAddress: "Dirección sin VLAN",
     mgmtHere: "Panel abierto en",
     mgmtAdd: "Cambiar dirección",
-    mgmtConfirm: "¿Cambiar la dirección de la ONU? La anterior sigue funcionando hasta que abra esta página en la nueva.",
-    mgmtPending: "La nueva dirección {address}{where} está lista. Abra esta página allí e inicie sesión en 10\u00a0min para terminar; si no, se mantiene la anterior.",
+    mgmtConfirm:
+      "¿Cambiar la dirección de la ONU? La anterior sigue funcionando hasta que abra esta página en la nueva.",
+    mgmtPending:
+      "La nueva dirección {address}{where} está lista. Abra esta página allí e inicie sesión en 10\u00a0min para terminar; si no, se mantiene la anterior.",
     mgmtPendingGateway: ", puerta de enlace {gateway}",
     mgmtConfirmHere:
       "Este panel se ejecuta en la nueva dirección, por lo que el cambio funcionó. Confírmelo y la dirección anterior se eliminará.",
     mgmtOpenNew: "Abrir en la nueva dirección",
     mgmtCommit: "Terminar el cambio",
     mgmtCancel: "Cancelar",
-    mgmtSafety: "Después abra esta página en la nueva dirección e inicie sesión en 10\u00a0min. Si no lo hace, se mantiene la anterior, así que no puede quedarse sin acceso.",
+    mgmtSafety:
+      "Después abra esta página en la nueva dirección e inicie sesión en 10\u00a0min. Si no lo hace, se mantiene la anterior, así que no puede quedarse sin acceso.",
     mgmtUnavailable:
       "Esta ONU aún no puede cambiar su dirección de gestión desde el panel (necesita una actualización de software).",
     crcErrors: "Errores CRC (desde el host)",
@@ -1138,7 +1167,8 @@ export const es: Dictionary = {
   },
   switch: {
     walkTitle: "Mapa GPON → Switch (Packet-Walk)",
-    walkHint: "Rastrea cómo viajan las tramas sin etiqueta o una VLAN específica entre tu puerto 2.5GbE, la ONU y la OLT.",
+    walkHint:
+      "Rastrea cómo viajan las tramas sin etiqueta o una VLAN específica entre tu puerto 2.5GbE, la ONU y la OLT.",
     walkPlaceholder: "ID de VLAN o untagged",
     walkUntagged: "Sin etiqueta",
     walkModeBridge: "Puente (SFU)",
@@ -1154,11 +1184,13 @@ export const es: Dictionary = {
     walkOutcome_lan: "Enrutado (LAN HGU)",
     walkOutcome_management: "Gestión",
     walkOutcome_dropped: "Sin regla / Descartado",
-    walkDescBridged: "Puenteado de forma transparente entre VLAN {host} del equipo y VLAN {fibre} de la fibra.",
+    walkDescBridged:
+      "Puenteado de forma transparente entre VLAN {host} del equipo y VLAN {fibre} de la fibra.",
     walkDescMgmt: "Entregado a la interfaz de gestión de la ONU (VLAN {vid}) para Web UI y SSH.",
     walkDescLan: "El tráfico sin etiqueta en {lan} se enruta con NAT hacia {wan}.",
     walkDescWan: "Terminado en la interfaz WAN de la ONU ({dev}) para enrutamiento/NAT.",
-    walkDescDropped: "Ninguna regla activa de puente, WAN o gestión coincide con \"{q}\" en esta ONU.",
+    walkDescDropped:
+      'Ninguna regla activa de puente, WAN o gestión coincide con "{q}" en esta ONU.',
     missed: "Perdidas (búfer lleno)",
     link: "Enlace",
     cOctets: "Bytes",
@@ -1300,7 +1332,8 @@ export const es: Dictionary = {
     uploadStartConfirm:
       "Después de subirlo, la ONU iniciará de inmediato el sistema {letter}, a prueba. Vuelva a iniciar sesión en el panel en cuanto responda: si no arranca y alguien inicia sesión dentro de 5\u00a0minutos, volverá al sistema {back} por sí sola.",
     howUpdate: "Cómo funciona una actualización",
-    step1: "El archivo se escribe en el sistema que no está en ejecución ahora; el que está activo no se toca.",
+    step1:
+      "El archivo se escribe en el sistema que no está en ejecución ahora; el que está activo no se toca.",
     step2: "La ONU lo escribe, lo lee de vuelta y verifica sus sumas de comprobación.",
     step3: "El nuevo sistema inicia a prueba: una sola vez, en el próximo arranque.",
     step4:
@@ -1381,7 +1414,8 @@ export const es: Dictionary = {
       "Se eliminarán todos los ajustes guardados, scripts personalizados y credenciales. La ONU se reiniciará y volverá a los valores de fábrica (IP predeterminada: 192.168.0.1, usuario admin, sin contraseña).",
     factoryResetAction: "Restaurar ajustes de fábrica",
     factoryResetHint: "Borrar la configuración y restaurar los valores de fábrica.",
-    factoryResetting: "La ONU está restaurando los valores de fábrica y reiniciándose. Esta página volverá a conectarse por sí sola.",
+    factoryResetting:
+      "La ONU está restaurando los valores de fábrica y reiniciándose. Esta página volverá a conectarse por sí sola.",
     partBoot: "Cargador de arranque",
     partEnv: "Ajustes del cargador de arranque",
     partConfig: "Sus ajustes",
@@ -1421,7 +1455,8 @@ export const es: Dictionary = {
     tagIncomplete: "escritura incompleta",
     upload: "Subir nuevo software",
     writeTitle: "Escribir sistema {letter}",
-    writeFile: "El archivo {name} ({size}) se escribirá en el sistema {letter}, que no está en ejecución ahora.",
+    writeFile:
+      "El archivo {name} ({size}) se escribirá en el sistema {letter}, que no está en ejecución ahora.",
     writeThen: "Una vez escrito y verificado, el nuevo sistema podrá iniciarse a prueba.",
     writeAction: "Escribir",
     fileReading: "Leyendo {name}…",
@@ -1450,12 +1485,14 @@ export const es: Dictionary = {
     copies: "Copias",
     download: "Descargar el software actual",
     downloadBank: "Descargar imagen de Sistema {letter} (.bin)",
-    downloadHint: "El sistema en ejecución como archivo de actualización, para otra ONU o para más adelante.",
+    downloadHint:
+      "El sistema en ejecución como archivo de actualización, para otra ONU o para más adelante.",
     switchTo: "Iniciar sistema {letter}",
     switchConfirm:
       "La ONU se reiniciará desde el sistema {letter}, a prueba. Vuelva a iniciar sesión en el panel en cuanto responda: si no arranca y alguien inicia sesión dentro de 5\u00a0minutos, volverá al sistema {back} por sí sola.",
     switchAction: "Iniciar a prueba",
-    switching: "La ONU se está reiniciando desde el sistema {letter}. Esta página volverá a conectarse por sí sola.",
+    switching:
+      "La ONU se está reiniciando desde el sistema {letter}. Esta página volverá a conectarse por sí sola.",
     returnTo: "Volver al firmware de fábrica (sistema {letter})",
     returnConfirm:
       "La ONU se reiniciará en el firmware de fábrica, en el sistema {letter}, y arrancará desde él en adelante. Su propia página estará donde estaba antes, y este sistema permanecerá en la flash junto a él hasta que una actualización desde esa página lo sobrescriba.",
@@ -1496,7 +1533,8 @@ export const es: Dictionary = {
       "El sistema {letter} funciona a prueba y se conserva una vez que la ONU esté completamente iniciada y alguien haya iniciado sesión desde el lado del host, como usted acaba de hacer.",
     failedNote:
       "La última prueba del sistema {letter} no arrancó, por lo que la ONU volvió al otro sistema.",
-    fromMemory: "La ONU se ejecuta desde memoria (arranque de servicio), por lo que las actualizaciones no están disponibles.",
+    fromMemory:
+      "La ONU se ejecuta desde memoria (arranque de servicio), por lo que las actualizaciones no están disponibles.",
     busy: "Hay una actualización en curso enviada desde otra pestaña o dispositivo.",
   },
   tv: {
@@ -1574,7 +1612,8 @@ export const es: Dictionary = {
     querierValue: "la última hace {t}, IGMPv{v}",
     querierNone: "ninguna aún",
     priority: "Prioridad IGMP",
-    byOlt: "La OLT asigna a IGMP su propia etiqueta y prioridad; el router no necesita configurar nada.",
+    byOlt:
+      "La OLT asigna a IGMP su propia etiqueta y prioridad; el router no necesita configurar nada.",
     byStick:
       "La ONU asigna a IGMP la prioridad {pcp}, aceptada por las reglas del operador; el router no necesita configurar nada.",
     byHost:
@@ -1582,7 +1621,8 @@ export const es: Dictionary = {
     auto: "La ONU asigna la prioridad",
     autoHint:
       "Cuando el operador deja la prioridad al router, la ONU asigna aquella con la que las reglas dejan pasar IGMP.",
-    oltTags: "El operador fija la etiqueta de IGMP por su cuenta, así que no hay nada que elegir aquí.",
+    oltTags:
+      "El operador fija la etiqueta de IGMP por su cuenta, así que no hay nada que elegir aquí.",
     dropped: "{n} mensajes IGMP perdidos por una prioridad que las reglas no aceptan",
     test: "Probar un canal",
     testRun: "Probar durante {s} s",
@@ -1590,8 +1630,7 @@ export const es: Dictionary = {
     testGot: "El flujo llegó después de {ms} ms: {rate}.",
     testNothing:
       "No llegó nada en {s} s: es posible que el canal no esté en la lista del operador o que la OLT no lo envíe.",
-    testHint:
-      "La ONU se une al grupo por sí misma, mide el flujo y sale, sin decodificador.",
+    testHint: "La ONU se une al grupo por sí misma, mide el flujo y sale, sin decodificador.",
   },
   phone: {
     hint: "El teléfono que la OLT configuró en los conectores de la ONU. Los conectores no tienen cableado físico: ingrese estos ajustes en un gateway VoIP o en un teléfono IP propio.",
@@ -1605,7 +1644,8 @@ export const es: Dictionary = {
     hidden: "oculta",
     none: "ninguno",
     show: "Mostrar las contraseñas",
-    showConfirm: "Las contraseñas SIP de la OLT se muestran en esta página hasta que salga de ella.",
+    showConfirm:
+      "Las contraseñas SIP de la OLT se muestran en esta página hasta que salga de ella.",
     copyAll: "Copiar los ajustes con contraseñas",
     copyNoPasswords: "Copiar los ajustes sin contraseñas",
     copied: "Copiado",
@@ -1643,7 +1683,8 @@ export const es: Dictionary = {
   },
   access: {
     panelHint: "La contraseña de admin, las sesiones del panel y el token para scripts.",
-    sshHint: "El servidor SSH: cómo inicia sesión admin, la clave del servidor y las claves autorizadas.",
+    sshHint:
+      "El servidor SSH: cómo inicia sesión admin, la clave del servidor y las claves autorizadas.",
     httpsHint: "El HTTPS del panel: el certificado de cada dirección y un certificado propio.",
     passwordTitle: "Contraseña de admin",
     passwordRules:
@@ -1670,7 +1711,8 @@ export const es: Dictionary = {
     tokenHint:
       "Un script lo envía como Authorization: Bearer TOKEN, sobre HTTPS, en lugar de iniciar sesión, y puede hacer todo lo que hace una sesión. La ONU muestra el token una sola vez cuando lo crea.",
     tokenNew: "Crear un token",
-    tokenNewConfirm: "La ONU crea un token para scripts y lo muestra aquí una sola vez: cópielo en ese momento.",
+    tokenNewConfirm:
+      "La ONU crea un token para scripts y lo muestra aquí una sola vez: cópielo en ese momento.",
     tokenNewAction: "Crearlo",
     tokenReplace: "Crear un nuevo token",
     tokenReplaceConfirm:
@@ -1683,28 +1725,39 @@ export const es: Dictionary = {
     tokenUse: "Úselo como el encabezado Authorization: Bearer seguido del token.",
     aiTitle: "Acceso para agente de IA",
     aiToggle: "Permitir que un agente de IA use esta ONU",
-    aiOff: "Desactivado. Actívelo para emitir un token revocable y generar instrucciones listas para pegar en un agente de IA.",
-    aiActive: "Activo. Un agente de IA con el token actual puede acceder a esta ONU. Desactívelo para revocarlo de inmediato, o rótelo para generar instrucciones nuevas.",
-    aiWarn: "Un agente de IA en una computadora de esta red (Claude Code, Gemini CLI, Codex, Antigravity…) puede leer el estado de la ONU y probar cambios. Cada cambio se revierte por sí solo a menos que el agente lo confirme. Todo lo que lee el agente —incluidos el serial GPON y las contraseñas— se envía a su proveedor de IA.",
+    aiOff:
+      "Desactivado. Actívelo para emitir un token revocable y generar instrucciones listas para pegar en un agente de IA.",
+    aiActive:
+      "Activo. Un agente de IA con el token actual puede acceder a esta ONU. Desactívelo para revocarlo de inmediato, o rótelo para generar instrucciones nuevas.",
+    aiWarn:
+      "Un agente de IA en una computadora de esta red (Claude Code, Gemini CLI, Codex, Antigravity…) puede leer el estado de la ONU y probar cambios. Cada cambio se revierte por sí solo a menos que el agente lo confirme. Todo lo que lee el agente —incluidos el serial GPON y las contraseñas— se envía a su proveedor de IA.",
     aiEnableTitle: "Habilitar acceso para agente de IA",
-    aiEnableConfirm: "La ONU crea un token Bearer revocable y muestra una sola vez instrucciones listas para pegar en su agente de IA. Cualquier token de script anterior será reemplazado.",
+    aiEnableConfirm:
+      "La ONU crea un token Bearer revocable y muestra una sola vez instrucciones listas para pegar en su agente de IA. Cualquier token de script anterior será reemplazado.",
     aiEnableAction: "Habilitar acceso",
     aiRotate: "Nuevo token e instrucciones",
-    aiPromptReady: "Copie este texto y péguelo en su agente de IA. El token se muestra una sola vez.",
+    aiPromptReady:
+      "Copie este texto y péguelo en su agente de IA. El token se muestra una sola vez.",
     aiCopyPrompt: "Copiar instrucciones",
     monTitle: "Monitoreo",
     monToggle: "Permitir monitoreo de solo lectura",
-    monOff: "Desactivado. Actívelo para emitir una clave de solo lectura para Prometheus, Home Assistant o scripts de monitoreo.",
-    monActive: "Activo. Consultar una vez por minuto suele ser suficiente. Desactívelo para revocarlo de inmediato, o rótelo para obtener una nueva clave.",
-    monWarn: "Para Home Assistant, Prometheus o un script en esta red: una clave que solo puede leer el estado (estado PON, óptica, temperaturas, enlace LAN, contadores). No puede cambiar nada ni leer secretos.",
+    monOff:
+      "Desactivado. Actívelo para emitir una clave de solo lectura para Prometheus, Home Assistant o scripts de monitoreo.",
+    monActive:
+      "Activo. Consultar una vez por minuto suele ser suficiente. Desactívelo para revocarlo de inmediato, o rótelo para obtener una nueva clave.",
+    monWarn:
+      "Para Home Assistant, Prometheus o un script en esta red: una clave que solo puede leer el estado (estado PON, óptica, temperaturas, enlace LAN, contadores). No puede cambiar nada ni leer secretos.",
     monEnableTitle: "Habilitar monitoreo de solo lectura",
-    monEnableConfirm: "La ONU crea una clave de monitoreo de solo lectura y la muestra aquí una sola vez. Cualquier clave de monitoreo anterior deja de funcionar de inmediato.",
+    monEnableConfirm:
+      "La ONU crea una clave de monitoreo de solo lectura y la muestra aquí una sola vez. Cualquier clave de monitoreo anterior deja de funcionar de inmediato.",
     monEnableAction: "Habilitar monitoreo",
     monOffTitle: "Deshabilitar monitoreo de solo lectura",
-    monOffConfirm: "La clave de monitoreo deja de funcionar de inmediato para Prometheus, Home Assistant y cualquier script que la use.",
+    monOffConfirm:
+      "La clave de monitoreo deja de funcionar de inmediato para Prometheus, Home Assistant y cualquier script que la use.",
     monOffAction: "Deshabilitar monitoreo",
     monRotate: "Nueva clave de monitoreo",
-    monOnce: "La nueva clave de monitoreo de solo lectura. Cópiela ahora: la ONU no la vuelve a mostrar.",
+    monOnce:
+      "La nueva clave de monitoreo de solo lectura. Cópiela ahora: la ONU no la vuelve a mostrar.",
     monExamples: "Ejemplos (Prometheus, Home Assistant, curl)",
     tokenUnseen: "La ONU creó un token pero no lo mostró: cree otro.",
     tokenGone: "El token ha sido revocado.",
@@ -1722,7 +1775,8 @@ export const es: Dictionary = {
     sshRunning: "Activo",
     sshDisabled: "Desactivado",
     sshEnableLabel: "Habilitar servidor SSH",
-    sshEnableHint: "Desactívalo para detener Dropbear y cerrar el puerto TCP 22. Persiste tras reinicios; reactívalo aquí cuando quieras.",
+    sshEnableHint:
+      "Desactívalo para detener Dropbear y cerrar el puerto TCP 22. Persiste tras reinicios; reactívalo aquí cuando quieras.",
     passwordOrKey: "Contraseña o clave",
     keysOnlyToggle: "Aceptar solo claves, sin contraseña",
     keysOnlyHint:
@@ -1839,7 +1893,8 @@ export const es: Dictionary = {
     passwordHint: "Se usa solo para este cambio y no se guarda.",
     empty: "Escriba la contraseña de admin.",
     wrong: "Contraseña incorrecta. Esto requiere la contraseña de admin.",
-    locked: "Demasiados intentos incorrectos: la ONU no acepta ninguno durante {seconds} s. Espere e intente de nuevo.",
+    locked:
+      "Demasiados intentos incorrectos: la ONU no acepta ninguno durante {seconds} s. Espere e intente de nuevo.",
     noStore:
       "La ONU no puede leer sus ajustes, por lo que no se conoce ninguna contraseña. Inicie sesión por la consola serial.",
     failed: "No se realizó: {reason}",
@@ -1884,8 +1939,7 @@ export const es: Dictionary = {
     gemTitle: "Canales GEM",
     ifacesHint:
       "Contadores de Linux: solo lo que pasó por el procesador de la ONU (gestión, control de sesión, OMCI). El tráfico reenviado por hardware aparece en los contadores de puertos del switch.",
-    gponHint:
-      "Los contadores de la línea GPON, de los mensajes de la OLT y de cada canal GEM.",
+    gponHint: "Los contadores de la línea GPON, de los mensajes de la OLT y de cada canal GEM.",
     received: "Recibidos",
     sent: "Enviados",
     framesN: "tramas: {n}",
@@ -2140,7 +2194,8 @@ export const es: Dictionary = {
     baseSystem: "Sistema base",
     license: "Licencia",
     creditsTitle: "Atribuciones y Créditos",
-    creditsIntro: "WaveOS se apoya en el trabajo de una extraordinaria comunidad de código abierto:",
+    creditsIntro:
+      "WaveOS se apoya en el trabajo de una extraordinaria comunidad de código abierto:",
     sourceTitle: "Código Fuente y Actualizaciones",
     sourceIntro:
       "El código fuente del firmware, las descargas de versiones, los paquetes firmados y el seguimiento de incidencias están alojados públicamente en GitHub:",

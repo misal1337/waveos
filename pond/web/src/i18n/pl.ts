@@ -92,7 +92,8 @@ export const pl: Dictionary = {
       "Wkładka nie może odczytać swoich ustawień, więc nie zna hasła. Uruchom ją ponownie; jeśli to nie pomoże, przywróć ustawienia fabryczne.",
     offline: "Wkładka nie odpowiada. Sprawdź połączenie i spróbuj ponownie.",
     changeTitle: "Ustaw nowe hasło",
-    changeForced: "Hasło nie jest jeszcze ustawione. Wybierz je dla użytkownika admin; otwiera tę stronę i SSH.",
+    changeForced:
+      "Hasło nie jest jeszcze ustawione. Wybierz je dla użytkownika admin; otwiera tę stronę i SSH.",
     current: "Obecne hasło",
     next: "Nowe hasło",
     repeat: "Powtórz nowe hasło",
@@ -222,7 +223,8 @@ export const pl: Dictionary = {
     byLoidHint: "Tylko jeśli operator podał LOID i jego hasło.",
     barSave: "Zapisz",
     barApply: "Zastosuj",
-    barApplying: "Stosowanie: ponowna rejestracja u operatora. Internet zniknie na maksymalnie minutę.",
+    barApplying:
+      "Stosowanie: ponowna rejestracja u operatora. Internet zniknie na maksymalnie minutę.",
     barApplied: "Działa. Operator przyjął wkładkę.",
     barRefused: "Działa, ale operator nie przyjął wkładki. Sprawdź numer seryjny i hasło.",
     barUnsaved: "Zmiany nie są jeszcze zapisane.",
@@ -288,8 +290,10 @@ export const pl: Dictionary = {
     lineRateFec: "↓ {down} ({fec} FEC) · ↑ {up}\u00a0Gb/s",
     eqd: "Opóźnienie wyrównawcze",
     eqdWithDist: "{us} µs (~{km} km)",
-    eqdHint: "Opóźnienie wyznaczone przez OLT; przybliżona odległość zakłada standardową komórkę GPON 20 km.",
-    rxDipAlert: "Spadek mocy Rx: −{drop} dB poniżej bazy 24h ({base}). Sprawdź zgięcie światłowodu lub złącza.",
+    eqdHint:
+      "Opóźnienie wyznaczone przez OLT; przybliżona odległość zakłada standardową komórkę GPON 20 km.",
+    rxDipAlert:
+      "Spadek mocy Rx: −{drop} dB poniżej bazy 24h ({base}). Sprawdź zgięcie światłowodu lub złącza.",
     encryption: "Szyfrowanie",
     encryptedN: "AES-128 na {n} kanałach",
     encryptedNone: "bez szyfrowania",
@@ -344,7 +348,8 @@ export const pl: Dictionary = {
     groupUnit: "Urządzenie (ONU-G)",
     groupSoftware: "OMCI i oprogramowanie",
     presetsTitle: "Profile tożsamości OLT",
-    presetsHint: "Wypełnia pola producenta/modelu/OMCC do przeglądu (nie zmienia numeru seryjnego, PLOAM ani LOID).",
+    presetsHint:
+      "Wypełnia pola producenta/modelu/OMCC do przeglądu (nie zmienia numeru seryjnego, PLOAM ani LOID).",
     presetVerified: "Zweryfikowany",
     presetCommunity: "Szablon",
     presetCustom: "Własny",
@@ -949,16 +954,22 @@ export const pl: Dictionary = {
     goesDownUntagged: "do hosta, bez VLAN-u",
     staysRouter: "na ONU, router z NAT",
     modeTitle: "Tryb pracy",
-    modeHint: "Przełącz między przezroczystym mostkiem (dla własnego routera) a trybem routera z NAT i DHCP. Zastosowanie zapisuje i restartuje ONU (~25 s).",
+    modeHint:
+      "Przełącz między przezroczystym mostkiem (dla własnego routera) a trybem routera z NAT i DHCP. Zastosowanie zapisuje i restartuje ONU (~25 s).",
     modeBridge: "Mostek (SFU)",
-    modeBridgeHint: "Przekazuje ruch światłowodowy bezpośrednio do własnego routera (UniFi, pfSense, OPNsense).",
+    modeBridgeHint:
+      "Przekazuje ruch światłowodowy bezpośrednio do własnego routera (UniFi, pfSense, OPNsense).",
     modeRouter: "Router (HGU)",
-    modeRouterHint: "Działa jak zwykły router operatora z NAT, zaporą i DHCP. Możesz zachować ten sam adres IP 192.168.0.1.",
-    modeRouterRunning: "Aktywny — brama LAN pod adresem {ip} (nietagowany, DHCP/NAT włączone). Kliknij, aby zmienić.",
+    modeRouterHint:
+      "Działa jak zwykły router operatora z NAT, zaporą i DHCP. Możesz zachować ten sam adres IP 192.168.0.1.",
+    modeRouterRunning:
+      "Aktywny — brama LAN pod adresem {ip} (nietagowany, DHCP/NAT włączone). Kliknij, aby zmienić.",
     modeActive: "Aktywny",
     modeMgmtOnly: "Adres zarządzania w trybie Mostek",
-    modeMgmtOnlyHint: "Po restarcie w trybie Mostek otwórz panel pod adresem {ip} ze statycznym IP na PC (brak DHCP w trybie Mostek).",
-    modeBridgeConfirm: "Usunąć wszystkie połączenia WAN i sieci lokalne, przełączyć w tryb Mostek (SFU) i zrestartować?",
+    modeMgmtOnlyHint:
+      "Po restarcie w trybie Mostek otwórz panel pod adresem {ip} ze statycznym IP na PC (brak DHCP w trybie Mostek).",
+    modeBridgeConfirm:
+      "Usunąć wszystkie połączenia WAN i sieci lokalne, przełączyć w tryb Mostek (SFU) i zrestartować?",
     modeWanType: "Połączenie WAN",
     modeHome: "LAN",
     modeStatic: "Statyczne IP",
@@ -968,19 +979,24 @@ export const pl: Dictionary = {
     modeDnsBad: "Podaj adresy IPv4 oddzielone spacją, np. 1.1.1.1 8.8.8.8.",
     modeLanIp: "IP bramy LAN / podsieć",
     modeLanIpHint: "Oddzielna od podsieci zarządzania — obie pozostają dostępne.",
-    modeLanSameMgmt: "Ten sam adres IP co w trybie Mostek — ONU udostępni panel tutaj również w trybie Router.",
+    modeLanSameMgmt:
+      "Ten sam adres IP co w trybie Mostek — ONU udostępni panel tutaj również w trybie Router.",
     modeLanIpBad: "Podaj poprawny adres IP z maską, np. 192.168.0.1/24.",
     modePassword: "Hasło",
     modeOn: "Wł.",
     modeOff: "Wył.",
-    modeDhcpHint: "Automatycznie przydziela adresy IP, bramę i DNS urządzeniom podłączonym do portu LAN.",
+    modeDhcpHint:
+      "Automatycznie przydziela adresy IP, bramę i DNS urządzeniom podłączonym do portu LAN.",
     modeMac: "Klonuj MAC WAN (opcjonalnie)",
-    modeMacHint: "Pozostaw puste dla domyślnego MAC ONU lub wpisz MAC routera operatora, jeśli tego wymaga.",
+    modeMacHint:
+      "Pozostaw puste dla domyślnego MAC ONU lub wpisz MAC routera operatora, jeśli tego wymaga.",
     modeMacBad: "Podaj poprawny adres MAC, np. 00:00:5E:00:53:01.",
     modeApplyReboot: "Zastosuj i zrestartuj",
     modeRebootNote: "Zapisuje we flash i restartuje (~25 s). Następnie otwórz https://{ip}.",
-    modeRebootRouter: "Zapisano! ONU restartuje się w trybie Router (~25 s). Ustaw PC na DHCP (lub przepnij Ethernet) i otwórz https://{ip}. Przytrzymaj reset 4+ s dla ustawień fabrycznych.",
-    modeRebootBridge: "Zapisano! ONU restartuje się w trybie Mostek (~25 s). Ustaw statyczne IP na PC w tej podsieci i otwórz https://{ip}.",
+    modeRebootRouter:
+      "Zapisano! ONU restartuje się w trybie Router (~25 s). Ustaw PC na DHCP (lub przepnij Ethernet) i otwórz https://{ip}. Przytrzymaj reset 4+ s dla ustawień fabrycznych.",
+    modeRebootBridge:
+      "Zapisano! ONU restartuje się w trybie Mostek (~25 s). Ustaw statyczne IP na PC w tej podsieci i otwórz https://{ip}.",
     staysOnStick: "na wkładce",
     details: "Szczegóły: {name}",
     factIface: "Interfejs",
@@ -1002,8 +1018,7 @@ export const pl: Dictionary = {
   },
   vlan: {
     title: "VLAN internetu",
-    hint:
-      "Większość operatorów podaje internet w VLAN-ie, czyli pod numerem. Obsługuje go wkładka albo router, nigdy oba naraz.",
+    hint: "Większość operatorów podaje internet w VLAN-ie, czyli pod numerem. Obsługuje go wkładka albo router, nigdy oba naraz.",
     own: "Ręcznie",
     ownHint: "Wkładka dodaje podany numer. Router nie potrzebuje VLAN-u.",
     ownNow:
@@ -1013,8 +1028,7 @@ export const pl: Dictionary = {
     routerHint:
       "Wkładka niczego nie dodaje i przepuszcza każdy VLAN. Ustaw VLAN operatora na routerze.",
     routerNow: "Wkładka nie dodaje VLAN-u. Ustaw VLAN operatora na routerze.",
-    routerNowFound:
-      "Wkładka nie dodaje VLAN-u. Ustaw go na routerze. Operator ustawił: {vlans}.",
+    routerNowFound: "Wkładka nie dodaje VLAN-u. Ustaw go na routerze. Operator ustawił: {vlans}.",
     rule: "Liczba od 2 do 4094, ale nie {own}, którego używa sama wkładka",
     save: "Zapisz",
     voice:
@@ -1086,8 +1100,8 @@ export const pl: Dictionary = {
     mgmtHint:
       "Gdzie odpowiadają ta strona i SSH. Z bramą dosięgną ich też inne sieci. Ten ruch nigdy nie wychodzi na światłowód.",
     mgmtAddress: "Adres",
-    mgmtAddressHint: "Adres z maską, np. 192.0.2.2/30.",
-    mgmtAddressRule: "Adres IPv4 z maską, np. 192.0.2.2/30",
+    mgmtAddressHint: "Dowolny adres, np. 10.10.0.1 lub 192.168.10.1. Bez maski używane jest /24.",
+    mgmtAddressRule: "Adres, który ONU może mieć, np. 10.10.0.1 lub 192.168.10.1/24",
     mgmtGateway: "Brama (opcjonalnie)",
     mgmtGatewayHint:
       "Router w sieci zarządzania. Przez niego panel odpowiada z innych sieci, a wkładka sięga do serwerów czasu i logów. Puste: tylko sieć zarządzania.",
@@ -1098,14 +1112,16 @@ export const pl: Dictionary = {
     mgmtHere: "Panel otwarty pod",
     mgmtAdd: "Zmień adres",
     mgmtConfirm: "Zmienić adres wkładki? Stary działa, dopóki nie otworzysz tej strony pod nowym.",
-    mgmtPending: "Nowy adres {address}{where} jest gotowy. Otwórz tam tę stronę i zaloguj się w ciągu 10\u00a0min, aby zakończyć; inaczej zostaje stary.",
+    mgmtPending:
+      "Nowy adres {address}{where} jest gotowy. Otwórz tam tę stronę i zaloguj się w ciągu 10\u00a0min, aby zakończyć; inaczej zostaje stary.",
     mgmtPendingGateway: ", brama {gateway}",
     mgmtConfirmHere:
       "Ten panel działa pod nowym adresem, więc zmiana się udała. Potwierdź ją, a stary adres zniknie.",
     mgmtOpenNew: "Otwórz pod nowym adresem",
     mgmtCommit: "Zakończ zmianę",
     mgmtCancel: "Zrezygnuj",
-    mgmtSafety: "Potem otwórz tę stronę pod nowym adresem i zaloguj się w ciągu 10\u00a0min. Bez tego zostaje stary adres, więc nie da się odciąć od wkładki.",
+    mgmtSafety:
+      "Potem otwórz tę stronę pod nowym adresem i zaloguj się w ciągu 10\u00a0min. Bez tego zostaje stary adres, więc nie da się odciąć od wkładki.",
     mgmtUnavailable:
       "Ta wkładka nie pozwala jeszcze zmieniać adresu zarządzania z panelu (wymaga aktualizacji oprogramowania).",
     crcErrors: "Błędy CRC (od hosta)",
@@ -1128,7 +1144,8 @@ export const pl: Dictionary = {
   },
   switch: {
     walkTitle: "Mapa GPON → Switch (Packet-Walk)",
-    walkHint: "Sprawdź, którędy ramki nietagowane lub dany VLAN przechodzą między portem 2.5GbE, ONU i OLT.",
+    walkHint:
+      "Sprawdź, którędy ramki nietagowane lub dany VLAN przechodzą między portem 2.5GbE, ONU i OLT.",
     walkPlaceholder: "ID VLAN lub untagged",
     walkUntagged: "Nietagowane",
     walkModeBridge: "Most (SFU)",
@@ -1148,7 +1165,7 @@ export const pl: Dictionary = {
     walkDescMgmt: "Kierowany do interfejsu zarządzania ONU (VLAN {vid}) dla panelu i SSH.",
     walkDescLan: "Ruch nietagowany w {lan} jest routowany z NAT przez {wan}.",
     walkDescWan: "Zakończony na interfejsie WAN ONU ({dev}) dla wbudowanego routingu/NAT.",
-    walkDescDropped: "Brak aktywnej reguły mostu, WAN ani zarządzania dla \"{q}\" na tym ONU.",
+    walkDescDropped: 'Brak aktywnej reguły mostu, WAN ani zarządzania dla "{q}" na tym ONU.',
     missed: "Pominięte (bufor pełny)",
     link: "Łącze",
     cOctets: "Bajty",
@@ -1368,7 +1385,8 @@ export const pl: Dictionary = {
       "Wszystkie zapisane ustawienia, własne skrypty i hasła zostaną usunięte. Wkładka uruchomi się ponownie z ustawieniami fabrycznymi (domyślny IP: 192.168.0.1, użytkownik admin, bez hasła).",
     factoryResetAction: "Przywróć ustawienia fabryczne",
     factoryResetHint: "Usuń konfigurację i przywróć stan fabryczny.",
-    factoryResetting: "Wkładka przywraca ustawienia fabryczne i uruchamia się ponownie. Strona połączy się sama.",
+    factoryResetting:
+      "Wkładka przywraca ustawienia fabryczne i uruchamia się ponownie. Strona połączy się sama.",
     partBoot: "Program rozruchowy",
     partEnv: "Ustawienia programu rozruchowego",
     partConfig: "Twoje ustawienia",
@@ -1668,27 +1686,36 @@ export const pl: Dictionary = {
     aiTitle: "Dostęp dla agenta AI",
     aiToggle: "Pozwól agentowi AI korzystać z tego ONU",
     aiOff: "Wyłączony. Włącz, aby utworzyć unieważnialny token i gotową instrukcję dla agenta AI.",
-    aiActive: "Aktywny. Agent AI z bieżącym tokenem ma dostęp do tego ONU. Wyłącz, aby natychmiast odwołać dostęp, lub odśwież token.",
-    aiWarn: "Agent AI na komputerze w tej sieci (Claude Code, Gemini CLI, Codex, Antigravity…) może odczytywać stan ONU i próbować zmian. Każda zmiana cofa się sama, dopóki agent jej nie potwierdzi. Wszystko, co agent odczyta — w tym numer seryjny GPON i hasła — trafia do jego dostawcy AI.",
+    aiActive:
+      "Aktywny. Agent AI z bieżącym tokenem ma dostęp do tego ONU. Wyłącz, aby natychmiast odwołać dostęp, lub odśwież token.",
+    aiWarn:
+      "Agent AI na komputerze w tej sieci (Claude Code, Gemini CLI, Codex, Antigravity…) może odczytywać stan ONU i próbować zmian. Każda zmiana cofa się sama, dopóki agent jej nie potwierdzi. Wszystko, co agent odczyta — w tym numer seryjny GPON i hasła — trafia do jego dostawcy AI.",
     aiEnableTitle: "Włącz dostęp dla agenta AI",
-    aiEnableConfirm: "ONU utworzy unieważnialny token Bearer i pokaże raz gotową instrukcję dla agenta AI. Poprzedni token skryptów zostanie zastąpiony.",
+    aiEnableConfirm:
+      "ONU utworzy unieważnialny token Bearer i pokaże raz gotową instrukcję dla agenta AI. Poprzedni token skryptów zostanie zastąpiony.",
     aiEnableAction: "Włącz dostęp",
     aiRotate: "Nowy token i instrukcja",
     aiPromptReady: "Skopiuj ten tekst i wklej go do agenta AI. Token jest widoczny tylko raz.",
     aiCopyPrompt: "Kopiuj instrukcję",
     monTitle: "Monitoring",
     monToggle: "Zezwól na monitoring tylko do odczytu",
-    monOff: "Wyłączony. Włącz, aby utworzyć klucz tylko do odczytu dla Prometheusa, Home Assistanta lub skryptów.",
-    monActive: "Aktywny. Odczyt raz na minutę w zupełności wystarcza. Wyłącz, aby natychmiast unieważnić klucz.",
-    monWarn: "Dla Home Assistanta, Prometheusa lub skryptu w tej sieci: klucz może tylko odczytywać stan (stan PON, optykę, temperatury, link LAN, liczniki). Nie może nic zmieniać ani odczytywać sekretów.",
+    monOff:
+      "Wyłączony. Włącz, aby utworzyć klucz tylko do odczytu dla Prometheusa, Home Assistanta lub skryptów.",
+    monActive:
+      "Aktywny. Odczyt raz na minutę w zupełności wystarcza. Wyłącz, aby natychmiast unieważnić klucz.",
+    monWarn:
+      "Dla Home Assistanta, Prometheusa lub skryptu w tej sieci: klucz może tylko odczytywać stan (stan PON, optykę, temperatury, link LAN, liczniki). Nie może nic zmieniać ani odczytywać sekretów.",
     monEnableTitle: "Włącz monitoring tylko do odczytu",
-    monEnableConfirm: "ONU utworzy klucz monitoringu tylko do odczytu i pokaże go tutaj raz. Poprzedni klucz natychmiast przestanie działać.",
+    monEnableConfirm:
+      "ONU utworzy klucz monitoringu tylko do odczytu i pokaże go tutaj raz. Poprzedni klucz natychmiast przestanie działać.",
     monEnableAction: "Włącz monitoring",
     monOffTitle: "Wyłącz monitoring",
-    monOffConfirm: "Klucz monitoringu natychmiast przestanie działać w Prometheusie, Home Assistancie i skryptach.",
+    monOffConfirm:
+      "Klucz monitoringu natychmiast przestanie działać w Prometheusie, Home Assistancie i skryptach.",
     monOffAction: "Wyłącz monitoring",
     monRotate: "Nowy klucz monitoringu",
-    monOnce: "Nowy klucz monitoringu tylko do odczytu. Skopiuj go teraz: ONU nie pokaże go ponownie.",
+    monOnce:
+      "Nowy klucz monitoringu tylko do odczytu. Skopiuj go teraz: ONU nie pokaże go ponownie.",
     monExamples: "Przykłady (Prometheus, Home Assistant, curl)",
     tokenUnseen: "Wkładka utworzyła token, ale go nie pokazała: utwórz następny.",
     tokenGone: "Token unieważniony.",
@@ -1706,7 +1733,8 @@ export const pl: Dictionary = {
     sshRunning: "Działa",
     sshDisabled: "Wyłączona",
     sshEnableLabel: "Włącz serwer SSH",
-    sshEnableHint: "Wyłącz, aby zatrzymać Dropbear i zamknąć port TCP 22. Ustawienie przetrwa restart; możesz włączyć ponownie tutaj.",
+    sshEnableHint:
+      "Wyłącz, aby zatrzymać Dropbear i zamknąć port TCP 22. Ustawienie przetrwa restart; możesz włączyć ponownie tutaj.",
     passwordOrKey: "Hasło albo klucz",
     keysOnlyToggle: "Tylko klucze, bez hasła",
     keysOnlyHint:

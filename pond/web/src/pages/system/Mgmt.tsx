@@ -16,14 +16,8 @@ import { Field, SaveState, useChangeState } from "../../components/Field";
 import { QueryNote } from "../../components/Read";
 import { Card, Facts } from "../../components/ui";
 import { useI18n } from "../../i18n";
-import { ip4, net4 } from "../../lib/ipv4";
+import { hostCidr, ip4, net4, withPrefix } from "../../lib/ipv4";
 import { z } from "../../lib/schemas";
-
-/** Whether @cidr is an IPv4 address with its prefix. */
-const isCidr = (v: string) => {
-  const m = /^((\d{1,3}\.){3}\d{1,3})\/(\d{1,2})$/.exec(v);
-  return m != null && ip4(m[1] ?? "") != null && +(m[3] ?? 99) <= 32;
-};
 
 /*
  * Whether @gateway can be the gateway of @cidr: an address of its network,
@@ -47,14 +41,23 @@ export function MgmtCard() {
   const m = mgmt.data;
   const schema = z
     .object({
-      address: z.string().check(z.trim(), z.refine(isCidr, t("sfp.mgmtAddressRule"))),
+      address: z.string().check(
+        z.trim(),
+        z.refine((v) => hostCidr(withPrefix(v)), t("sfp.mgmtAddressRule")),
+      ),
       gateway: z.string().check(z.trim()),
     })
     .check(
-      z.refine((v) => v.gateway === "" || !isCidr(v.address) || gatewayFits(v.gateway, v.address), {
-        message: t("sfp.mgmtGatewayRule"),
-        path: ["gateway"],
-      }),
+      z.refine(
+        (v) =>
+          v.gateway === "" ||
+          !hostCidr(withPrefix(v.address)) ||
+          gatewayFits(v.gateway, withPrefix(v.address)),
+        {
+          message: t("sfp.mgmtGatewayRule"),
+          path: ["gateway"],
+        },
+      ),
     );
   type Values = z.infer<typeof schema>;
   const form = useForm<Values>({
@@ -153,7 +156,11 @@ export function MgmtCard() {
         <form
           onSubmit={form.handleSubmit((v) => {
             if (!window.confirm(t("sfp.mgmtConfirm"))) return;
-            change.mutate({ VLAN: String(m?.vlan ?? ""), ADDRESS: v.address, GATEWAY: v.gateway });
+            change.mutate({
+              VLAN: String(m?.vlan ?? ""),
+              ADDRESS: withPrefix(v.address),
+              GATEWAY: v.gateway,
+            });
           })}
           noValidate
           className="grid gap-3"
