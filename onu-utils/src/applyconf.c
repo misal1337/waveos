@@ -536,9 +536,17 @@ bool lan6_main(int n)
 	return false;
 }
 
+/* Public name servers, for a connection that is there and has none. */
+static void dns_public(struct words *out)
+{
+	words_add(out, "1.1.1.1");
+	words_add(out, "8.8.8.8");
+}
+
 /*
  * The name servers of session $1 with $2, '.' for IPv4 or ':' for IPv6: those
- * its DNS_SET names, else for IPv4 those it brought.
+ * its DNS_SET names, else for IPv4 those it brought, else, with an IPv4
+ * address, public ones.
  */
 void session_dns(int n, char sep, struct words *out)
 {
@@ -556,11 +564,13 @@ void session_dns(int n, char sep, struct words *out)
 	cat(PATHF(path, "%s/%d/dns", SESSIONS, n), &b);
 	words_split(out, buf_str(&b));
 	buf_free(&b);
+	if (!out->n && nonempty(PATHF(path, "%s/%d/ipv4", SESSIONS, n)))
+		dns_public(out);
 }
 
 /*
  * The name servers of IPoE connection $1: those its DNS names, and after them
- * the ones of its lease. A static address brings none: public ones without DNS.
+ * the ones of its lease. Without any, public ones: a static address brings none.
  */
 void ipoe_dns(int k, struct words *out)
 {
@@ -570,10 +580,8 @@ void ipoe_dns(int k, struct words *out)
 
 	words_split(out, ipoe_setting(k, "DNS"));
 	if (!strcmp(ipoe_setting(k, "KIND"), "static")) {
-		if (!out->n && ipoe_carries(k, "ipv4")) {
-			words_add(out, "1.1.1.1");
-			words_add(out, "8.8.8.8");
-		}
+		if (!out->n && ipoe_carries(k, "ipv4"))
+			dns_public(out);
 		return;
 	}
 	cat(PATHF(path, "%s/%d/dns", IPOE_DIR, k), &b);
@@ -583,6 +591,8 @@ void ipoe_dns(int k, struct words *out)
 			words_add(out, more.v[i]);
 	words_free(&more);
 	buf_free(&b);
+	if (!out->n && nonempty(PATHF(path, "%s/%d/ipv4", IPOE_DIR, k)))
+		dns_public(out);
 }
 
 /* The routing table of session $1, for what it hands down. */

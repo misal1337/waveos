@@ -420,6 +420,15 @@ check 'grep -qx "session.1.dns=9.9.9.9" "$T/state" && grep -qx "session.1.gatewa
 sed -i.bak -e "/^SESSION1_DNS_SET/d" "$ONU_ROOT/run/onu.conf"
 "$MODE_SCRIPT" reload 2>/dev/null
 check '"$MODE_SCRIPT" state | grep -qx "session.1.dns=198.51.100.53" && grep -qx "opt dns 198.51.100.53" "$U"'
+# A session that is up and was given no name server hands out public ones.
+cp "$ONU_ROOT/run/session/1/dns" "$T/dns.kept"
+: >"$ONU_ROOT/run/session/1/dns"
+echo "SESSION1_DNS_SET=" >>"$ONU_ROOT/run/onu.conf"
+"$MODE_SCRIPT" reload 2>/dev/null
+check '"$MODE_SCRIPT" state | grep -qx "session.1.dns=1.1.1.1 8.8.8.8" && grep -qx "opt dns 1.1.1.1 8.8.8.8" "$U"'
+cp "$T/dns.kept" "$ONU_ROOT/run/session/1/dns"
+sed -i.bak -e "/^SESSION1_DNS_SET/d" "$ONU_ROOT/run/onu.conf"
+"$MODE_SCRIPT" reload 2>/dev/null
 
 echo "a network untagged on the host link, its pool all of its addresses"
 printf '%s\n' SESSION1_VLAN=410 SESSION1_FAMILY=ipv4 SESSION1_PASS=off LAN1_CONN=pppoe:1 \
@@ -1791,6 +1800,12 @@ check '"$MODE_SCRIPT" state | grep -qx "ipoe.1.dns=198.51.100.53 198.51.100.54"'
 check 'has ipoe-1 "route: interface=ipoe1 target=0.0.0.0/0 gateway=198.51.100.1 table=111"'
 check 'has ipoe-1 "route: interface=ipoe1 target=0.0.0.0/0 gateway=198.51.100.1"'
 check 'grep -qx "opt dns 198.51.100.53 198.51.100.54" "$U"'
+# A lease without a name server hands out public ones.
+: >"$ONU_ROOT/run/ipoe/1/dns"
+"$MODE_SCRIPT" dhcpc 2>/dev/null
+check 'grep -qx "opt dns 1.1.1.1 8.8.8.8" "$U"'
+echo "198.51.100.53 198.51.100.54" >"$ONU_ROOT/run/ipoe/1/dns"
+"$MODE_SCRIPT" dhcpc 2>/dev/null
 echo "1100.75 99.0" >"$ONU_ROOT/proc/uptime"
 "$MODE_SCRIPT" state >"$T/state" 2>/dev/null
 check 'grep -qx "ipoe.1.ipv4=198.51.100.77/24" "$T/state" && grep -qx "ipoe.1.lease=86300" "$T/state"'
