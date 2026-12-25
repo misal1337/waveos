@@ -21,6 +21,7 @@ import {
   KeyRound,
   LogOut,
   Moon,
+  Network,
   RotateCw,
   Settings,
   ShieldCheck,
@@ -64,8 +65,8 @@ interface Section {
   foot?: boolean;
 }
 
-/* The pages of a router, which a bridge has no use for. */
-const ROUTER: Entry[] = INTERNET_PAGES.filter((p) => p !== "wan").map((p) => ({
+/* The pages of a router, which a bridge has no use for; the LAN has a section of its own. */
+const ROUTER: Entry[] = INTERNET_PAGES.filter((p) => p !== "wan" && p !== "lan").map((p) => ({
   to: `/internet/${p}`,
   key: `nav.${p}`,
 }));
@@ -73,6 +74,7 @@ const ROUTER: Entry[] = INTERNET_PAGES.filter((p) => p !== "wan").map((p) => ({
 const NAV: Section[] = [
   { key: "nav.overview", icon: House, pages: [{ to: "/", key: "nav.overview" }] },
   { key: "nav.internet", icon: Globe, pages: [{ to: "/internet/wan", key: "nav.wan" }, ...ROUTER] },
+  { key: "nav.lan", icon: Network, pages: [{ to: "/internet/lan", key: "nav.lan" }] },
   {
     key: "nav.vlans",
     icon: Tags,
