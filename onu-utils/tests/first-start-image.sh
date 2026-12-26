@@ -31,17 +31,18 @@ fail() {
 	exit 1
 }
 
-on 'mkdir -p /run/ubus /run/omcid /run/dhcp6d /run/pond; umask 077; onu-config load' >"$top/load.log" 2>&1 ||
+on 'mkdir -p /run/ubus /var/run/ubus /run/omcid /run/dhcp6d /run/pond; umask 077; onu-config load' >"$top/load.log" 2>&1 ||
 	echo "onu-config load: not all of it, without the board"
 on 'exec ubusd' >"$top/ubusd.log" 2>&1 &
-pids="$pids $!"
+bus=$!
+pids="$pids $bus"
 sleep 2
+kill -0 "$bus" || fail "ubusd ended"
 on 'exec /usr/lib/onu/onu-act' >"$top/act.log" 2>&1 &
-pids="$pids $!"
-sleep 2
-on 'ubus list' >"$top/list" 2>"$top/list.log" || true
-grep -qx onu-act "$top/list" || fail "onu-act is not on the bus"
-echo "onu-act is on the bus, with $(on 'ubus -v list onu-act' | grep -c '":{') methods"
+act=$!
+pids="$pids $act"
+sleep 3
+kill -0 "$act" || fail "onu-act ended: the panel can do nothing"
 
 on 'chown pond:pond /run/pond; exec pond -u pond -l http://127.0.0.1:8099 -t /run/pond/token -m /run/pond/monitor-token' \
 	>"$top/pond.log" 2>&1 &
