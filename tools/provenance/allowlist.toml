@@ -540,3 +540,13 @@ reason = """
 Default addresses of an ONU and a gateway, and the networks they are in: the
 script and its guide are examples that people change to match their own.
 """
+
+[[allow]]
+gate = "unit-ids"
+rules = ["ipv4-address"]
+values = ["192.168.0.1", "192.168.1.1"]
+paths = ["onu-utils/src/onu-installer.c"]
+reason = """
+The installer's own addresses, the same on every unit: the factory address of
+this firmware on the first port, and the usual one next to it on the second.
+"""
