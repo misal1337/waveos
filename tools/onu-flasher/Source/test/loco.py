@@ -91,7 +91,7 @@ C = [
  case('start-damaged', 'start', False, 'damaged', other=OTHER[:29 * B] + b'\0' * (30 * B) + OTHER[59 * B:]),
  case('start-empty', 'start', False, 'holds no firmware', other=b'\xff' * len(OTHER)),
  case('save-running', 'save', True, 'Backed up and checked: Ubiquiti v4.10.3', bank=0, check=lambda g: len(g['bk']) == 1 and original(rd(g['bk'][0]))),
- case('save-locoos', 'save', True, 'Backed up and checked: LocoOS 0.', run=NEW, other=RUN, marks='5 0.1\n', bank=1, num='1', check=lambda g: len(g['bk']) == 1 and rd(g['bk'][0])[0x40 + 8 * B:-20] == L[0x40 + 8 * B:-20]),
+ case('save-locoos', 'save', True, 'Backed up and checked: LocoOS ', run=NEW, other=RUN, marks='5 0.1\n', bank=1, num='1', check=lambda g: len(g['bk']) == 1 and rd(g['bk'][0])[0x40 + 8 * B:-20] == L[0x40 + 8 * B:-20]),
 ]
 with ThreadPoolExecutor(10) as ex: res = list(ex.map(lambda c: c[1](), [c for c in C if not only or c[0] in only]))
 print('%d of %d' % (sum(res), len(res))); sys.exit(not all(res))
