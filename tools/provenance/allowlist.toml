@@ -514,3 +514,16 @@ reason = """
 Examples of addresses a home network may have, and of ones it may not: the
 rules for the address of the ONU are about these very ranges.
 """
+
+[[allow]]
+gate = "unit-ids"
+rules = ["ipv4-address"]
+values = [
+  "192.168.0.0", "192.168.0.1", "192.168.0.2", "192.168.1.1",
+  "192.168.2.0", "192.168.2.1", "192.168.2.2",
+]
+paths = [".github/README.md", "tools/enable-onus/Enable_ONUs.bat", "tools/provenance/allowlist.toml"]
+reason = """
+Default addresses of an ONU and a gateway, and the networks they are in: the
+script and its guide are examples that people change to match their own.
+"""
