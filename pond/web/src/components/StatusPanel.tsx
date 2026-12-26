@@ -35,7 +35,7 @@ function Line({
     <div
       className={`flex h-5 items-center justify-between gap-3 leading-5 ${below ? "max-sm:hidden" : ""}`}
     >
-      <dt className="shrink-0 text-base-content/60">{name}</dt>
+      <dt className="shrink-0 text-base-content/80">{name}</dt>
       <dd className="tabular min-w-0 truncate text-right font-medium">{children}</dd>
     </div>
   );
@@ -43,7 +43,7 @@ function Line({
 
 const KIND = { pppoe: "PPPoE", static: "internet.tabStatic", dhcp: "DHCP" } as const;
 
-/** Both ways of the traffic, down in green and up in blue. */
+/** Both ways of the traffic, down and up in their two colours. */
 export function UpDown({ up, down }: { up?: number; down?: number }) {
   const { lang } = useI18n();
   return (
@@ -109,7 +109,7 @@ export function StatusPanel() {
             </p>
           </div>
         </div>
-        <div className="flex justify-around gap-2 rounded-lg bg-base-300/60 px-3 py-2">
+        <div className="flex justify-around gap-2 rounded-lg bg-base-200 px-3 py-2">
           <span className="flex items-center gap-1.5">
             <Dot tone={f.tone} />
             {t("nav.fibre")}
@@ -120,7 +120,7 @@ export function StatusPanel() {
           </span>
         </div>
       </div>
-      <div className="grid content-start gap-2.5">
+      <div className="grid content-start gap-2">
         {s.configured && (
           <div
             className="flex h-5 items-center gap-2 leading-5"
@@ -132,7 +132,7 @@ export function StatusPanel() {
             </span>
           </div>
         )}
-        <dl className="grid gap-2.5">
+        <dl className="grid gap-2">
           {s.configured && (
             <Line name={t("overview.address4")}>
               <span key={s.address} className="soft-in">
@@ -161,7 +161,7 @@ export function StatusPanel() {
           )}
         </dl>
         <Link to="/system/software" className="group">
-          <dl className="grid gap-2.5">
+          <dl className="grid gap-2">
             <Line name={live?.image?.name?.split(" ")[0] || "WaveOS"}>
               {live?.image?.version || live?.image?.build || "–"}
             </Line>
@@ -169,7 +169,7 @@ export function StatusPanel() {
             {made.buildroot && <Line name="Buildroot">{made.buildroot}</Line>}
           </dl>
         </Link>
-        <dl className="grid gap-2.5">
+        <dl className="grid gap-2">
           <Line name={t("overview.throughput")}>
             <UpDown up={now?.wanUp} down={now?.wanDown} />
           </Line>

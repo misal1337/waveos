@@ -729,7 +729,7 @@ function DeviceTable({
     <div className={`grid ${DEVICE_COLS} gap-x-6 gap-y-2 pb-2 @max-4xl:flex @max-4xl:flex-col`}>
       {/* In a narrow list the head names the first line's columns alone. */}
       <div
-        className={`sticky top-0 z-10 col-span-full mb-2 grid h-11 grid-cols-subgrid items-center border-x border-b border-x-transparent border-b-base-300 bg-base-200 px-4 text-xs font-semibold text-base-content/70 @max-4xl:mb-1 ${NARROW}`}
+        className={`sticky top-0 z-10 col-span-full mb-2 grid h-11 grid-cols-subgrid items-center border-x border-b border-x-transparent border-b-base-300 bg-page px-4 text-xs font-semibold text-base-content/70 @max-4xl:mb-1 ${NARROW}`}
       >
         <span className="pl-5">{t("lan.colDevice")}</span>
         <span className="@max-4xl:hidden">{t("lan.colMac")}</span>

@@ -1219,7 +1219,7 @@ function ServiceList({ view }: { view: ServiceTab }) {
     <OmciState>
       <div className={withPanel(fixed != null)}>
         <section className="card min-h-0 border border-base-300 bg-base-100">
-          <div className="card-body min-h-0 gap-3 p-4 sm:p-5">
+          <div className="card-body min-h-0 gap-3 p-3.5">
             <div className="flex justify-end">
               <Filter value={q} onChange={setQ} placeholder={t("fibre.filterVlan")} />
             </div>
@@ -1713,7 +1713,7 @@ function IdentityBar({
   };
   const now = said();
   return (
-    <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 rounded-t-xl border border-base-300 bg-base-200 px-4 py-3 shadow-lg">
+    <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 rounded-t-xl border border-base-300 bg-page px-4 py-3 shadow-lg">
       <button
         type="submit"
         className="btn btn-primary btn-sm"
@@ -2148,7 +2148,7 @@ function IdentityCard({
   const { t } = useI18n();
   return (
     <section className="card min-h-0 border border-base-300 bg-base-100">
-      <div className="card-body min-h-0 gap-4 p-4 sm:p-5">
+      <div className="card-body min-h-0 gap-4 p-3.5">
         <div className="flex max-sm:flex-wrap items-start justify-between gap-x-6 gap-y-1">
           <div>
             <h2 className="card-title min-h-8 text-base">{t(title)}</h2>
@@ -2353,7 +2353,7 @@ function OpticsHistoryCard() {
     >
       <p className="mb-3 text-xs text-base-content/70">{t("fibre.histHint")}</p>
       {rxDip && (
-        <div className="mb-3 flex items-start gap-2 rounded-box border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning-content">
+        <div className="mb-3 flex items-start gap-2 rounded-box border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-base-content">
           <CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
           <span>
             {t("fibre.rxDipAlert", {

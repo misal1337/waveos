@@ -118,7 +118,7 @@ function ClassList({
   const { mib } = useMib();
   return (
     <section className="card flex min-h-0 max-md:max-h-80 border border-base-300 bg-base-100">
-      <div className="card-body min-h-0 gap-3 p-4">
+      <div className="card-body min-h-0 gap-3 p-3.5">
         <h2 className="card-title text-base">{t("omci.classes")}</h2>
         <Filter value={q} onChange={setQ} placeholder={t("omci.findClass")} className="sm:w-full" />
         <ul className="grid min-h-0 flex-1 content-start gap-0.5 overflow-auto pr-1">
@@ -217,7 +217,7 @@ function Entity({
   };
   return (
     <section className="card flex min-h-0 border border-base-300 bg-base-100">
-      <div className="card-body min-h-0 gap-3 p-4">
+      <div className="card-body min-h-0 gap-3 p-3.5">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h2 className="card-title text-base">
             <span className="tabular text-base-content/70">{cls}</span>
@@ -422,7 +422,7 @@ function Talk({
 
   return (
     <section className="card flex min-h-0 border border-base-300 bg-base-100">
-      <div className="card-body min-h-0 gap-2 p-4">
+      <div className="card-body min-h-0 gap-2 p-3.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <span className="flex items-center gap-1.5 text-sm">
             <Dot tone={state === "live" ? "good" : state === "paused" ? "neutral" : "bad"} />
@@ -596,7 +596,7 @@ function ExchangeCard({
   const when = new Date(e.at);
   return (
     <section className="card flex min-h-0 border border-base-300 bg-base-100">
-      <div className="card-body min-h-0 gap-3 overflow-auto p-4">
+      <div className="card-body min-h-0 gap-3 overflow-auto p-3.5">
         <div className="flex items-start gap-2">
           <h2 className="card-title text-base">{whatText(t, e)}</h2>
           <button

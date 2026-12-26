@@ -59,7 +59,7 @@ interface Entry {
 /** A section of the panel: an icon of the menu, and its pages. */
 interface Section {
   key: Key;
-  icon: ComponentType<{ className?: string }>;
+  icon: ComponentType<{ className?: string; strokeWidth?: number }>;
   pages: Entry[];
   /** At the foot of the menu. */
   foot?: boolean;
@@ -224,7 +224,7 @@ function ThemeMenu() {
 function Rail({ here }: { here: Section | undefined }) {
   const { t } = useI18n();
   return (
-    <nav className="z-30 flex shrink-0 gap-1 border-base-300 bg-base-100 p-2 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:justify-around max-md:border-t md:w-13 md:flex-col md:border-r">
+    <nav className="z-30 flex shrink-0 gap-1.5 border-base-300 bg-base-100 p-2 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:justify-around max-md:border-t md:w-12.5 md:flex-col md:border-r md:px-[0.4rem] md:pt-3">
       {NAV.map((x) => {
         const Icon = x.icon;
         const on = x === here;
@@ -236,9 +236,13 @@ function Rail({ here }: { here: Section | undefined }) {
             aria-current={on ? "page" : undefined}
             className={`rail-item group relative grid size-9 place-items-center rounded-lg transition-colors ${
               x.foot ? "md:mt-auto" : ""
-            } ${on ? "bg-primary/20 text-primary" : "text-base-content/60 hover:bg-base-300 hover:text-base-content"}`}
+            } ${on ? "text-primary" : "text-base-content/90 hover:bg-base-200 hover:text-base-content"}`}
           >
-            <Icon className="size-[1.15rem] transition-transform duration-200 group-hover:scale-110" />
+            {/* As thin as UniFi's: a line of 1 px at 16 px a rem. */}
+            <Icon
+              strokeWidth={1}
+              className="size-6 transition-transform duration-200 group-hover:scale-110"
+            />
             <span className="rail-name">{t(x.key)}</span>
           </Link>
         );
@@ -398,8 +402,8 @@ export function AppShell({ children }: { children?: ReactNode }) {
 
   return (
     <div className="flex h-dvh flex-col">
-      <header className="z-20 flex min-h-11 shrink-0 items-center gap-2 border-b border-base-300 bg-base-100 pr-3 max-md:flex-wrap max-md:gap-y-0">
-        <Link to="/" className="grid w-13 shrink-0 place-items-center" title={product}>
+      <header className="z-20 flex min-h-12 shrink-0 items-center gap-2 border-b border-base-300 bg-bar pr-3 max-md:flex-wrap max-md:gap-y-0">
+        <Link to="/" className="grid w-12.5 shrink-0 place-items-center" title={product}>
           <WaveLogo className="size-6 text-primary" />
         </Link>
         <nav

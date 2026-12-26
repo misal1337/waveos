@@ -180,20 +180,27 @@ export function ArcGauge({
           {maxLabel}
         </text>
       </svg>
-      {sublabel && <span className="text-[0.7857rem] font-medium text-base-content/75">{sublabel}</span>}
+      {sublabel && (
+        <span className="text-[0.7857rem] font-medium text-base-content/75">{sublabel}</span>
+      )}
     </div>
   );
 }
 
 function partColor(name: string, runningBank: number | null): string {
   if (name === "k0" || name === "r0") {
-    return runningBank === 0 ? "bg-success/80 text-success-content" : "bg-info/45 text-base-content";
+    return runningBank === 0
+      ? "bg-success/80 text-success-content"
+      : "bg-info/45 text-base-content";
   }
   if (name === "k1" || name === "r1") {
-    return runningBank === 1 ? "bg-success/80 text-success-content" : "bg-info/45 text-base-content";
+    return runningBank === 1
+      ? "bg-success/80 text-success-content"
+      : "bg-info/45 text-base-content";
   }
   if (name === "boot") return "bg-base-content/25 text-base-content";
-  if (name === "config" || name === "hw" || name === "sec") return "bg-warning/50 text-base-content";
+  if (name === "config" || name === "hw" || name === "sec")
+    return "bg-warning/50 text-base-content";
   if (name === "oops" || name === "rr") return "bg-secondary/45 text-base-content";
   return "bg-base-300 text-base-content/80";
 }
@@ -220,12 +227,8 @@ export function FlashMap({
           {t("hardware.flashMapTitle")} ({bytes(total, lang)})
         </span>
         <Link to="/system/software" className="text-primary hover:underline">
-          {running === 0
-            ? "System A"
-            : running === 1
-              ? "System B"
-              : t("nav.software")}{" "}
-          · {t("hardware.flashManage")} →
+          {running === 0 ? "System A" : running === 1 ? "System B" : t("nav.software")} ·{" "}
+          {t("hardware.flashManage")} →
         </Link>
       </div>
       <div className="flex h-8 w-full overflow-hidden rounded-lg border border-base-300 bg-base-200">
@@ -298,7 +301,8 @@ export function SharedFiberBar({ rate }: { rate: Rates | undefined }) {
 
   const ownFrameShare = totalMeasuredFps > 0 ? (ownFps / totalMeasuredFps) * 100 : 0;
   const mcastFrameShare = totalMeasuredFps > 0 ? (mcastFps / totalMeasuredFps) * 100 : 0;
-  const otherFrameShare = totalMeasuredFps > 0 ? Math.max(0, 100 - ownFrameShare - mcastFrameShare) : 0;
+  const otherFrameShare =
+    totalMeasuredFps > 0 ? Math.max(0, 100 - ownFrameShare - mcastFrameShare) : 0;
   const bwmapFps = rate?.bwmapFps ?? 0;
 
   return (
@@ -318,7 +322,7 @@ export function SharedFiberBar({ rate }: { rate: Rates | undefined }) {
         {/* Downstream 2.488 Gb/s */}
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between text-xs">
-            <span className="font-semibold" style={{ color: "#0891b2" }}>
+            <span className="font-semibold" style={{ color: "var(--color-down)" }}>
               ↓ 2.488 Gb/s
             </span>
             <span className="tabular font-semibold text-base-content/90">
@@ -329,7 +333,10 @@ export function SharedFiberBar({ rate }: { rate: Rates | undefined }) {
             {ownDownPct > 0 && (
               <div
                 className="h-full transition-[width] duration-500"
-                style={{ width: `${Math.max(ownDownPct, 0.8)}%`, backgroundColor: "#0891b2" }}
+                style={{
+                  width: `${Math.max(ownDownPct, 0.8)}%`,
+                  backgroundColor: "var(--color-down)",
+                }}
                 title={`${t("hardware.sharedThisOnu")}: ${decimal(ownDownPct, 2, lang)}%`}
               />
             )}
@@ -349,15 +356,15 @@ export function SharedFiberBar({ rate }: { rate: Rates | undefined }) {
               <div className="flex items-baseline justify-between text-[0.7857rem] font-medium text-base-content/75">
                 <span>{t("hardware.sharedPonFrames")}</span>
                 <span className="tabular">
-                  {decimal(ownFrameShare + mcastFrameShare, 0, lang)}% {t("hardware.sharedThisOnu")} ·{" "}
-                  {decimal(otherFrameShare, 0, lang)}% {t("hardware.sharedOthers")}
+                  {decimal(ownFrameShare + mcastFrameShare, 0, lang)}% {t("hardware.sharedThisOnu")}{" "}
+                  · {decimal(otherFrameShare, 0, lang)}% {t("hardware.sharedOthers")}
                 </span>
               </div>
               <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-base-300/80">
                 {ownFrameShare > 0 && (
                   <div
                     className="h-full transition-[width] duration-500"
-                    style={{ width: `${ownFrameShare}%`, backgroundColor: "#0891b2" }}
+                    style={{ width: `${ownFrameShare}%`, backgroundColor: "var(--color-down)" }}
                   />
                 )}
                 {mcastFrameShare > 0 && (
@@ -380,7 +387,7 @@ export function SharedFiberBar({ rate }: { rate: Rates | undefined }) {
         {/* Upstream 1.244 Gb/s */}
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between text-xs">
-            <span className="font-semibold" style={{ color: "#059669" }}>
+            <span className="font-semibold" style={{ color: "var(--color-up)" }}>
               ↑ 1.244 Gb/s
             </span>
             <span className="tabular font-semibold text-base-content/90">
@@ -391,7 +398,7 @@ export function SharedFiberBar({ rate }: { rate: Rates | undefined }) {
             {upPct > 0 && (
               <div
                 className="h-full transition-[width] duration-500"
-                style={{ width: `${Math.max(upPct, 0.8)}%`, backgroundColor: "#059669" }}
+                style={{ width: `${Math.max(upPct, 0.8)}%`, backgroundColor: "var(--color-up)" }}
                 title={`${t("hardware.sharedThisOnu")}: ${decimal(upPct, 2, lang)}%`}
               />
             )}
@@ -409,11 +416,17 @@ export function SharedFiberBar({ rate }: { rate: Rates | undefined }) {
       {/* Legend */}
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-[0.7857rem] font-medium text-base-content/75">
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block size-2.5 rounded-sm" style={{ backgroundColor: "#0891b2" }} />
+          <span
+            className="inline-block size-2.5 rounded-sm"
+            style={{ backgroundColor: "var(--color-down)" }}
+          />
           {t("hardware.sharedThisOnu")} (DL)
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block size-2.5 rounded-sm" style={{ backgroundColor: "#059669" }} />
+          <span
+            className="inline-block size-2.5 rounded-sm"
+            style={{ backgroundColor: "var(--color-up)" }}
+          />
           {t("hardware.sharedThisOnu")} (UL)
         </span>
         <span className="inline-flex items-center gap-1.5">

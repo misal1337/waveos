@@ -36,7 +36,7 @@ const PHONE = "@max-lg:grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_auto]";
 export const ROWS = "gap-x-4 gap-y-2 pb-2 @max-3xl:flex @max-3xl:flex-col @max-3xl:gap-3";
 
 /** The names of the columns, standing over the cards as they scroll; as high as a form's tabs. */
-export const HEAD = `sticky top-0 z-10 col-span-full mb-2 grid h-11 grid-cols-subgrid items-center border-x border-b border-x-transparent border-b-base-300 bg-base-200 px-4 text-xs font-semibold text-base-content/70 @max-3xl:mb-1 ${MEDIUM} @max-3xl:gap-x-4 @max-lg:hidden`;
+export const HEAD = `sticky top-0 z-10 col-span-full mb-2 grid h-11 grid-cols-subgrid items-center border-x border-b border-x-transparent border-b-base-300 bg-page px-4 text-xs font-semibold text-base-content/70 @max-3xl:mb-1 ${MEDIUM} @max-3xl:gap-x-4 @max-lg:hidden`;
 
 /** A card: a row of the table. */
 export const CARD = `col-span-full grid grid-cols-subgrid items-start gap-y-4 rounded-box border bg-base-100 px-4 py-3 ${MEDIUM} ${PHONE} @max-3xl:gap-x-4 @max-3xl:gap-y-3 @max-lg:gap-x-3`;

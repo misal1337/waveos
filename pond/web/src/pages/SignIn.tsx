@@ -37,7 +37,7 @@ function Frame({
   const { t } = useI18n();
   const product = t("app.product", { name: useProductName(t) });
   return (
-    <div className="flex min-h-dvh flex-col bg-base-200">
+    <div className="flex min-h-dvh flex-col bg-page">
       <header className="flex h-11 shrink-0 items-center gap-2 border-b border-base-300 bg-base-100 px-3 text-sm font-semibold">
         <WaveLogo className="size-6 text-primary" />
         {product}

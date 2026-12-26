@@ -93,7 +93,7 @@ export function Card({
 }) {
   return (
     <section className={`card min-h-0 min-w-0 border border-base-300 bg-base-100 ${className}`}>
-      <div className="card-body min-h-0 gap-3 p-4 sm:p-5">
+      <div className="card-body min-h-0 gap-3 p-3.5">
         {(title || action) && (
           <div className="flex min-h-8 items-center justify-between gap-3 max-sm:flex-wrap">
             {title && <h2 className="card-title text-base">{title}</h2>}

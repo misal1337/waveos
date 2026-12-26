@@ -47,8 +47,8 @@ const USE_ACCENT: Record<GemView["use"] | "multicast", string> = {
   multicast: "border-l-secondary",
 };
 
-const DL_COLOR = "#0891b2"; // cyan-600 (high contrast in both light & OLED dark)
-const UL_COLOR = "#059669"; // emerald-600 (high contrast in both light & OLED dark)
+const DL_COLOR = "var(--color-down)";
+const UL_COLOR = "var(--color-up)";
 
 /*
  * The dots of a line: one speed on every line and at any traffic, since a new

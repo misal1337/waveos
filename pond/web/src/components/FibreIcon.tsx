@@ -2,13 +2,19 @@
 // SPDX-FileCopyrightText: 2026 misal1337
 
 /* An optical cable: its strands fanned out, with the light at their ends. */
-export function FibreIcon({ className = "size-4" }: { className?: string }) {
+export function FibreIcon({
+  className = "size-4",
+  strokeWidth = 2,
+}: {
+  className?: string;
+  strokeWidth?: number;
+}) {
   return (
     <svg
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

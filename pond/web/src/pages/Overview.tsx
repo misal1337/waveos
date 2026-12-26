@@ -155,14 +155,14 @@ export function Overview() {
       <div className="shrink-0 border-base-300 bg-base-100 max-lg:border-b lg:w-80 lg:border-r">
         <StatusPanel />
       </div>
-      <div className="min-w-0 flex-1 p-4 sm:p-6">
+      <div className="min-w-0 flex-1 p-3">
         {/*
          * Scrollable multi-section overview: KPI tiles, interactive Wave Fiber
          * hardware cutaway, traffic path & GEM channels, and
          * Under-the-Hood gauges + 16 MB SPI NOR flash map.
          */}
-        <div className="grid gap-4 pb-6">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-2 pb-6">
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
             <Tile
               to="/switch/fibre"
               icon={<Activity className="size-4" />}

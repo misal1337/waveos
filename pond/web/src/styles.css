@@ -63,8 +63,12 @@ svg rect {
 }
 
 /*
- * The panel's two themes, in NeoPhoenix's greys and blue; the light one is a
- * soft grey, not white. The system's colour scheme picks one.
+ * The panel's two themes. The dark one has UniFi's colours, measured on its
+ * dashboard on a PC: a card is as dark as the page and told by its border, a
+ * field or a tile in it (base-200) is a little lighter, and the bar at the top
+ * lighter still. The light one is a soft grey, not white. --page is the
+ * page's ground, --bar the header's, --down and --up the traffic's two ways.
+ * The system's colour scheme picks one.
  */
 @plugin "daisyui/theme" {
   name: "onu-light";
@@ -74,6 +78,10 @@ svg rect {
   --color-base-200: #eeeff1;
   --color-base-300: #dadde0;
   --color-base-content: #212327;
+  --page: #eeeff1;
+  --bar: #f9fafa;
+  --down: #15803d;
+  --up: #0062e3;
   --color-primary: #0062e3;
   --color-primary-content: #ffffff;
   --color-secondary: oklch(54% 0.15 45);
@@ -91,8 +99,8 @@ svg rect {
   --color-error: #d3282b;
   --color-error-content: oklch(98% 0.01 25);
   --radius-selector: 0.5rem;
-  --radius-field: 0.5rem;
-  --radius-box: 0.85rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.25rem;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
   --border: 1px;
@@ -104,10 +112,14 @@ svg rect {
   name: "onu-dark";
   prefersdark: true;
   color-scheme: dark;
-  --color-base-100: #1c1e21;
-  --color-base-200: #131416;
-  --color-base-300: #2e3135;
-  --color-base-content: #f9fafa;
+  --color-base-100: #131416;
+  --color-base-200: #1c1d1f;
+  --color-base-300: #242526;
+  --color-base-content: #dee0e3;
+  --page: #131416;
+  --bar: #282b2f;
+  --down: #63bde3;
+  --up: #b47cde;
   --color-primary: #4797ff;
   --color-primary-content: #ffffff;
   --color-secondary: oklch(75% 0.13 50);
@@ -125,8 +137,8 @@ svg rect {
   --color-error: #ee6368;
   --color-error-content: oklch(16% 0.04 25);
   --radius-selector: 0.5rem;
-  --radius-field: 0.5rem;
-  --radius-box: 0.85rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.25rem;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
   --border: 1px;
@@ -138,8 +150,13 @@ svg rect {
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   /* The smallest text stays readable at the panel's own scale. */
   --text-xs: 0.8125rem;
-  --color-down: var(--color-success);
-  --color-up: var(--color-primary);
+  --color-down: var(--down);
+  --color-up: var(--up);
+  --color-page: var(--page);
+  --color-bar: var(--bar);
+  /* Corners inside a card are the card's own. */
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.25rem;
 }
 
 /* From one theme to the other (lib/theme.ts), the whole page fades at once. */
@@ -151,7 +168,7 @@ svg rect {
 
 html,
 body {
-  @apply bg-base-200 text-base-content antialiased;
+  @apply bg-page text-base-content antialiased;
 }
 
 /* Figures that change line up and do not jitter. */
