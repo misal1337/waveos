@@ -396,9 +396,9 @@ every commit as it was made.
 
 [[allow]]
 gate = "binaries"
-paths = ["tools/wave-fiber-flasher/Source/app.ico"]
+paths = ["tools/onu-flasher/Source/app.ico"]
 provenance = """
-Drawn by tools/wave-fiber-flasher/Source/make-icon.ps1 of this repository: an
+Drawn by tools/onu-flasher/Source/make-icon.ps1 of this repository: an
 arrow on a blue rounded square, in eight sizes.
 """
 reason = """
@@ -409,7 +409,7 @@ an icon only in this binary format.
 [[allow]]
 gate = "unit-ids"
 rules = ["ipv4-address", "password", "gpon-serial"]
-paths = ["tools/wave-fiber-flasher/Source/*"]
+paths = ["tools/onu-flasher/Source/*"]
 match = '1\.0\.0\.0|6\.0\.0\.0|192\.168\.0\.1|UBNT0{7}1|password[:] Check|password["] : g_keep"?'
 reason = """
 Version numbers of the app's manifest, the address the app proposes, which
@@ -476,7 +476,18 @@ unit of their own, on a real line.
 """
 reason = """
 The front page shows the panel. The unit's MAC address and the line's own
-numbers are averaged away in the pictures, not only covered.
+numbers are painted over in the pictures themselves, with plain colours.
+"""
+
+[[allow]]
+gate = "binaries"
+paths = ["docs/screenshots/onu-flasher.png"]
+provenance = """
+The window of tools/onu-flasher, drawn by the app itself with sample values
+(its --snap and --sample options).
+"""
+reason = """
+The front page shows the app. No ONU was connected.
 """
 
 [[allow]]

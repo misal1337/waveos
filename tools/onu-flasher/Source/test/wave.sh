@@ -1,6 +1,6 @@
 #!/bin/bash
-# The flasher against pretend ONUs (fakeonu.go). run.sh <work folder> <full backup folder of a real ONU, Ubiquiti in both banks> <fakeonu.exe> <a WaveOS update-signed.bin>
-W=$1; B=$2; FAKE=$3; IMG=$4; APP="$(cd "$(dirname "$0")/../.." && pwd)/release/unsigned/Wave Fiber Flasher.exe"
+# The flasher against pretend ONUs (fakeonu.go). run.sh <work folder> <full backup folder of a real ONU, Ubiquiti in both banks> <fakeonu.exe> <a WaveOS update-signed.bin> <a LocoOS .bin>
+W=$1; B=$2; FAKE=$3; IMG=$4; LOCO=$5; APP="$(cd "$(dirname "$0")/../.." && pwd)/release/unsigned/ONU Flasher.exe"
 rm -rf "$W/run"; mkdir -p "$W/run"; port=23000
 cp "$IMG" "$W/bad.bin"; printf X | dd of="$W/bad.bin" bs=1 seek=100000 conv=notrunc 2>/dev/null
 "$FAKE" -other "$(cygpath -m "$IMG")" -out "$(cygpath -m "$W/other.bin")"
@@ -16,7 +16,7 @@ one() { # name op running-bank expected(OK|FAILED) expected-text setup-commands 
   (cd "$R"; eval "$setup")
   "$FAKE" -root "$(cygpath -m "$R")" -port $p -web $((p+1000)) 2>"$R/fake.err" & local f=$!
   sleep 0.7
-  LOCALAPPDATA="$(cygpath -w "$R/local")" WAVEFLASH_BACKUPS="$(cygpath -w "$R/bk")" WAVEFLASH_WAIT=10 WAVEFLASH_PW="${PW-ub nt\"1}" \
+  LOCALAPPDATA="$(cygpath -w "$R/local")" ONUFLASH_BACKUPS="$(cygpath -w "$R/bk")" ONUFLASH_WAIT=10 ONUFLASH_PW="${PW-ub nt\"1}" \
     timeout 100 "$APP" --run=$op --host=127.0.0.1 --port=$p --web=$((p+1000)) --user=${USR-ubnt} $ARGS --bank=${BANK-$((1-bank))} --file="$(cygpath -w "${FILE-$IMG}")" --out="$(cygpath -w "$R/out.txt")"
   sleep 0.8                                                      # the restart comes a moment after the answer
   kill $f 2>/dev/null
@@ -58,6 +58,7 @@ t save-empty save 1 FAILED "holds no firmware" "head -c 2097152 /dev/zero > dev/
 BANK=1 t flash-running-bank flash 1 FAILED "is running" "" all untouched
 FILE="$B/mtd4-k0.bin" t half-image flash 1 FAILED "one half" "" all untouched
 FILE="$B/device-md5.txt" t not-an-image flash 1 FAILED "firmware image" "" all untouched
+FILE="$LOCO" t loco-image flash 1 FAILED "This file is for the UFiber Loco, but this ONU is a Wave Fiber" "" all 'untouched && [ -z "$(ls bk)" ]'
 FILE="$W/bad.bin" t damaged-image flash 1 FAILED "checksum is wrong" "" all untouched
 FILE="$W/other.bin" t other-board flash 1 FAILED "another device" "" all untouched
 t start-stock start 1 OK "restarting into Ubiquiti" "" all 'grep -qx sw_commit=0 env && grep -qx sw_tryactive=2 env && [ -e rebooted ]'
@@ -67,7 +68,7 @@ t start-incomplete start 1 FAILED "no whole firmware" "sed -i s/^sw_valid0=.*/sw
 t wrong-layout flash 1 FAILED "flash layout" "sed -i 's/00530000/00520000/' proc/mtd" all untouched
 t extra-partition flash 1 FAILED "flash layout" "echo 'mtd13: 00010000 00001000 \"x\"' >> proc/mtd" all untouched
 t no-calibration flash 1 FAILED "laser calibration" "rm var/config/*" all untouched
-t other-device flash 1 FAILED "isn't a Wave Fiber" "rm -r proc/ubnthal" all untouched
+t other-device flash 1 FAILED "isn't a UFiber Loco or a Wave Fiber" "rm -r proc/ubnthal" all untouched
 t on-trial-already flash 1 FAILED "middle of a firmware change" "sed -i s/^sw_commit=.*/sw_commit=0/ env" all untouched
 t unknown-bank flash 1 FAILED "which firmware bank" "echo root=/dev/ram > proc/cmdline" all untouched
 t low-memory flash 1 FAILED "too little free memory" "echo 'MemAvailable: 9000 kB' > proc/meminfo" all untouched

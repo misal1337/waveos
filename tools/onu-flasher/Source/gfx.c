@@ -318,6 +318,26 @@ static void drawText(const Font* f, const wchar_t* s, RECT rc, COLORREF col, UIN
     }
 }
 
+// how high a text is when it wraps at this width
+static int textHeight(const Font* f, const wchar_t* s, int width) {
+    int h = 0;
+    if (!s || !*s || width <= 0) return 0;
+    if (g_gdiText || !f->dw) {
+        RECT r = { 0, 0, width, 0 };
+        HGDIOBJ old = SelectObject(g_sf->dc, f->gdi);
+        DrawTextW(g_sf->dc, s, -1, &r, DT_LEFT | DT_WORDBREAK | DT_CALCRECT | DT_NOPREFIX);
+        SelectObject(g_sf->dc, old);
+        return r.bottom;
+    }
+    IDWriteTextLayout* l = NULL;
+    if (FAILED(g_dw->lpVtbl->CreateTextLayout(g_dw, s, (UINT32)wcslen(s), f->dw, (float)width, 100000.0f, &l))) return 0;
+    l->lpVtbl->SetWordWrapping(l, DWRITE_WORD_WRAPPING_WRAP);
+    DWRITE_TEXT_METRICS m;
+    if (SUCCEEDED(l->lpVtbl->GetMetrics(l, &m))) h = (int)(m.height + 0.999f);
+    comRelease(l);
+    return h;
+}
+
 // ---------- fonts ----------
 static BOOL hasFamily(const wchar_t* name) {
     IDWriteFontCollection* c = NULL;

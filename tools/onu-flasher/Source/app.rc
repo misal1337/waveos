@@ -3,6 +3,7 @@
 
 1 ICON "app.ico"
 1 24 "app.manifest"
+2 RCDATA "loco-boot"
 
 VS_VERSION_INFO VERSIONINFO
 FILEVERSION VER_MAJOR,VER_MINOR,0,0
@@ -14,11 +15,11 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "FileDescription", "Wave Fiber Flasher"
+      VALUE "FileDescription", "ONU Flasher"
       VALUE "FileVersion", VER_STR
-      VALUE "ProductName", "Wave Fiber Flasher"
+      VALUE "ProductName", "ONU Flasher"
       VALUE "ProductVersion", VER_STR
-      VALUE "OriginalFilename", "Wave Fiber Flasher.exe"
+      VALUE "OriginalFilename", "ONU Flasher.exe"
     END
   END
   BLOCK "VarFileInfo"

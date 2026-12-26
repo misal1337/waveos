@@ -1,12 +1,12 @@
-// Wave Fiber Flasher - puts a firmware image, such as WaveOS (github.com/misal1337/waveos),
-// on a Ubiquiti Wave Fiber ONU over SSH, shows what is in its two banks, saves and starts them (onu.c).
+// ONU Flasher - puts a firmware image, such as WaveOS or LocoOS, on a Ubiquiti Wave Fiber or UFiber Loco
+// over SSH; it finds out which of the two it is, shows what is in its two banks, saves and starts them (onu.c).
 //
 // Command line:
 //   --dark / --light       force a theme
 //   --snap=<folder>        save pictures of the window in both themes and quit [--text=<status>] [--busy]
 //   --run=check|save|start|flash --host=<ip> --user=<name> [--bank=0|1] [--file=<image>] [--port=22] [--web=80] [--trust] [--keep] [--no-backup] [--out=<file>]
-//                          the same without the window (password from WAVEFLASH_PW)
-// (started by ssh with WAVEFLASH_ASKPASS=1 it only prints the password)
+//                          the same without the window (password from ONUFLASH_PW)
+// (started by ssh with ONUFLASH_ASKPASS=1 it only prints the password)
 
 #ifndef UNICODE
 #define UNICODE
@@ -39,8 +39,8 @@
 #define WM_DWMCOLORIZATIONCOLORCHANGED 0x0320
 #endif
 
-#define APP_NAME L"Wave Fiber Flasher"
-#define REG_KEY L"Software\\Wave Fiber Flasher"
+#define APP_NAME L"ONU Flasher"
+#define REG_KEY L"Software\\ONU Flasher"
 
 static int g_dpi = 96;
 static BOOL g_forceTheme;
@@ -53,7 +53,7 @@ static int dp(double dip) { return (int)lround(dip * g_dpi / 96.0); }
 enum { W_NONE = 0, W_F0, W_F1, W_F2, W_SAVE0, W_SAVE1, W_BOOT0, W_BOOT1, W_BROWSE, W_CHECK, W_FLASH, W_BACKUP, W_ACCEPT, W_REJECT, W_COUNT };
 enum { F_HOST, F_USER, F_PW, NF };
 static const wchar_t* const g_label[NF] = { L"ONU address", L"SSH username", L"SSH password" };
-static const wchar_t* const g_hint[NF] = { L"192.168.0.1", L"ubnt", L"Password" };
+static const wchar_t* const g_hint[NF] = { L"", L"ubnt or admin", L"Password" };
 
 typedef struct { wchar_t buf[128]; int len, caret, anchor; } Field;   // selected: between anchor and caret
 
@@ -72,12 +72,12 @@ static int g_askOp, g_askBank;                                   // what goes on
 static RECT g_dlg;
 static BOOL g_keep;                                              // WaveOS runs on trial and waits for its password: Check is Keep WaveOS
 static Field g_oldUser;                                          // the username before that
-static int g_run;
+static int g_run, g_dev;                                          // g_dev: which ONU, once known
 static RECT g_bankRc[2];
 static Bank g_bank[2];
 // the image file
 static wchar_t g_file[MAX_PATH], g_fileText[200];
-static int g_fileKind;
+static int g_fileKind, g_fileDev;
 static RECT g_fileRc;
 static BOOL g_backup = TRUE;                                      // back up the whole ONU before flashing
 
@@ -86,8 +86,10 @@ static BOOL g_backup = TRUE;                                      // back up the
 #define TIMER_ANIM 1
 #define TIMER_CARET 2
 #define TIMER_ARM 3
+#define TIMER_WAIT 4
 #define WM_APP_DONE (WM_APP + 1)
 #define WM_APP_STEP (WM_APP + 2)
+#define WM_APP_WAIT (WM_APP + 3)
 
 static void redraw(void) { if (g_hwnd) InvalidateRect(g_hwnd, NULL, FALSE); }
 static BOOL isField(int id) { return id >= W_F0 && id < W_F0 + NF; }
@@ -107,7 +109,6 @@ static int textWidth(const Font* f, const wchar_t* s) {
 // ---------- settings (no password: it is never stored) ----------
 static void loadPrefs(void) {
     wchar_t s[128]; DWORD cb;
-    cb = sizeof s; if (RegGetValueW(HKEY_CURRENT_USER, REG_KEY, L"Host", RRF_RT_REG_SZ, NULL, s, &cb) == ERROR_SUCCESS) { wcscpy(g_f[F_HOST].buf, s); }
     cb = sizeof s; if (RegGetValueW(HKEY_CURRENT_USER, REG_KEY, L"User", RRF_RT_REG_SZ, NULL, s, &cb) == ERROR_SUCCESS) { wcscpy(g_f[F_USER].buf, s); }
     else wcscpy(g_f[F_USER].buf, L"ubnt");
     DWORD d; cb = sizeof d;
@@ -117,7 +118,7 @@ static void loadPrefs(void) {
 static void savePrefs(void) {
     HKEY k;
     if (RegCreateKeyExW(HKEY_CURRENT_USER, REG_KEY, 0, NULL, 0, KEY_SET_VALUE, NULL, &k, NULL) != ERROR_SUCCESS) return;
-    RegSetValueExW(k, L"Host", 0, REG_SZ, (const BYTE*)g_f[F_HOST].buf, (DWORD)(wcslen(g_f[F_HOST].buf) + 1) * sizeof(wchar_t));
+    RegDeleteValueW(k, L"Host");                                 // older versions kept the last address; it always starts blank
     RegSetValueExW(k, L"User", 0, REG_SZ, (const BYTE*)g_f[F_USER].buf, (DWORD)(wcslen(g_f[F_USER].buf) + 1) * sizeof(wchar_t));
     DWORD d = g_backup;
     RegSetValueExW(k, L"Backup", 0, REG_DWORD, (const BYTE*)&d, sizeof d);
@@ -369,7 +370,7 @@ static void drawBank(int b) {
     for (wchar_t* c = v; *c; c++) if (*c == L'.' && ++dots == 3) { *c = 0; break; }
     if (!g_known) wcscpy(s, L"Click Check to see what's in it");
     else if (k->kind == K_EMPTY) wcscpy(s, L"Empty");
-    else swprintf(s, 160, L"%s %s%s", kindName(k->kind), v, k->cut ? L", incomplete" : L"");
+    else swprintf(s, 160, L"%s %s%s", kindName(g_dev, k->kind), v, k->cut ? L", incomplete" : L"");
     t.top = r.top + dp(31); t.bottom = r.top + dp(52);
     drawText(&g_fBody, s, t, g_busy ? disabledRGB() : mutedRGB(), DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
     drawButton(W_SAVE0 + b, L"Back up", FALSE);
@@ -406,7 +407,9 @@ static void renderMain(void) {
         drawField(i);
     }
     RECT bt = { dp(20), g_bankRc[0].top - dp(24), dp(CW - 20), g_bankRc[0].top - dp(4) };
-    drawText(&g_fTitle, L"Firmware banks", bt, textRGB(), DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+    wchar_t banks[60];
+    swprintf(banks, 60, g_known ? L"%s: firmware banks" : L"Firmware banks", devName(g_dev));
+    drawText(&g_fTitle, banks, bt, textRGB(), DT_LEFT | DT_VCENTER | DT_SINGLELINE);
     drawBank(0);
     drawBank(1);
     RECT ft = { g_fileRc.left, g_fileRc.top - dp(24), g_fileRc.right, g_fileRc.top - dp(4) }, fr = { g_fileRc.left + dp(11), g_fileRc.top, g_fileRc.right - dp(11), g_fileRc.bottom };
@@ -420,6 +423,7 @@ static void renderMain(void) {
     g_hot = hotBox;
     // what happened: a card, red-tinted for an error
     RECT s = { dp(20), g_statusTop, dp(CW - 20), g_statusBottom };
+    s.bottom = min(s.bottom, s.top + 2 * dp(10) + 1 + max(textHeight(&g_fBody, g_status, s.right - s.left - dp(28)), dp(20)) + (g_busy ? dp(19) : 0));
     fillRoundRect(s.left, s.top, s.right, s.bottom, dp(8), g_err ? (g_dark ? mkc(68, 39, 38, 1) : mkc(253, 231, 233, 1)) : cardFill());
     strokeRoundRect(s.left, s.top, s.right, s.bottom, dp(8), 1, cardStroke());
     RECT st = { s.left + dp(14), s.top + dp(10), s.right - dp(14), s.bottom - dp(10) };
@@ -451,6 +455,19 @@ static void say(Job* j, int percent, const wchar_t* text) {
     if (!g_hwnd) { wprintf(L"%3d%%  %ls\n", percent, text); fflush(stdout); return; }
     PostMessageW(g_hwnd, WM_APP_STEP, percent, (LPARAM)_wcsdup(text));
 }
+// Waiting for an OS to start: the window counts the seconds itself, as one look at the ONU can take several.
+static ULONGLONG g_waitFrom;                                     // 0: not waiting
+static const wchar_t* g_waitOs;
+static void waitText(void) {
+    int sec = (int)((GetTickCount64() - g_waitFrom) / 1000);
+    swprintf(g_status, 1000, sec < 60 ? L"Waiting for %ls to start… %d s" : L"Waiting for %ls to start… %d s\nIf your router reaches the ONU through a script, run that script again now.", g_waitOs, sec);
+}
+static void sayWait(Job* j, int percent, const wchar_t* os, ULONGLONG from) {     // os: a literal
+    wchar_t t[100];
+    if (g_hwnd) { PostMessageW(g_hwnd, WM_APP_WAIT, percent, (LPARAM)os); return; }
+    swprintf(t, 100, L"Waiting for %ls to start… %d s", os, (int)((GetTickCount64() - from) / 1000));
+    say(j, percent, t);
+}
 static DWORD WINAPI jobThread(LPVOID p) {
     Job* j = (Job*)p;
     runJob(j);
@@ -479,8 +496,8 @@ static void chooseFile(const wchar_t* path) {
     if (why) { g_err = TRUE; g_file[0] = 0; wcscpy(g_status, why); redraw(); return; }
     lstrcpynW(g_file, path, MAX_PATH);
     const wchar_t* base = wcsrchr(path, L'\\');
-    g_fileKind = im.kind;
-    swprintf(g_fileText, 200, L"%s %hs (%.120s)", kindName(im.kind), im.ver, base ? base + 1 : path);
+    g_fileKind = im.kind; g_fileDev = im.dev;
+    swprintf(g_fileText, 200, L"%s: %s %hs (%.110s)", devName(im.dev), kindName(im.dev, im.kind), im.ver, base ? base + 1 : path);
     imgFree(&im);
     defaultStatus();
     redraw();
@@ -489,7 +506,7 @@ static void browse(void) {
     wchar_t p[MAX_PATH] = L"";
     OPENFILENAMEW o = { sizeof o };
     o.hwndOwner = g_hwnd;
-    o.lpstrFilter = L"Firmware images (*.bin)\0*.bin\0All files\0*.*\0";
+    o.lpstrFilter = L"WaveOS or LocoOS (*.bin)\0*.bin\0Ubiquiti firmware (*.img)\0*.img\0";
     o.lpstrFile = p;
     o.nMaxFile = MAX_PATH;
     o.lpstrTitle = L"Choose a firmware image";
@@ -501,19 +518,26 @@ static void launch(int op, int bank);
 static void start(int op, int bank) {
     int btn = op == OP_CHECK ? W_CHECK : op == OP_SAVE ? W_SAVE0 + bank : op == OP_START ? W_BOOT0 + bank : W_FLASH;
     if (!enabled(btn)) return;
+    if (op == OP_FLASH && g_fileDev != g_dev) {                  // the other ONU's file
+        disarm();
+        g_err = TRUE;
+        swprintf(g_status, 1000, L"This file is for the %s, but this ONU is a %s. Choose a file for the %s.", devName(g_fileDev), devName(g_dev), devName(g_dev));
+        redraw();
+        return;
+    }
     int id = op == OP_FLASH || op == OP_START ? btn : 0;
     if (id && g_arm != id) {                                     // these restart the ONU: a second click within 8 s
         g_arm = id;
         g_err = FALSE;
         const Bank* k = &g_bank[bank];
         wchar_t what[160];
-        const wchar_t* keep = g_bank[g_run].kind == K_REEF ? L" The app then waits until WaveOS keeps itself." : L" Then type your WaveOS password here within 5 minutes, or it goes back.";
+        const wchar_t* keep = g_dev == D_LOCO ? L" The app then waits until LocoOS keeps itself." : g_bank[g_run].kind == K_REEF ? L" The app then waits until WaveOS keeps itself." : L" Then type your WaveOS password here within 5 minutes, or it goes back.";
         const wchar_t* over = g_backup ? L"This backs up the whole ONU, then overwrites" : L"Without a backup, this overwrites";
-        if (k->kind) swprintf(what, 160, L"%s %hs", kindName(k->kind), k->ver); else wcscpy(what, L"nothing");
+        if (k->kind) swprintf(what, 160, L"%s %hs", kindName(g_dev, k->kind), k->ver); else wcscpy(what, L"nothing");
         if (op == OP_START) swprintf(g_status, 1000, L"This restarts the ONU into bank %d: %s. The internet on this line goes down for a few minutes.%s Click again to start.",
             bank, what, k->kind == K_REEF ? keep : L"");
         else if (g_fileKind == K_STOCK) swprintf(g_status, 1000, L"%s bank %d, which holds %s. Click again to start.", over, bank, what);
-        else swprintf(g_status, 1000, L"%s bank %d, which holds %s. WaveOS then starts on trial, and the internet on this line goes down for a few minutes.%s Click again to start.", over, bank, what, keep);
+        else swprintf(g_status, 1000, L"%s bank %d, which holds %s. %s then starts on trial, and the internet on this line goes down for a few minutes.%s Click again to start.", over, bank, what, osName(g_dev), keep);
         SetTimer(g_hwnd, TIMER_ARM, 8000, NULL);
         redraw();
         return;
@@ -559,7 +583,7 @@ static void onDone(Job* j) {
     }
     if (j->known || j->op != OP_CHECK || !j->err) {
         g_known = j->known;
-        g_run = j->run;
+        g_run = j->run; g_dev = j->dev;
         memcpy(g_bank, j->bank, sizeof g_bank);
     } else g_known = FALSE;
     wcscpy(g_status, j->msg);
@@ -701,6 +725,7 @@ static LRESULT CALLBACK wndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_TIMER:
         if (wp == TIMER_CARET) g_caretOn = !g_caretOn;
         else if (wp == TIMER_ARM) { KillTimer(h, TIMER_ARM); g_arm = 0; defaultStatus(); }
+        else if (wp == TIMER_WAIT && g_waitFrom) waitText();
         redraw();
         return 0;
     case WM_MOUSEMOVE: {
@@ -819,13 +844,22 @@ static LRESULT CALLBACK wndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         DragFinish((HDROP)wp);
         return 0;
     }
+    case WM_APP_WAIT:
+        g_percent = (int)wp;
+        if (!g_waitFrom) { g_waitFrom = GetTickCount64(); SetTimer(h, TIMER_WAIT, 200, NULL); }
+        g_waitOs = (const wchar_t*)lp;
+        waitText();
+        redraw();
+        return 0;
     case WM_APP_STEP:
+        KillTimer(h, TIMER_WAIT); g_waitFrom = 0;
         g_percent = (int)wp;
         lstrcpynW(g_status, (const wchar_t*)lp, 1000);
         free((void*)lp);
         redraw();
         return 0;
     case WM_APP_DONE:
+        KillTimer(h, TIMER_WAIT); g_waitFrom = 0;
         onDone((Job*)lp);
         return 0;
     case WM_CLOSE:
@@ -921,7 +955,7 @@ static BOOL argFlag(int argc, wchar_t** argv, const wchar_t* name) {
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, LPWSTR cmd, int show) {
     (void)prev; (void)cmd;
     wchar_t ap[4] = L"";
-    if (GetEnvironmentVariableW(L"WAVEFLASH_ASKPASS", ap, 4) && !wcscmp(ap, L"1")) return askpassMain();
+    if (GetEnvironmentVariableW(L"ONUFLASH_ASKPASS", ap, 4) && !wcscmp(ap, L"1")) return askpassMain();
 
     int argc = 0;
     wchar_t** argv = CommandLineToArgvW(GetCommandLineW(), &argc);
@@ -943,8 +977,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, LPWSTR cmd, int show) {
         j->keep = argFlag(argc, argv, L"--keep");
         j->noBackup = argFlag(argc, argv, L"--no-backup");
         j->noOpen = TRUE;
-        GetEnvironmentVariableW(L"WAVEFLASH_PW", j->pw, 128);
-        SetEnvironmentVariableW(L"WAVEFLASH_PW", NULL);
+        GetEnvironmentVariableW(L"ONUFLASH_PW", j->pw, 128);
+        SetEnvironmentVariableW(L"ONUFLASH_PW", NULL);
         runJob(j);
         wprintf(L"%ls\n%ls\n", j->err ? L"FAILED" : L"OK", j->msg);
         fflush(stdout);
@@ -966,7 +1000,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, LPWSTR cmd, int show) {
     wc.hIcon = LoadIconW(inst, MAKEINTRESOURCEW(1));
     wc.hIconSm = (HICON)LoadImageW(inst, MAKEINTRESOURCEW(1), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), 0);
     wc.hCursor = LoadCursorW(NULL, IDC_ARROW);
-    wc.lpszClassName = L"WaveFiberFlasher";
+    wc.lpszClassName = L"OnuFlasher";
     RegisterClassExW(&wc);
 
     RECT work;
@@ -979,8 +1013,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, LPWSTR cmd, int show) {
                  SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     if ((v = argVal(argc, argv, L"--snap"))) {
         if (argFlag(argc, argv, L"--sample")) {                     // as after a check
-            g_known = TRUE; g_run = 1; wcscpy(g_f[F_HOST].buf, L"192.168.0.1"); g_f[F_HOST].len = 11;
-            g_bank[0] = (Bank){ K_REEF, FALSE, "v1.12.3" };
+            g_known = TRUE; g_run = 1; g_dev = argFlag(argc, argv, L"--loco") ? D_LOCO : D_WAVE; wcscpy(g_f[F_HOST].buf, L"192.168.0.1"); g_f[F_HOST].len = 11;
+            g_bank[0] = (Bank){ K_REEF, FALSE, "v1.0" };
             g_bank[1] = (Bank){ K_STOCK, FALSE, "v4.11.1.808-e79.261118.0927" };
             wcscpy(g_f[F_PW].buf, L"password"); g_f[F_PW].len = 8;
             if (argVal(argc, argv, L"--file")) chooseFile(argVal(argc, argv, L"--file"));
@@ -990,7 +1024,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, LPWSTR cmd, int show) {
             if (argFlag(argc, argv, L"--keep")) {                    // as after WaveOS started on trial
                 Job* j = (Job*)calloc(1, sizeof(Job));
                 j->keep = TRUE; j->op = OP_FLASH;
-                wcscpy(j->msg, L"WaveOS v1.12.3 is running, on trial. To keep it, type your WaveOS password above and click Keep WaveOS before 10:11.\nFirst time? Open https://192.168.0.1 and set your password first (original ReefOS: sign in there as root / admin).\nBackup: C:\\Users\\Me\\Desktop\\Wave Fiber Flasher\\Full backup UBNT00000001 2026-12-24 092021");
+                wcscpy(j->msg, L"WaveOS v1.12.3 is running, on trial. To keep it, type your WaveOS password above and click Keep WaveOS before 10:11.\nFirst time? Open https://192.168.0.1 and set your password first (original ReefOS: sign in there as root / admin).\nBackup: C:\\Users\\Me\\Desktop\\ONU Flasher\\Full backup Wave Fiber UBNT00000001 2026-12-24 092021");
                 onDone(j);
             }
         }
