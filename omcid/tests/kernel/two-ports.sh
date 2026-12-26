@@ -135,9 +135,9 @@ net 100:7
 in_ns onu "$TWO" 100:7 untagged=100
 check "both ports are in the bridge" test "$(ip -n onu -o link show master omcibr0 | grep -c ' eth[01]@')" = 2
 both "untagged" wan0 wan0
-in_ns blue ip address add 10.99.0.1/24 dev wan0
-in_ns yellow ip address add 10.99.0.2/24 dev wan0
-check "the two ports do not reach each other" not in_ns blue ping -c 3 -W 1 10.99.0.2
+in_ns blue ip address add 192.0.2.1/24 dev wan0
+in_ns yellow ip address add 192.0.2.2/24 dev wan0
+check "the two ports do not reach each other" not in_ns blue ping -c 3 -W 1 192.0.2.2
 
 echo "== the router tags its frames"
 net 100:7
