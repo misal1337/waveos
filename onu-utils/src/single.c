@@ -202,6 +202,42 @@ static int area_open(const char *root, const char *name, uint32_t from, uint32_t
 	return size % a->erase || a->erase > 0x10000 ? -1 : 0;
 }
 
+int single_clear(const char *root)
+{
+	static uint8_t block[0x10000];
+	bool strange = false;
+	struct area a;
+	uint32_t off, i;
+
+	if (area_open(root, "config", 0, 0x20000, &a))
+		return 1;
+	for (off = 0; off < a.size; off += a.erase) {
+		if (pread(a.fd, block, a.erase, off) != (ssize_t)a.erase) {
+			close(a.fd);
+			return 1;
+		}
+		/* A JFFS2 node starts a block that holds any. */
+		if (block[0] == 0x19 && block[1] == 0x85) {
+			close(a.fd);
+			return 0;
+		}
+		for (i = 0; i < a.erase && !strange; i++)
+			strange = block[i] != 0xff;
+	}
+	memset(block, 0xff, sizeof(block));
+	for (off = 0; strange && off < a.size; off += a.erase) {
+		struct erase_info_user e = { .start = off, .length = a.erase };
+
+		if (a.mtd ? ioctl(a.fd, MEMERASE, &e) != 0 :
+			    pwrite(a.fd, block, a.erase, off) != (ssize_t)a.erase) {
+			close(a.fd);
+			return 1;
+		}
+	}
+	close(a.fd);
+	return 0;
+}
+
 static int watchdog = -1;
 
 static void feed(void)

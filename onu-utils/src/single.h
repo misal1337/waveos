@@ -31,4 +31,10 @@ bool single_board(const char *root);
 /* Take a file from @fd, check it, and install it after an answer, with @reset. */
 int single_write(const char *root, int fd, bool reset, bool check_only);
 
+/*
+ * Erase the partition "config" of such a board when it holds something that
+ * is no JFFS2, which would not mount. Return: 0, or 1 when that failed.
+ */
+int single_clear(const char *root);
+
 #endif

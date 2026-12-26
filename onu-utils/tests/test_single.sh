@@ -98,5 +98,20 @@ for f in bad swapped short other; do
 	check '[ "$(flash | cksum)" = "$want" ]'
 done
 
+# The settings' partition: another firmware's data goes, JFFS2 and an empty
+# one stay.
+python3 -c 'open("'"$T"'/empty", "wb").write(b"\xff" * 0x20000)'
+fresh
+write clear-config
+check '[ $rc -eq 0 ] && cmp -s "$T/dev/mtd2" "$T/empty"'
+write clear-config
+check '[ $rc -eq 0 ] && cmp -s "$T/dev/mtd2" "$T/empty"'
+python3 -c '
+b = bytearray(b"\xff" * 0x20000); b[0x3000:0x3004] = b"\x19\x85\x20\x03"; b[0x100] = 1
+open("'"$T"'/dev/mtd2", "wb").write(b)'
+want=$(cksum <"$T/dev/mtd2")
+write clear-config
+check '[ $rc -eq 0 ] && [ "$(cksum <"$T/dev/mtd2")" = "$want" ]'
+
 echo "test_single: $checks checks, $failures failed"
 [ $failures -eq 0 ]

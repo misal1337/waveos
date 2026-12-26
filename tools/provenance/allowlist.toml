@@ -64,6 +64,19 @@ exception-vector area at its start, and the two kernel load addresses the
 upstream MIPS tree uses above that area.
 """
 
+[[allow]]
+gate = "forbidden-words"
+rules = ["code-address"]
+values = ["0x80900000", "0x80900080"]
+paths = ["br2-external/board/vsol_v2802rh/linux.fragment",
+         "br2-external/board/vsol_v2802rh/mkflash.py",
+         "tools/provenance/allowlist.toml"]
+reason = """
+Where this tree has the V2802RH's boot loader put the kernel that unpacks
+itself, and its first instruction: chosen here, 8 MiB above the address the
+kernel unpacks to. No other firmware's code is at them.
+"""
+
 
 # --- Third-party code carried unchanged -------------------------------------
 

@@ -1766,6 +1766,8 @@ int main(int argc, char **argv)
 		return in < 0 ? 1 : single_write(root, in, argc == 4 && !strcmp(argv[3], "reset"),
 						 !strcmp(cmd, "check"));
 	}
+	if (!strcmp(cmd, "clear-config") && argc == 2 && single_board(root))
+		return single_clear(root);
 	if (!strcmp(cmd, "check") && argc == 3)
 		return cmd_check(argv[2]);
 	if (!strcmp(cmd, "write") && (argc == 3 || argc == 4) &&

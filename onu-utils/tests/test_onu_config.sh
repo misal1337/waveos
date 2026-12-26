@@ -563,8 +563,8 @@ vsol_setup() {
 	echo '/dev/root / squashfs ro 0 0' >"$ONU_ROOT/proc/mounts"
 	echo shipped >"$ONU_ROOT/dev/mtd5"
 	cp "$T/erased" "$ONU_ROOT/dev/mtd4"
-	printf '#!/bin/sh\necho "$*" >>"%s/erase.args"\n' "$T" >"$T/bin/flash_erase"
-	chmod +x "$T/bin/flash_erase"
+	printf '#!/bin/sh\necho "$*" >>"%s/update.args"\n' "$T" >"$T/bin/onu-update"
+	chmod +x "$T/bin/onu-update"
 }
 # As a restart leaves it: the partition is mounted anew.
 vsol_boot() {
@@ -572,23 +572,11 @@ vsol_boot() {
 	boot_load
 }
 
-echo "at boot of a V2802RH: another firmware's data in the partition is erased"
-vsol_setup
-vsol_boot
-check '[ ! -e "$T/erase.args" ]'
-printf 'another firmware' | cat - "$T/erased" | head -c 65536 >"$ONU_ROOT/dev/mtd4"
-vsol_boot
-check 'grep -q -x -e "-q $ONU_ROOT/dev/mtd4 0 0" "$T/erase.args"'
-rm -f "$T/erase.args"
-printf '\031\205\040\003' | cat - "$T/erased" | head -c 65536 >"$ONU_ROOT/dev/mtd4"
-vsol_boot
-check '[ ! -e "$T/erase.args" ]'
-teardown
-
 echo "at boot of a V2802RH: the settings stay, until the shipped firmware ran"
 vsol_setup
 vsol_boot
 check '[ $rc -eq 0 ] && [ -s "$ONU_ROOT/config/onu-shipped-sum" ]'
+check 'grep -q -x clear-config "$T/update.args"'
 printf '%s\n' MODE=router >"$ONU_ROOT/run/onu.conf"
 ONU_STORE= "$STORE_SCRIPT" save 2>/dev/null
 vsol_boot

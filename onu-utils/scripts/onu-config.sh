@@ -152,7 +152,10 @@ mount_config() {
 		mount -t tmpfs -o ro,nosuid,nodev,noexec,size=256k,mode=755 tmpfs "$ROOT/config"
 		return
 	fi
-	clear_strange "$ROOT/dev/$dev"
+	# The V2802RH's shipped firmware does not know the partition: what is in
+	# it and is no JFFS2, another firmware left there, and it goes.
+	! grep -q '"osk"$' "$ROOT/proc/mtd" || onu-update clear-config ||
+		log "the settings' partition could not be looked at"
 	before=$RUN/onu-store.before
 	(umask 077 && onu-config slots "$ROOT/dev/$dev" >"$before")
 	case $? in
@@ -175,23 +178,6 @@ mount_config() {
 		return 1
 		;;
 	esac
-}
-
-# On a VSOL V2802RH, whose partition "config" the shipped firmware does not
-# know: erase it when it holds something that is no JFFS2, such as what
-# another firmware left there, since JFFS2 would refuse to mount it.
-clear_strange() {
-	grep -q '"osk"$' "$ROOT/proc/mtd" || return 0
-	[ "$(tr -d '\377' <"$1" | head -c 1 | wc -c)" -gt 0 ] || return 0
-	blocks=$(($(wc -c <"$1") / 4096))
-	n=0
-	while [ $n -lt $blocks ]; do
-		[ "$(dd if="$1" bs=4096 skip=$n count=1 2>/dev/null |
-			hexdump -n 2 -e '2/1 "%02x"')" != 1985 ] || return 0
-		n=$((n + 1))
-	done
-	log "the settings' partition held another firmware's data: erased"
-	flash_erase -q "$1" 0 0
 }
 
 # On a VSOL V2802RH: the shipped firmware keeps its settings at the end of the
