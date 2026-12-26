@@ -13,7 +13,7 @@
 - **Auto VLAN**: finds your operator's internet VLAN and follows it when it changes. If several could be the internet and it can't tell which, it changes nothing and you choose. Manual and Passthrough are there too.
 - **Detect VLAN**: shows every VLAN your operator has set up on the line.
 - **Bridge or router**: bridge by default. Router mode has PPPoE, DHCP and static IP. Switching between them needs no restart.
-- **Full speed**: the switch chip forwards the traffic, not the processor. PPPoE on the ONU measured 504 Mbit/s down and 488 up on a 500 Mbit/s line.
+- **Full speed**: the switch chip forwards the traffic, not the processor. PPPoE on the ONU measured 1024 Mbit/s down and 970 up on a 1024 Mbit/s line.
 - **Identity**: GPON serial, PLOAM password and OMCI values on one page, with a mark where the OLT sees the same. **Save** stores them, **Apply** registers again without a restart.
 - **Fiber health**: light levels, temperatures, errors, the registration steps and the maker of the OLT.
 - **A page that stays open**: the ONU answers at its own address whatever the VLAN setting, and [you choose that address](#the-onus-address).
