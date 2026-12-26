@@ -31,7 +31,7 @@ swap[o:o + 2], swap[o + 2:o + 4] = swap[o + 2:o + 4], swap[o:o + 2]
 open(t + "/swapped", "wb").write(swap)
 open(t + "/short", "wb").write(good[:-100])
 body = bytearray(b"\x11" * 200000)
-body[0:12] = b"J[,mV1.2.2-1"; body[0x40:0x52] = b"J[,mweblogounknow\0"
+body[0:13] = b"J[,mV1.2.2-1\0"; body[0x40:0x52] = b"J[,mweblogounknow\0"
 stock = mkflash.header(bytes(body), 5) + bytes(body)
 open(t + "/stock", "wb").write(stock)
 other = bytearray(stock); other[0x84:0x88] = b"xxxx"

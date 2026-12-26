@@ -118,6 +118,9 @@ The platform
    * - ``arch/mips/Kconfig``, ``arch/mips/Kbuild.platforms``,
        ``arch/mips/boot/dts/Makefile``, ``arch/mips/boot/dts/realtek/Makefile``
      - The platform, its symbol and the board's device tree in the build.
+   * - ``arch/mips/boot/compressed/head.S``
+     - The Lexra caches maintained before the jump into a kernel that has
+       unpacked itself, as on the VSOL V2802RH.
    * - ``drivers/clocksource/timer-rtl-otto.c``
      - ``rttm_cs`` is static: the platform's code no longer reaches it.
    * - ``drivers/gpio/gpio-realtek-otto.c``, ``drivers/gpio/Kconfig``
