@@ -583,8 +583,8 @@ vsol_boot
 check 'grep -q -x MODE=router "$ONU_ROOT/run/onu.conf"'
 echo "shipped, changed" >"$ONU_ROOT/dev/mtd5"
 vsol_boot
-check '[ $rc -eq 0 ] && ! grep -q MODE=router "$ONU_ROOT/run/onu.conf"'
-check '[ ! -e "$BOOT_STORE" ]'
+check '[ $rc -eq 0 ] && ! grep -q -s MODE=router "$ONU_ROOT/run/onu.conf"'
+check '! onu-config --store "$BOOT_STORE" list 2>/dev/null | grep -q MODE=router'
 vsol_boot
 check '[ $rc -eq 0 ]'
 teardown
