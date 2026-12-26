@@ -22,7 +22,7 @@ override WARN := -std=gnu11 -Wall -Wextra -Wmissing-prototypes -Wstrict-prototyp
 
 all: $(BUILD)/ponid $(BUILD)/pon $(BUILD)/onu-config $(BUILD)/onu-update $(BUILD)/onu-svc \
 	$(BUILD)/onu-act $(BUILD)/onu-nl $(BUILD)/onu-drop $(BUILD)/onu-call $(BUILD)/onu-fw \
-	$(BUILD)/onu-apply
+	$(BUILD)/onu-apply $(BUILD)/onu-installer
 
 $(BUILD)/%.o: %.c
 	@mkdir -p $(dir $@)
@@ -88,6 +88,10 @@ $(BUILD)/onu-update: $(BUILD)/src/onu-update.o $(BUILD)/src/bootenv.o $(BUILD)/s
 		     $(BUILD)/src/update.o $(BUILD)/src/sha256.o $(BUILD)/src/base64.o \
 		     $(MONOCYPHER)
 	$(CC) $(LDFLAGS) -Wl,--gc-sections -o $@ $^ $(LDLIBS) -lz
+
+# onu-installer is the whole system of the V2802RH's first installation step.
+$(BUILD)/onu-installer: $(BUILD)/src/onu-installer.o $(BUILD)/src/single.o $(BUILD)/src/sha256.o
+	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS) -lz
 
 # onu-call asks onu-act for a method over ubus: libubus and libubox.
 $(BUILD)/onu-call: $(BUILD)/src/onu-call.o
@@ -156,7 +160,7 @@ $(BUILD)/test_sshkey: $(BUILD)/tests/test_sshkey.o $(BUILD)/src/sshkey.o $(BUILD
 check: $(BUILD)/onu-drop $(BUILD)/test_factory $(BUILD)/test_osk $(BUILD)/test_pondev $(BUILD)/test_genl \
 	$(BUILD)/test_tcrule $(BUILD)/test_linkmsg $(BUILD)/test_dlparam $(BUILD)/onu-nl \
 	$(BUILD)/test_cfgstore $(BUILD)/onu-config $(BUILD)/mkslots $(BUILD)/test_update \
-	$(BUILD)/onu-update \
+	$(BUILD)/onu-update $(BUILD)/onu-installer \
 	$(BUILD)/test_svcmsg $(BUILD)/test_settings $(BUILD)/test_act $(BUILD)/test_password \
 	$(BUILD)/test_fwmsg $(BUILD)/test_fwacl $(BUILD)/onu-fw $(BUILD)/test_sshkey \
 	$(BUILD)/onu-apply
@@ -179,6 +183,7 @@ check: $(BUILD)/onu-drop $(BUILD)/test_factory $(BUILD)/test_osk $(BUILD)/test_p
 	BUILD=$(abspath $(BUILD)) sh tests/test_onu_config_settings.sh
 	BUILD=$(abspath $(BUILD)) sh tests/test_onu_update.sh
 	BUILD=$(abspath $(BUILD)) sh tests/test_single.sh
+	BUILD=$(abspath $(BUILD)) sh tests/test_installer.sh
 	BUILD=$(abspath $(BUILD)) sh tests/test_onu_drop.sh
 	python3 -I tests/test_acl.py $(abspath ..)
 	sh tests/test_onu_trial.sh

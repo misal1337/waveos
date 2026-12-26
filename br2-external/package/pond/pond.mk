@@ -33,7 +33,7 @@ define POND_BUILD_CMDS
 	$(TARGET_MAKE_ENV) $(MAKE) -C $(@D) CC="$(TARGET_CC)" \
 		CFLAGS="$(TARGET_CFLAGS)" LDFLAGS="$(TARGET_LDFLAGS)"
 	$(POND_NPM) ci --no-audit --no-fund --ignore-scripts
-	$(POND_NPM) run build
+	POND_BOARD=$(call qstrip,$(BR2_TARGET_GENERIC_HOSTNAME)) $(POND_NPM) run build
 endef
 
 define POND_INSTALL_TARGET_CMDS

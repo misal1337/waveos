@@ -26,6 +26,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -48,7 +49,7 @@
 
 #define HEAD 64u
 #define TRAILER (8u + 32u + SHA256_LEN)
-#define MAX_FILE (HEAD + SINGLE_ROOM)
+#define MAX_FILE SINGLE_MAX_FILE
 #define PASSES 5
 
 static uint32_t be32(const uint8_t *p)
@@ -359,6 +360,29 @@ static int install(const char *root, const struct single_file *f, bool reset)
 		return wrong ? 1 : 0;
 	reboot(RB_AUTOBOOT);
 	return 1;
+}
+
+unsigned int single_install_alone(const char *root, const struct single_file *f, int wd)
+{
+	uint8_t *block = malloc(0x10000), *back = malloc(0x10000);
+	unsigned int wrong = UINT_MAX;
+	struct area a[2] = { { .fd = -1 }, { .fd = -1 } };
+	int pass;
+
+	watchdog = wd;
+	if (block && back && !area_open(root, "k0", 0, SINGLE_ROOTFS, &a[0]) &&
+	    !area_open(root, "r0", SINGLE_ROOTFS, SINGLE_ROOM - SINGLE_ROOTFS, &a[1]) &&
+	    (*root || !mlockall(MCL_CURRENT | MCL_FUTURE)))
+		for (pass = 0; pass < PASSES && wrong; pass++)
+			wrong = area_write(&a[0], f, block, back) +
+				area_write(&a[1], f, block, back);
+	if (a[0].fd >= 0)
+		close(a[0].fd);
+	if (a[1].fd >= 0)
+		close(a[1].fd);
+	free(block);
+	free(back);
+	return wrong;
 }
 
 static int refuse(const char *why)

@@ -43,13 +43,17 @@ function Frame({
         {product}
       </header>
       <main className="page-in m-auto grid w-full max-w-sm gap-5 p-4 pb-12">
-        <img
-          src={picture}
-          alt="Wave Fiber"
-          width={130}
-          height={130}
-          className="justify-self-center"
-        />
+        {picture ? (
+          <img
+            src={picture}
+            alt="Wave Fiber"
+            width={130}
+            height={130}
+            className="justify-self-center"
+          />
+        ) : (
+          <WaveLogo className="size-24 justify-self-center text-primary" />
+        )}
         <div className="text-center">
           <h1 className="text-xl font-semibold">{title}</h1>
           <p className="mt-1 text-sm text-base-content/70">{hint}</p>

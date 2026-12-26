@@ -15,6 +15,9 @@
  * server, not in a service worker, so they work in any browser and for any
  * client, and nothing of them reaches the stick's build.
  *
+ * POND_BOARD names the board of a build by its host name: the panel of the
+ * VSOL V2802RH goes without the Wave Fiber's picture.
+ *
  * "vite build --mode demo" is the other build: the panel with the mock stick
  * answering /api in the browser (src/mocks/browser.ts), for a static host.
  * POND_DEMO_BASE is the path it is served from ("/" without it); its files are
@@ -33,6 +36,7 @@ import {
 import { createHash } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import preact from "@preact/preset-vite";
 import tailwindcss from "@tailwindcss/vite";
@@ -156,6 +160,7 @@ export default defineConfig(({ command, mode }) => {
   }
 
   const demo = mode === "demo";
+  const other = process.env.POND_BOARD === "vsol-v2802rh";
 
   return {
     base: demo ? (process.env.POND_DEMO_BASE ?? "/") : "/",
@@ -167,6 +172,16 @@ export default defineConfig(({ command, mode }) => {
       ...(demo ? [spaFallback()] : [gzipOnly()]),
       ...(mode === "mock" ? [mockApi()] : []),
     ],
+    resolve: {
+      alias: other
+        ? [
+            {
+              find: /^.*\/wave-fiber\.webp$/,
+              replacement: fileURLToPath(new URL("./src/lib/noPicture.ts", import.meta.url)),
+            },
+          ]
+        : [],
+    },
     build: {
       outDir: demo ? "dist-demo" : "dist",
       target: "es2022",

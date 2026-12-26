@@ -201,6 +201,13 @@ jobs:
           grep -E 'RTL9602C_BOARD|MIPS_CMDLINE|RTL8290C' build/image/build/linux-custom/.config
           ls -l build/ram/kernel/vmlinux build/ram/kernel/arch/mips/boot/
 
+      # The installer as it is in its image, on an emulated processor.
+      - name: The installer takes WaveOS and the maker's layout
+        if: inputs.board == 'vsol_v2802rh'
+        run: |
+          apt-get install -y --no-install-recommends qemu-user squashfs-tools >/dev/null
+          onu-utils/tests/installer-image.sh build/image/images
+
       - name: Upload the VSOL V2802RH's images
         if: inputs.board == 'vsol_v2802rh'
         uses: actions/upload-artifact@v4
@@ -209,6 +216,8 @@ jobs:
           path: |
             build/image/images/flash.bin
             build/image/images/waveos-vsol.img
+            build/image/images/waveos-vsol-installer.img
+            build/image/images/installer.squashfs
             build/image/images/k0.uImage
             build/image/images/r0.squashfs
             build/image/images/ram.uImage

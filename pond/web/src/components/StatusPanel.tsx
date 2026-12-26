@@ -11,6 +11,7 @@ import { ArrowDown, ArrowUp, Globe } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useMgmt } from "../api/config";
 import { useLive, useTraffic } from "../api/live";
+import picture from "../assets/wave-fiber.webp";
 import { useI18n } from "../i18n";
 import { deviceName } from "../lib/deviceName";
 import { bitrate, bytes, dbmText, decimal, duration, percent } from "../lib/format";
@@ -19,6 +20,7 @@ import { madeOf } from "../lib/kernel";
 import { fibre, hostLink, LIGHT_TONE, memory, session, thermal } from "../lib/state";
 import { used } from "../pages/internet/conns";
 import { DeviceLights } from "./DeviceLights";
+import { WaveLogo } from "./WaveLogo";
 import { Dot } from "./ui";
 
 function Line({
@@ -98,7 +100,11 @@ export function StatusPanel() {
       <div className="grid content-start gap-4">
         <div className="grid gap-4 max-sm:flex max-sm:items-center">
           <Link to="/switch/fibre" className="group mx-auto block max-sm:mx-0">
-            <DeviceLights className="size-36 max-sm:size-20 transition-transform duration-300 group-hover:scale-105" />
+            {picture ? (
+              <DeviceLights className="size-36 max-sm:size-20 transition-transform duration-300 group-hover:scale-105" />
+            ) : (
+              <WaveLogo className="size-24 max-sm:size-16 text-primary transition-transform duration-300 group-hover:scale-105" />
+            )}
           </Link>
           <div className="-mt-2 grid gap-0.5 text-center max-sm:mt-0 max-sm:text-left">
             <p className="truncate text-sm font-semibold">

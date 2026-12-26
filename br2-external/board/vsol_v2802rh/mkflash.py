@@ -6,6 +6,7 @@
 Usage: mkflash.py kernel VMLINUZ EPOCH UIMAGE
        mkflash.py flash KERNEL ROOTFS OUTPUT
        mkflash.py web KERNEL ROOTFS VERSION OUTPUT
+       mkflash.py installer KERNEL ROOTFS VERSION OUTPUT
 
 "kernel" makes a U-Boot image of a kernel that unpacks itself. The boot
 loader copies it as it is, since the maker's update page looks for a mark at a
@@ -20,7 +21,10 @@ with erased flash (0xff), config being empty.
 "web" is the file for the maker's update page and for our own
 (onu-utils/src/single.c): the kernel and the root filesystem behind a header
 of 64 bytes, which the page checks and, with bit 0 of its type clear, does not
-write; and a trailer that our own page checks.
+write; and a trailer that our own page checks. The maker's page has too little
+memory for WaveOS, though, so "installer" is the same with a small root
+filesystem (onu-utils/src/onu-installer.c), no larger than a file that the
+page is known to take.
 """
 
 import hashlib
@@ -37,6 +41,10 @@ MARK = b"J[,mweblogounknow\0"
 # The most the update page of the maker's V1.2.2 takes in one request; the
 # form around the file has some hundred bytes of it.
 PAGE = 0x382FFF - 0x400
+# The page keeps a part of the file in spare flash and the rest in memory, and
+# a larger file leaves less of the first: the maker's V1.2.2 needs about 1 MB
+# of memory, WaveOS 3.3 MB, which there is not. This is the size of V1.2.2.
+TAKEN = 2331624
 
 
 def kernel_image(vmlinuz, epoch):
@@ -63,7 +71,7 @@ def header(payload, kind):
     return bytes(head)
 
 
-def web_file(kernel, rootfs, version):
+def web_file(kernel, rootfs, version, page=PAGE):
     """The file for an update page, or ValueError with what is wrong."""
     join(kernel, rootfs)
     name = version.encode("ascii")
@@ -71,8 +79,8 @@ def web_file(kernel, rootfs, version):
         raise ValueError("no version, or the kernel is not of mkflash.py kernel")
     body = kernel.ljust(KERNEL, b"\xff") + rootfs + b"WaveOSv1" + name.ljust(32, b"\0")
     body += hashlib.sha256(body).digest()
-    if 64 + len(body) > min(PAGE, 64 + KERNEL + ROOTFS):
-        raise ValueError("the file is %d bytes, the page takes %d" % (64 + len(body), PAGE))
+    if 64 + len(body) > min(page, 64 + KERNEL + ROOTFS):
+        raise ValueError("the file is %d bytes, the page takes %d" % (64 + len(body), page))
     return header(body, 4) + body
 
 
@@ -104,8 +112,10 @@ def main(argv):
             image = join(read(argv[1]), read(argv[2]))
         elif len(argv) == 5 and argv[0] == "web":
             image = web_file(read(argv[1]), read(argv[2]), argv[3])
+        elif len(argv) == 5 and argv[0] == "installer":
+            image = web_file(read(argv[1]), read(argv[2]), argv[3], TAKEN)
         else:
-            sys.exit("usage: mkflash.py kernel|flash|web ... (see the file)")
+            sys.exit("usage: mkflash.py kernel|flash|web|installer ... (see the file)")
     except ValueError as err:
         sys.exit("mkflash: %s" % err)
     with open(argv[-1], "wb") as handle:

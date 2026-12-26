@@ -14,6 +14,8 @@
 #define SINGLE_FLASH 0x27000u
 #define SINGLE_ROOM 0x399000u
 #define SINGLE_ROOTFS 0x1b0000u
+/* The largest file: a header of 64 bytes that is not written, and the room. */
+#define SINGLE_MAX_FILE (64u + SINGLE_ROOM)
 
 struct single_file {
 	bool shipped;		/* the maker's own firmware */
@@ -30,6 +32,13 @@ bool single_board(const char *root);
 
 /* Take a file from @fd, check it, and install it after an answer, with @reset. */
 int single_write(const char *root, int fd, bool reset, bool check_only);
+
+/*
+ * Write @f, which single_parse() took, from a program that is the only one of
+ * its system and feeds the watchdog @wd (-1: none). Return: 0, or how many
+ * blocks are wrong or, when nothing was written, UINT_MAX.
+ */
+unsigned int single_install_alone(const char *root, const struct single_file *f, int wd);
 
 /*
  * Erase the partition "config" of such a board when it holds something that
