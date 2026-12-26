@@ -154,7 +154,7 @@ function Node({
       aria-label={`${title}: ${lines.join(", ")}`}
       onClick={onOpen}
       onKeyDown={activate(onOpen)}
-      className="cursor-pointer outline-none [&:focus-visible>rect]:stroke-[3] [&:hover>rect]:fill-[var(--color-base-200)]"
+      className="cursor-pointer outline-none [&:focus-visible>rect:first-of-type]:stroke-[3] [&:hover>rect:first-of-type]:fill-[var(--color-base-200)]"
     >
       <title>{tip}</title>
       <rect
@@ -402,7 +402,7 @@ function Channel({
       tabIndex={0}
       onClick={onOpen}
       onKeyDown={activate(onOpen)}
-      className="cursor-pointer outline-none [&:focus-visible>rect]:stroke-[2] [&:hover>rect]:fill-[var(--color-base-200)]"
+      className="cursor-pointer outline-none [&:focus-visible>rect:first-of-type]:stroke-[2] [&:hover>rect:first-of-type]:fill-[var(--color-base-200)]"
     >
       <title>{`${t("diagram.gem", { id: g.port_id })} · ${gem.direction(g)} · ${gem.use(v)}`}</title>
       <clipPath id={clip}>

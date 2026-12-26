@@ -2133,7 +2133,7 @@ export const en = {
     tipGpon: "RTL9601D GPON MAC — open Fiber & OMCI",
     tipSwitch: "RTL9601D hardware switch — open Switch",
     tipCpu: "Lexra LX5281 CPU — open System Resources",
-    tipRam: "64 MB DDR RAM — open System Resources",
+    tipRam: "DDR RAM — open System Resources",
     tipFlash: "16 MB SPI NOR Flash — open Software & Banks",
     tipPhy: "RTL8221B 2.5GbE PHY — open LAN (2.5GbE)",
     tipPhySfp: "RTL9601D 2.5G SFP SerDes host lane — open LAN (2.5GbE)",

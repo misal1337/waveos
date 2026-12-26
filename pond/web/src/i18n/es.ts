@@ -2162,7 +2162,7 @@ export const es: Dictionary = {
     tipGpon: "MAC GPON RTL9601D — abrir Fibra y OMCI",
     tipSwitch: "Switch por hardware RTL9601D — abrir Switch",
     tipCpu: "CPU Lexra LX5281 — abrir Recursos del sistema",
-    tipRam: "64 MB de RAM DDR — abrir Recursos del sistema",
+    tipRam: "RAM DDR — abrir Recursos del sistema",
     tipFlash: "Flash SPI NOR de 16 MB — abrir Software y Bancos",
     tipPhy: "PHY 2.5GbE RTL8221B — abrir LAN (2.5GbE)",
     tipPhySfp: "Enlace SerDes SFP 2.5G — abrir LAN (2.5GbE)",

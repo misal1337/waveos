@@ -2119,7 +2119,7 @@ export const pl: Dictionary = {
     tipGpon: "GPON MAC w RTL9601D — otwórz Światłowód",
     tipSwitch: "Switch sprzętowy RTL9601D — otwórz Switch",
     tipCpu: "Procesor Lexra LX5281 — otwórz Zasoby",
-    tipRam: "Pamięć 64 MB DDR — otwórz Zasoby",
+    tipRam: "Pamięć DDR — otwórz Zasoby",
     tipFlash: "Pamięć 16 MB SPI NOR Flash — otwórz Oprogramowanie",
     tipPhy: "PHY 2.5GbE RTL8221B — otwórz LAN (2.5GbE)",
     tipPhySfp: "Interfejs SerDes SFP 2.5G — otwórz LAN (2.5GbE)",

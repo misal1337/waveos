@@ -506,7 +506,7 @@ export function HardwareCutaway({
             tabIndex={0}
             onClick={go("/switch/fibre")}
             onKeyDown={onActivate(go("/switch/fibre"))}
-            className="cursor-pointer outline-none [&:focus-visible>rect]:stroke-[3] [&:hover>rect]:fill-[var(--color-base-200)]"
+            className="cursor-pointer outline-none [&:focus-visible>rect:first-of-type]:stroke-[3] [&:hover>rect:first-of-type]:fill-[var(--color-base-200)]"
           >
             <title>{t("hardware.tipFibre")}</title>
             <rect
@@ -544,7 +544,7 @@ export function HardwareCutaway({
             tabIndex={0}
             onClick={go("/system")}
             onKeyDown={onActivate(go("/system"))}
-            className="cursor-pointer outline-none [&:focus-visible>rect]:stroke-[3] [&:hover>rect]:fill-[var(--color-base-200)]"
+            className="cursor-pointer outline-none [&:focus-visible>rect:first-of-type]:stroke-[3] [&:hover>rect:first-of-type]:fill-[var(--color-base-200)]"
           >
             <title>{t("hardware.tipRam")}</title>
             <rect
@@ -585,7 +585,7 @@ export function HardwareCutaway({
             tabIndex={0}
             onClick={go("/system/software")}
             onKeyDown={onActivate(go("/system/software"))}
-            className="cursor-pointer outline-none [&:focus-visible>rect]:stroke-[3] [&:hover>rect]:fill-[var(--color-base-200)]"
+            className="cursor-pointer outline-none [&:focus-visible>rect:first-of-type]:stroke-[3] [&:hover>rect:first-of-type]:fill-[var(--color-base-200)]"
           >
             <title>{t("hardware.tipFlash")}</title>
             <rect
@@ -619,7 +619,7 @@ export function HardwareCutaway({
             tabIndex={0}
             onClick={go("/switch/fibre")}
             onKeyDown={onActivate(go("/switch/fibre"))}
-            className="cursor-pointer outline-none [&:focus-visible>rect]:stroke-[3] [&:hover>rect]:fill-[var(--color-base-200)]"
+            className="group cursor-pointer outline-none [&:focus-visible>rect:first-of-type]:stroke-[3] [&:hover>rect:first-of-type]:fill-[var(--color-base-200)]"
           >
             <title>{isSfp ? t("hardware.tipBosaSfp") : t("hardware.tipBosa")}</title>
             <rect
@@ -646,6 +646,7 @@ export function HardwareCutaway({
               width={156}
               height={32}
               rx={7}
+              className="group-hover:fill-[var(--color-base-300)]"
               fill="var(--color-base-200)"
               fillOpacity={0.85}
             />
@@ -664,6 +665,7 @@ export function HardwareCutaway({
               width={156}
               height={32}
               rx={7}
+              className="group-hover:fill-[var(--color-base-300)]"
               fill="var(--color-base-200)"
               fillOpacity={0.85}
             />
@@ -716,7 +718,7 @@ export function HardwareCutaway({
               tabIndex={0}
               onClick={go("/switch/fibre")}
               onKeyDown={onActivate(go("/switch/fibre"))}
-              className="cursor-pointer outline-none [&:focus-visible>rect]:stroke-[2.5] [&:hover>rect]:fill-[var(--color-base-200)]"
+              className="cursor-pointer outline-none [&:focus-visible>rect:first-of-type]:stroke-[2.5] [&:hover>rect:first-of-type]:fill-[var(--color-base-200)]"
             >
               <title>{t("hardware.tipGpon")}</title>
               <rect
@@ -759,7 +761,7 @@ export function HardwareCutaway({
               tabIndex={0}
               onClick={go("/switch/vlans")}
               onKeyDown={onActivate(go("/switch/vlans"))}
-              className="cursor-pointer outline-none [&:focus-visible>rect]:stroke-[2.5] [&:hover>rect]:fill-[var(--color-base-200)]"
+              className="cursor-pointer outline-none [&:focus-visible>rect:first-of-type]:stroke-[2.5] [&:hover>rect:first-of-type]:fill-[var(--color-base-200)]"
             >
               <title>{t("hardware.tipSwitch")}</title>
               <rect
@@ -801,7 +803,7 @@ export function HardwareCutaway({
               tabIndex={0}
               onClick={go("/system")}
               onKeyDown={onActivate(go("/system"))}
-              className="cursor-pointer outline-none [&:focus-visible>rect]:stroke-[2.5] [&:hover>rect]:fill-[var(--color-base-200)]"
+              className="cursor-pointer outline-none [&:focus-visible>rect:first-of-type]:stroke-[2.5] [&:hover>rect:first-of-type]:fill-[var(--color-base-200)]"
             >
               <title>{t("hardware.tipCpu")}</title>
               <rect
@@ -854,7 +856,7 @@ export function HardwareCutaway({
             tabIndex={0}
             onClick={go("/switch/sfp")}
             onKeyDown={onActivate(go("/switch/sfp"))}
-            className="cursor-pointer outline-none [&:focus-visible>rect]:stroke-[3] [&:hover>rect]:fill-[var(--color-base-200)]"
+            className="cursor-pointer outline-none [&:focus-visible>rect:first-of-type]:stroke-[3] [&:hover>rect:first-of-type]:fill-[var(--color-base-200)]"
           >
             <title>{isSfp ? t("hardware.tipPhySfp") : t("hardware.tipPhy")}</title>
             <rect
@@ -931,7 +933,7 @@ export function HardwareCutaway({
             tabIndex={0}
             onClick={go("/switch/sfp")}
             onKeyDown={onActivate(go("/switch/sfp"))}
-            className="cursor-pointer outline-none [&:focus-visible>rect]:stroke-[3] [&:hover>rect]:fill-[var(--color-base-200)]"
+            className="cursor-pointer outline-none [&:focus-visible>rect:first-of-type]:stroke-[3] [&:hover>rect:first-of-type]:fill-[var(--color-base-200)]"
           >
             <title>{isSfp ? t("hardware.tipRouterSfp") : t("hardware.tipRouter")}</title>
             <rect
