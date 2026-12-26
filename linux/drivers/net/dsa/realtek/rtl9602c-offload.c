@@ -1686,7 +1686,9 @@ void rtl9602c_svlan_setup(struct rtl9602c_priv *p)
 		     FIELD_PREP(RTL9602C_SVLAN_POLICY_UNTAGGED_ACT,
 				RTL9602C_SVLAN_POLICY_UNTAGGED_JOIN));
 	rtl9602c_w(p, RTL9602C_SVLAN_UPLINK_PORTS,
-		   BIT(RTL9602C_PORT_SFP) | BIT(RTL9602C_PORT_PON));
+		   BIT(RTL9602C_PORT_SFP) | BIT(RTL9602C_PORT_PON) |
+		   (dsa_is_user_port(&p->ds, RTL9602C_PORT_GPHY) ?
+		    BIT(RTL9602C_PORT_GPHY) : 0));
 
 	rtl9602c_w(p, RTL9602C_CLS_TMPL_CFG(RTL9602C_CLS_TMPL_C),
 		   FIELD_PREP(RTL9602C_CLS_TMPL_CFG_US_VID, RTL9602C_CLS_TMPL_CFG_TAG_C) |
@@ -3143,7 +3145,9 @@ void rtl9602c_fsel_pppoe_setup(struct rtl9602c_priv *p)
  */
 void rtl9602c_acl_snoop_setup(struct rtl9602c_priv *p)
 {
-	static const int ports[] = { RTL9602C_PORT_SFP, RTL9602C_PORT_PON };
+	static const int ports[] = { RTL9602C_PORT_SFP, RTL9602C_PORT_PON,
+				     RTL9602C_PORT_GPHY };
+	const bool second = dsa_is_user_port(&p->ds, RTL9602C_PORT_GPHY);
 	struct rtl9602c_acl_match arp = {};
 	unsigned int i, n = 0;
 
@@ -3161,8 +3165,17 @@ void rtl9602c_acl_snoop_setup(struct rtl9602c_priv *p)
 				BIT(RTL9602C_PORT_CPU),
 				RTL9602C_ACL_COUNT_NONE, -1, NULL))
 		pr_err("no ACL rule for ARP; the management address may not answer in every VLAN\n");
+	if (second &&
+	    rtl9602c_acl_insert(p, RTL9602C_PORT_GPHY, &arp,
+				RTL9602C_ACL_SNOOP_PRIO,
+				RTL9602C_ACL_SNOOP_COOKIE(n++),
+				RTL9602C_ACL_ACT_FWD_MIRROR,
+				BIT(RTL9602C_PORT_CPU),
+				RTL9602C_ACL_COUNT_NONE, -1, NULL))
+		pr_err("port 1: no ACL rule for ARP\n");
 
-	for (i = 0; IS_ENABLED(CONFIG_BRIDGE_IGMP_SNOOPING) && i < ARRAY_SIZE(ports); i++) {
+	for (i = 0; IS_ENABLED(CONFIG_BRIDGE_IGMP_SNOOPING) && 
+	     i < ARRAY_SIZE(ports) - !second; i++) {
 		struct rtl9602c_acl_match igmp = {}, mld = {};
 
 		rtl9602c_acl_push(&igmp, RTL9602C_ACL_TMPL_FIELD_ETHERTYPE,

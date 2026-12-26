@@ -345,7 +345,7 @@ clock at second N, and the same frames then give the same answers::
    build/omcid -p -t 1 < frames.bin > answers.bin
 
 ``make check-kernel`` runs the board's backend, ``target/hw_kernel.c``, in a
-network namespace of its own, with dummy interfaces named ``sfp`` and ``pon``,
+network namespace of its own, with dummy interfaces named ``eth0`` and ``pon``,
 and reads back with tc the filters it adds: the VLAN rules, the bridge port
 filters, the multicast tags and the drops at the UNI that an earlier run
 left, and the tbf that limits the UNI. It also sends IGMP queries over pairs

@@ -2,7 +2,7 @@
 /*
  * VSOL V2802RH: a GPON ONU built on the Realtek RTL9601D with 32 MiB of DRAM
  * and 4 MiB of SPI NOR flash, a 2.5 Gigabit port on an RTL8221B and a Gigabit
- * port on the SoC's own PHY, which this tree leaves out.
+ * port on the SoC's own PHY.
  *
  * The lines and the flash map are those the OpenWrt ports of the board found
  * on it (rtl9601d_v2802rh.dts, AliLostInTheDark/openwrt-rtkpon); nothing here
@@ -61,6 +61,12 @@
 		led-pon {
 			label = "pon:green";
 			gpios = <&gpio1 3 GPIO_ACTIVE_LOW>;
+			default-state = "off";
+		};
+
+		led-lan1 {
+			label = "lan1:green";
+			gpios = <&gpio1 8 GPIO_ACTIVE_LOW>;
 			default-state = "off";
 		};
 
@@ -178,6 +184,13 @@
 			phy-handle = <&phy7>;
 			phy-mode = "2500base-x";
 			/delete-node/ fixed-link;
+		};
+
+		/* LAN1, on the PHY in the switch */
+		port@1 {
+			reg = <1>;
+			label = "eth1";
+			phy-mode = "internal";
 		};
 	};
 };

@@ -239,6 +239,16 @@ static int ifindex_of(const char *name)
 	return ifindex;
 }
 
+/*
+ * The second port of the subscriber's side, on a board that has one, for the
+ * first; 0 otherwise. A rule for the first goes on the second as well, as
+ * the OLT's service is on both.
+ */
+static int second_port(const char *name)
+{
+	return strcmp(name, "eth0") ? 0 : (int)if_nametoindex("eth1");
+}
+
 static int clsact_cmd(int argc, char **argv)
 {
 	char buf[MNL_SOCKET_BUFFER_SIZE];
@@ -257,6 +267,11 @@ static int clsact_cmd(int argc, char **argv)
 		return 1;
 	err = talk(nl, tc_clsact_msg(buf, ifindex, add, ++g_seq), NULL, NULL,
 		   add ? -EEXIST : 0, add ? "clsact not added" : "clsact not removed");
+	ifindex = second_port(argv[1]);
+	if (!err && ifindex)
+		err = talk(nl, tc_clsact_msg(buf, ifindex, add, ++g_seq), NULL, NULL,
+			   add ? -EEXIST : 0,
+			   add ? "clsact not added" : "clsact not removed");
 	mnl_socket_close(nl);
 	return err ? 1 : 0;
 }
@@ -396,9 +411,24 @@ static int filter_cmd(int argc, char **argv)
 	if (!strcmp(argv[0], "add")) {
 		err = talk(nl, tc_rule_msg(buf, &r, ++g_seq), NULL, NULL, 0,
 			   "filter not added");
+		r.ifindex = second_port(argv[1]);
+		/*
+		 * An untagged network of the stick's own is on the first port:
+		 * the second's untagged frames stay out of its session's VLAN.
+		 */
+		if (r.untagged && r.hw && r.action == TC_RULE_PUSH)
+			r.action = TC_RULE_TRAP;
+		if (!err && r.ifindex)
+			err = talk(nl, tc_rule_msg(buf, &r, ++g_seq), NULL, NULL, 0,
+				   "filter not added to the second port");
 	} else if (!strcmp(argv[0], "del")) {
 		err = talk(nl, tc_rule_del_msg(buf, ifindex, egress, (uint16_t)pref, ++g_seq),
 			   NULL, NULL, 0, "filter not removed");
+		ifindex = second_port(argv[1]);
+		if (ifindex &&
+		    talk(nl, tc_rule_del_msg(buf, ifindex, egress, (uint16_t)pref, ++g_seq),
+			 NULL, NULL, 0, "filter not removed from the second port"))
+			err = -1;
 	} else {
 		err = talk(nl, tc_rule_dump_msg(buf, ifindex, ++g_seq), pref_cb,
 			   seen, 0, "filters not listed");

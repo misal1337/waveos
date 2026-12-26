@@ -1099,13 +1099,39 @@ static struct net_device *rtl9602c_port_bridge_dev(struct rtl9602c_priv *p,
 	return dp->bridge ? dp->bridge->dev : NULL;
 }
 
+/*
+ * Whether two ports are the two on the subscriber's side. They never send to
+ * each other, bridged together or not: a router with a session on each would
+ * hear itself, and a switch behind both would close a loop.
+ */
+static bool rtl9602c_lan_pair(const struct dsa_port *a,
+			      const struct dsa_port *b)
+{
+	return a->index != RTL9602C_PORT_PON && b->index != RTL9602C_PORT_PON;
+}
+
+/* Whether a port of the subscriber's side is in the bridge of the PON port. */
+static bool rtl9602c_lan_on_pon(struct rtl9602c_priv *p)
+{
+	struct dsa_port *dp;
+
+	if (!p->pon_br)
+		return false;
+	dsa_switch_for_each_user_port(dp, &p->ds)
+		if (dp->index != RTL9602C_PORT_PON && dp->user &&
+		    rtl9602c_port_bridge_dev(p, dp) == p->pon_br)
+			return true;
+	return false;
+}
+
 /**
  * rtl9602c_bridge_refresh() - apply bridge membership to the switch
  * @ds: the switch
  *
  * Bridging is expressed as port isolation. A user port may send to the CPU
  * port together with the first extension port, without which nothing
- * reaches the CPU; to every other user port in its bridge; and, while the L3
+ * reaches the CPU; to every other user port in its bridge, but for the two of
+ * the subscriber's side (rtl9602c_lan_pair()); and, while the L3
  * engine is up, to every other port a next hop lives behind. The CPU port's
  * own field keeps its reset value, open to every port. The flood masks
  * follow the same membership, the PON port learns only while GEM interfaces
@@ -1132,7 +1158,7 @@ void rtl9602c_bridge_refresh(struct dsa_switch *ds)
 			mask |= p->l34_nh_ports & ~BIT(dp->index);
 
 		dsa_switch_for_each_user_port(other, ds) {
-			if (other != dp && br &&
+			if (other != dp && br && !rtl9602c_lan_pair(dp, other) &&
 			    br == rtl9602c_port_bridge_dev(p, other))
 				mask |= BIT(other->index);
 		}
@@ -1223,12 +1249,10 @@ void rtl9602c_l2_moves_init(struct rtl9602c_priv *p)
  */
 static void rtl9602c_pon_ucast_refresh(struct rtl9602c_priv *p)
 {
-	struct dsa_port *dp = dsa_to_port(&p->ds, RTL9602C_PORT_SFP);
 	bool drop = !p->gem_hosts_full;
 	unsigned int flow;
 
-	if (dp && dp->user && p->pon_br &&
-	    rtl9602c_port_bridge_dev(p, dp) == p->pon_br)
+	if (rtl9602c_lan_on_pon(p))
 		drop = false;
 	for_each_set_bit(flow, p->gem_flows, RTL9602C_GPON_NUM_FLOW)
 		if (!p->gem_rx[flow].known || p->gem_rx[flow].promisc)
@@ -1407,18 +1431,21 @@ void rtl9602c_gem_hosts_sync(struct rtl9602c_priv *p)
  */
 void rtl9602c_mcast_refresh(struct rtl9602c_priv *p)
 {
-	struct dsa_port *dp = dsa_to_port(&p->ds, RTL9602C_PORT_SFP);
+	struct dsa_port *dp;
 	u8 drop = 0;
 
-	if (!dp || !dp->user || !p->pon_br ||
-	    rtl9602c_port_bridge_dev(p, dp) != p->pon_br) {
+	if (!rtl9602c_lan_on_pon(p))
 		drop = BIT(0) | BIT(1);
-	} else {
-		if (br_multicast_has_router_adjacent(dp->user, ETH_P_IP))
-			drop |= BIT(0);
-		if (br_multicast_has_router_adjacent(dp->user, ETH_P_IPV6))
-			drop |= BIT(1);
-	}
+	else
+		dsa_switch_for_each_user_port(dp, &p->ds) {
+			if (dp->index == RTL9602C_PORT_PON || !dp->user ||
+			    rtl9602c_port_bridge_dev(p, dp) != p->pon_br)
+				continue;
+			if (br_multicast_has_router_adjacent(dp->user, ETH_P_IP))
+				drop |= BIT(0);
+			if (br_multicast_has_router_adjacent(dp->user, ETH_P_IPV6))
+				drop |= BIT(1);
+		}
 
 	mutex_lock(&p->fdb_lock);
 	if (drop != p->mc_drop) {
@@ -1695,7 +1722,8 @@ static void rtl9602c_port_learning(struct rtl9602c_priv *p, int port, bool on)
  * @extack: for the error message
  *
  * The switch offers learning and the three flood masks,
- * %RTL9602C_BRIDGE_FLAGS.
+ * %RTL9602C_BRIDGE_FLAGS. %BR_ISOLATED is taken as well: the two ports that
+ * may have it never send to each other here (rtl9602c_lan_pair()).
  *
  * Return: 0, or -EINVAL if @flags changes any other flag.
  */
@@ -1703,7 +1731,7 @@ int rtl9602c_port_pre_bridge_flags(struct dsa_switch *ds, int port,
 				   struct switchdev_brport_flags flags,
 				   struct netlink_ext_ack *extack)
 {
-	if (flags.mask & ~(unsigned long)RTL9602C_BRIDGE_FLAGS) {
+	if (flags.mask & ~(unsigned long)(RTL9602C_BRIDGE_FLAGS | BR_ISOLATED)) {
 		NL_SET_ERR_MSG_MOD(extack,
 				   "this switch has learning and the three flood masks, and nothing else");
 		return -EINVAL;

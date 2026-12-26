@@ -142,21 +142,21 @@ static void vlan_rules(void)
 	puts("the VLAN rules: a translation both ways, a push and its pop");
 	CHECK(omci_hw_kernel_ops.vlan_apply(rules, 2, &rejected) == OMCI_OK);
 	CHECK(rejected.n == 0);
-	CHECK(at("sfp", TC_PRIO_VLAN, "vlan_id 410"));
-	CHECK(at("sfp", TC_PRIO_VLAN, "modify id 1410"));
+	CHECK(at("eth0", TC_PRIO_VLAN, "vlan_id 410"));
+	CHECK(at("eth0", TC_PRIO_VLAN, "modify id 1410"));
 	CHECK(at("pon", TC_PRIO_VLAN, "vlan_id 1410"));
 	CHECK(at("pon", TC_PRIO_VLAN, "modify id 410"));
-	CHECK(at("sfp", TC_PRIO_VLAN + 1, "push id 420"));
+	CHECK(at("eth0", TC_PRIO_VLAN + 1, "push id 420"));
 	CHECK(at("pon", TC_PRIO_VLAN + 1, "vlan_id 420"));
 	CHECK(at("pon", TC_PRIO_VLAN + 1, "pop"));
 
 	puts("a smaller set takes the rules of before away");
 	CHECK(omci_hw_kernel_ops.vlan_apply(rules, 1, &rejected) == OMCI_OK);
-	CHECK(at("sfp", TC_PRIO_VLAN, "vlan_id 410"));
-	CHECK(!at("sfp", TC_PRIO_VLAN + 1, NULL) &&
+	CHECK(at("eth0", TC_PRIO_VLAN, "vlan_id 410"));
+	CHECK(!at("eth0", TC_PRIO_VLAN + 1, NULL) &&
 	      !at("pon", TC_PRIO_VLAN + 1, NULL));
 	CHECK(omci_hw_kernel_ops.vlan_apply(NULL, 0, &rejected) == OMCI_OK);
-	CHECK(!at("sfp", TC_PRIO_VLAN, NULL) && !at("pon", TC_PRIO_VLAN, NULL));
+	CHECK(!at("eth0", TC_PRIO_VLAN, NULL) && !at("pon", TC_PRIO_VLAN, NULL));
 
 	const struct omci_hw_vlan_xlate apart = {
 		.kind = OMCI_HW_VLAN_CVID_XLATE,
@@ -173,13 +173,13 @@ static void vlan_rules(void)
 		char text[16];
 
 		snprintf(text, sizeof(text), "vlan_prio %u", pcp);
-		CHECK(at("sfp", TC_PRIO_VLAN, text));
+		CHECK(at("eth0", TC_PRIO_VLAN, text));
 	}
-	CHECK(at("sfp", TC_PRIO_VLAN, "modify id 1410"));
+	CHECK(at("eth0", TC_PRIO_VLAN, "modify id 1410"));
 	CHECK(at("pon", TC_PRIO_VLAN, "modify id 410"));
 	CHECK(!at("pon", TC_PRIO_VLAN, "vlan_prio"));
 	CHECK(omci_hw_kernel_ops.vlan_apply(NULL, 0, &rejected) == OMCI_OK);
-	CHECK(!at("sfp", TC_PRIO_VLAN, NULL) && !at("pon", TC_PRIO_VLAN, NULL));
+	CHECK(!at("eth0", TC_PRIO_VLAN, NULL) && !at("pon", TC_PRIO_VLAN, NULL));
 
 	const struct omci_hw_vlan_xlate zero = {
 		.kind = OMCI_HW_VLAN_CVID_XLATE,
@@ -191,13 +191,13 @@ static void vlan_rules(void)
 	puts("a translation that gives priority 0: a pop and a push up, a modify down");
 	CHECK(omci_hw_kernel_ops.vlan_apply(&zero, 1, &rejected) == OMCI_OK);
 	CHECK(rejected.n == 0);
-	CHECK(at("sfp", TC_PRIO_VLAN, "pop"));
-	CHECK(at("sfp", TC_PRIO_VLAN, "push id 1410"));
-	CHECK(at("sfp", TC_PRIO_VLAN, "priority 0"));
-	CHECK(!at("sfp", TC_PRIO_VLAN, "modify"));
+	CHECK(at("eth0", TC_PRIO_VLAN, "pop"));
+	CHECK(at("eth0", TC_PRIO_VLAN, "push id 1410"));
+	CHECK(at("eth0", TC_PRIO_VLAN, "priority 0"));
+	CHECK(!at("eth0", TC_PRIO_VLAN, "modify"));
 	CHECK(at("pon", TC_PRIO_VLAN, "modify id 410"));
 	CHECK(omci_hw_kernel_ops.vlan_apply(NULL, 0, &rejected) == OMCI_OK);
-	CHECK(!at("sfp", TC_PRIO_VLAN, NULL) && !at("pon", TC_PRIO_VLAN, NULL));
+	CHECK(!at("eth0", TC_PRIO_VLAN, NULL) && !at("pon", TC_PRIO_VLAN, NULL));
 
 	const struct omci_hw_vlan_xlate two[] = {
 		{ .kind = OMCI_HW_VLAN_SCVID_PUSH,
@@ -225,22 +225,22 @@ static void vlan_rules(void)
 	puts("two tags on untagged frames, both popped; S-tags before C-tags given a priority");
 	CHECK(omci_hw_kernel_ops.vlan_apply(two, 3, &rejected) == OMCI_OK);
 	CHECK(rejected.n == 0);
-	CHECK(at("sfp", TC_PRIO_VLAN, "push id 410"));
-	CHECK(at("sfp", TC_PRIO_VLAN, "priority 5"));
-	CHECK(at("sfp", TC_PRIO_VLAN, "push id 200"));
-	CHECK(at("sfp", TC_PRIO_VLAN, "802.1ad"));
+	CHECK(at("eth0", TC_PRIO_VLAN, "push id 410"));
+	CHECK(at("eth0", TC_PRIO_VLAN, "priority 5"));
+	CHECK(at("eth0", TC_PRIO_VLAN, "push id 200"));
+	CHECK(at("eth0", TC_PRIO_VLAN, "802.1ad"));
 	CHECK(at("pon", TC_PRIO_VLAN, "vlan_id 200"));
 	CHECK(at("pon", TC_PRIO_VLAN, "vlan_ethtype"));
 	CHECK(at("pon", TC_PRIO_VLAN, "pop"));
-	CHECK(at("sfp", TC_PRIO_VLAN + 1, "pop"));
-	CHECK(at("sfp", TC_PRIO_VLAN + 1, "push id 100"));
-	CHECK(at("sfp", TC_PRIO_VLAN + 1, "push id 300"));
+	CHECK(at("eth0", TC_PRIO_VLAN + 1, "pop"));
+	CHECK(at("eth0", TC_PRIO_VLAN + 1, "push id 100"));
+	CHECK(at("eth0", TC_PRIO_VLAN + 1, "push id 300"));
 	CHECK(at("pon", TC_PRIO_VLAN + 1, "vlan_id 300"));
-	CHECK(at("sfp", TC_PRIO_VLAN + 2, "modify id 101"));
-	CHECK(at("sfp", TC_PRIO_VLAN + 2, "priority 4"));
-	CHECK(at("sfp", TC_PRIO_VLAN + 2, "push id 301"));
+	CHECK(at("eth0", TC_PRIO_VLAN + 2, "modify id 101"));
+	CHECK(at("eth0", TC_PRIO_VLAN + 2, "priority 4"));
+	CHECK(at("eth0", TC_PRIO_VLAN + 2, "push id 301"));
 	CHECK(omci_hw_kernel_ops.vlan_apply(NULL, 0, &rejected) == OMCI_OK);
-	CHECK(!at("sfp", TC_PRIO_VLAN, NULL) && !at("pon", TC_PRIO_VLAN, NULL));
+	CHECK(!at("eth0", TC_PRIO_VLAN, NULL) && !at("pon", TC_PRIO_VLAN, NULL));
 
 	const struct omci_hw_vlan_xlate etype[] = {
 		{ .kind = OMCI_HW_VLAN_CVID_PUSH,
@@ -261,20 +261,20 @@ static void vlan_rules(void)
 	puts("rules on an EtherType: a filter for each, PPPoE's two, of untagged frames or behind the tag; undone downstream by the VID");
 	CHECK(omci_hw_kernel_ops.vlan_apply(etype, 3, &rejected) == OMCI_OK);
 	CHECK(rejected.n == 0);
-	CHECK(count_at("sfp", TC_PRIO_VLAN, "push id 35") == 2u);
-	CHECK(count_at("sfp", TC_PRIO_VLAN, "num_of_vlans 0") == 2u);
-	CHECK(at("sfp", TC_PRIO_VLAN, "ppp_disc") ||
-	      at("sfp", TC_PRIO_VLAN, "8863"));
+	CHECK(count_at("eth0", TC_PRIO_VLAN, "push id 35") == 2u);
+	CHECK(count_at("eth0", TC_PRIO_VLAN, "num_of_vlans 0") == 2u);
+	CHECK(at("eth0", TC_PRIO_VLAN, "ppp_disc") ||
+	      at("eth0", TC_PRIO_VLAN, "8863"));
 	CHECK(count_at("pon", TC_PRIO_VLAN, "pop") == 1u);
 	CHECK(at("pon", TC_PRIO_VLAN, "vlan_id 35"));
-	CHECK(at("sfp", TC_PRIO_VLAN + 1, "eth_type ip"));
-	CHECK(at("sfp", TC_PRIO_VLAN + 1, "push id 36"));
-	CHECK(at("sfp", TC_PRIO_VLAN + 2, "vlan_id 410"));
-	CHECK(at("sfp", TC_PRIO_VLAN + 2, "vlan_ethtype ipv6"));
+	CHECK(at("eth0", TC_PRIO_VLAN + 1, "eth_type ip"));
+	CHECK(at("eth0", TC_PRIO_VLAN + 1, "push id 36"));
+	CHECK(at("eth0", TC_PRIO_VLAN + 2, "vlan_id 410"));
+	CHECK(at("eth0", TC_PRIO_VLAN + 2, "vlan_ethtype ipv6"));
 	CHECK(at("pon", TC_PRIO_VLAN + 2, "modify id 410"));
 	CHECK(!at("pon", TC_PRIO_VLAN + 2, "vlan_ethtype"));
 	CHECK(omci_hw_kernel_ops.vlan_apply(NULL, 0, &rejected) == OMCI_OK);
-	CHECK(!at("sfp", TC_PRIO_VLAN, NULL) && !at("pon", TC_PRIO_VLAN, NULL));
+	CHECK(!at("eth0", TC_PRIO_VLAN, NULL) && !at("pon", TC_PRIO_VLAN, NULL));
 }
 
 /*
@@ -297,24 +297,24 @@ static void vlan_discards(void)
 	const unsigned int first = TC_PRIO_VLAN_DISCARD;
 	struct omci_hw_reject rejected;
 
-	puts("the discards of VLAN rules: drops on sfp, ahead of the other rules");
+	puts("the discards of VLAN rules: drops on eth0, ahead of the other rules");
 	CHECK(omci_hw_kernel_ops.vlan_apply(rules, 3, &rejected) == OMCI_OK);
 	CHECK(rejected.n == 0);
-	CHECK(at("sfp", first, "vlan_id 430"));
-	CHECK(at("sfp", first, "drop"));
-	CHECK(!at("sfp", first, "vlan_prio"));
-	CHECK(at("sfp", first + 1, "vlan_id 440"));
+	CHECK(at("eth0", first, "vlan_id 430"));
+	CHECK(at("eth0", first, "drop"));
+	CHECK(!at("eth0", first, "vlan_prio"));
+	CHECK(at("eth0", first + 1, "vlan_id 440"));
 	for (unsigned int pcp = 0; pcp < 8; pcp++) {
 		char text[16];
 
 		snprintf(text, sizeof(text), "vlan_prio %u", pcp);
-		CHECK(at("sfp", first + 1, text) == (pcp != 5));
-		CHECK(at("sfp", first + 2, text) == (pcp == 3));
+		CHECK(at("eth0", first + 1, text) == (pcp != 5));
+		CHECK(at("eth0", first + 2, text) == (pcp == 3));
 	}
-	CHECK(!at("pon", first, NULL) && !at("sfp", TC_PRIO_VLAN, NULL));
+	CHECK(!at("pon", first, NULL) && !at("eth0", TC_PRIO_VLAN, NULL));
 	CHECK(omci_hw_kernel_ops.vlan_apply(NULL, 0, &rejected) == OMCI_OK);
-	CHECK(!at("sfp", first, NULL) && !at("sfp", first + 1, NULL) &&
-	      !at("sfp", first + 2, NULL));
+	CHECK(!at("eth0", first, NULL) && !at("eth0", first + 1, NULL) &&
+	      !at("eth0", first + 2, NULL));
 }
 
 static void port_filters(void)
@@ -327,14 +327,14 @@ static void port_filters(void)
 		  .dmask = { 0xff, 0xff, 0xff, 0x80, 0, 0 } },
 	};
 
-	puts("the bridge port filters: upstream on sfp, downstream on pon, in order");
+	puts("the bridge port filters: upstream on eth0, downstream on pon, in order");
 	CHECK(omci_hw_kernel_ops.filter_apply(rules, 2) == OMCI_OK);
-	CHECK(at("sfp", TC_PRIO_FILTER, "protocol ipv6"));
-	CHECK(at("sfp", TC_PRIO_FILTER, "action drop"));
+	CHECK(at("eth0", TC_PRIO_FILTER, "protocol ipv6"));
+	CHECK(at("eth0", TC_PRIO_FILTER, "action drop"));
 	CHECK(at("pon", TC_PRIO_FILTER, "dst_mac 01:00:5e:00:00:00/25"));
 	CHECK(at("pon", TC_PRIO_FILTER, "action pass"));
 	CHECK(omci_hw_kernel_ops.filter_apply(NULL, 0) == OMCI_OK);
-	CHECK(!at("sfp", TC_PRIO_FILTER, NULL) &&
+	CHECK(!at("eth0", TC_PRIO_FILTER, NULL) &&
 	      !at("pon", TC_PRIO_FILTER, NULL));
 }
 
@@ -364,20 +364,20 @@ static void leftover_drops(void)
 	char cmd[160];
 
 	puts("the drops at the UNI that a daemon of before left go with the first rules");
-	sh("tc qdisc add dev sfp clsact 2>/dev/null");
+	sh("tc qdisc add dev eth0 clsact 2>/dev/null");
 	snprintf(
 		cmd, sizeof(cmd),
-		"tc filter add dev sfp ingress pref %u protocol 802.1Q flower vlan_id 99 action drop",
+		"tc filter add dev eth0 ingress pref %u protocol 802.1Q flower vlan_id 99 action drop",
 		first);
 	sh(cmd);
 	snprintf(
 		cmd, sizeof(cmd),
-		"tc filter add dev sfp ingress pref %u protocol 802.1Q flower vlan_id 98 action drop",
+		"tc filter add dev eth0 ingress pref %u protocol 802.1Q flower vlan_id 98 action drop",
 		last);
 	sh(cmd);
-	CHECK(at("sfp", first, "vlan_id 99") && at("sfp", last, "vlan_id 98"));
+	CHECK(at("eth0", first, "vlan_id 99") && at("eth0", last, "vlan_id 98"));
 	CHECK(omci_hw_kernel_ops.vlan_apply(NULL, 0, NULL) == OMCI_OK);
-	CHECK(!at("sfp", first, NULL) && !at("sfp", last, NULL));
+	CHECK(!at("eth0", first, NULL) && !at("eth0", last, NULL));
 }
 
 /* The first line of the file @path, or "" without one. */
@@ -535,19 +535,19 @@ static void mgmt_vlan_clash(void)
 			fclose(f);
 		}
 		CHECK(omci_hw_kernel_ops.host_pvid(&stick) == 35u && !stick);
-		CHECK(sh("ip link add link sfp name sfp.35 type vlan id 35") ==
+		CHECK(sh("ip link add link eth0 name eth0.35 type vlan id 35") ==
 		      0);
 		CHECK(omci_hw_kernel_ops.host_pvid(&stick) == 35u && stick);
-		sh("ip link del sfp.35");
+		sh("ip link del eth0.35");
 		unlink("/run/onu-pvid");
 		unlink("/run/onu-mgmt");
 	}
 
 	/* A PVID that leads nowhere drops the untagged frames on sfp's ingress. */
 	CHECK(omci_hw_kernel_ops.untagged_discard(true) == OMCI_OK);
-	CHECK(strstr(shown("sfp"), "num_of_vlans 0") != NULL);
+	CHECK(strstr(shown("eth0"), "num_of_vlans 0") != NULL);
 	CHECK(omci_hw_kernel_ops.untagged_discard(false) == OMCI_OK);
-	CHECK(strstr(shown("sfp"), "num_of_vlans 0") == NULL);
+	CHECK(strstr(shown("eth0"), "num_of_vlans 0") == NULL);
 	unlink(log);
 	CHECK(omci_hw_kernel_ops.bridge_apply(NULL, 0, NULL) == OMCI_OK);
 }
@@ -574,14 +574,14 @@ static const char *root_qdisc(const char *dev)
 
 static void uni_rate(void)
 {
-	puts("the UNI's rate: a tbf at the root of sfp, replaced, then taken away");
+	puts("the UNI's rate: a tbf at the root of eth0, replaced, then taken away");
 	CHECK(omci_hw_kernel_ops.uni_rate(1250000) == OMCI_OK);
-	CHECK(strstr(root_qdisc("sfp"), "tbf b70: root") != NULL);
-	CHECK(strstr(root_qdisc("sfp"), "rate 10Mbit") != NULL);
+	CHECK(strstr(root_qdisc("eth0"), "tbf b70: root") != NULL);
+	CHECK(strstr(root_qdisc("eth0"), "rate 10Mbit") != NULL);
 	CHECK(omci_hw_kernel_ops.uni_rate(2500000) == OMCI_OK);
-	CHECK(strstr(root_qdisc("sfp"), "rate 20Mbit") != NULL);
+	CHECK(strstr(root_qdisc("eth0"), "rate 20Mbit") != NULL);
 	CHECK(omci_hw_kernel_ops.uni_rate(0) == OMCI_OK);
-	CHECK(strstr(root_qdisc("sfp"), "tbf") == NULL);
+	CHECK(strstr(root_qdisc("eth0"), "tbf") == NULL);
 	CHECK(omci_hw_kernel_ops.uni_rate(0) == OMCI_OK);
 }
 
@@ -644,7 +644,7 @@ static void settle(void)
  */
 static void multicast_frames(void)
 {
-	static const char *const links[] = { "sfp",   "sfpx",	  "gem257",
+	static const char *const links[] = { "eth0",   "sfpx",	  "gem257",
 					     "gemx",  "gem257.5", "gemv",
 					     "other", "otherx" };
 	struct omci_hw_mcast_frame f;
@@ -654,8 +654,8 @@ static void multicast_frames(void)
 	int fd;
 
 	puts("the IGMP and MLD messages: the side by the interface, the Ethernet address, a message sent");
-	sh("ip link del sfp");
-	sh("ip link add sfp type veth peer name sfpx");
+	sh("ip link del eth0");
+	sh("ip link add eth0 type veth peer name sfpx");
 	sh("ip link add gem257 type veth peer name gemx");
 	sh("ip link add gem257.5 type veth peer name gemv");
 	sh("ip link add other type veth peer name otherx");
@@ -695,7 +695,7 @@ static void multicast_frames(void)
 	CHECK(from_uni == 1 && from_pon == 1);
 
 	/* The Ethernet address of sfp (the namespace has no /sys of its own, so ip tells it). */
-	fp = popen("ip -o link show sfp", "r");
+	fp = popen("ip -o link show eth0", "r");
 	CHECK(fp != NULL);
 	if (fp) {
 		char line[512];
@@ -773,7 +773,7 @@ static void mcast_group_gone(void)
 	sh("ip link del omcibr0 2>/dev/null");
 	if (sh("ip link add omcibr0 type bridge") != 0 ||
 	    sh("ip link set omcibr0 up") != 0 ||
-	    sh("ip link set sfp master omcibr0") != 0) {
+	    sh("ip link set eth0 master omcibr0") != 0) {
 		puts("(no bridge: skipped)");
 		return;
 	}
@@ -783,7 +783,7 @@ static void mcast_group_gone(void)
 	CHECK(omci_hw_kernel_ops.mcast_group_add(&g) == OMCI_OK);
 	CHECK(omci_hw_kernel_ops.mcast_group_del(&g) == OMCI_OK);
 	CHECK(omci_hw_kernel_ops.mcast_group_del(&g) == OMCI_DECLINED);
-	sh("ip link set sfp nomaster; ip link del omcibr0");
+	sh("ip link set eth0 nomaster; ip link del omcibr0");
 }
 
 #define PON_SIM "/sys/kernel/debug/pon_sim/"
@@ -856,7 +856,7 @@ int main(void)
 		       checks, failures);
 		return failures ? 1 : 0;
 	}
-	if (sh("ip link add sfp type dummy && ip link set sfp up") != 0 ||
+	if (sh("ip link add eth0 type dummy && ip link set eth0 up") != 0 ||
 	    sh("ip link add pon type dummy && ip link set pon up") != 0) {
 		puts("test_hw_kernel: no dummy interfaces");
 		return 1;

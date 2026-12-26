@@ -76,6 +76,48 @@ jobs:
           (cd pond && python3 tests/test_acl.py ../onu-utils)
           sh onu-utils/tests/test_onu_trial.sh
 
+  # Two LAN ports, a PPPoE session on each, over one simulated fibre.
+  two-ports:
+    name: Two LAN ports, a PPPoE session each
+    if: inputs.board == 'vsol_v2802rh'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the tools
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y ppp pppoe libmnl-dev iproute2 iputils-ping \
+            "linux-modules-extra-$(uname -r)" >/dev/null
+      - name: The kernel's headers
+        run: make -s -C linux headers_install ARCH=x86 INSTALL_HDR_PATH="$PWD/hdr" >/dev/null
+      - name: The backend and its set-up
+        run: |
+          cd omcid
+          make -s BOARD=1 BUILD=build-kernel CPPFLAGS="-isystem $PWD/../hdr/include" \
+            build-kernel/two_ports build-kernel/test_hw_kernel
+      - name: A session on each port
+        run: sudo omcid/tests/kernel/two-ports.sh omcid/build-kernel/two_ports
+      - name: The backend against the kernel
+        if: always()
+        run: sudo omcid/build-kernel/test_hw_kernel
+
+  # The tests of the switch's driver, the PHY of the second port's among them.
+  driver-tests:
+    name: Tests of the switch driver
+    if: inputs.board == 'vsol_v2802rh'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y flex bison libelf-dev libssl-dev bc qemu-system-arm >/dev/null
+      - run: |
+          cd linux
+          python3 tools/testing/kunit/kunit.py run --arch=arm64 --build_dir="$RUNNER_TEMP/kunit" \
+            --jobs="$(nproc)" --kunitconfig=../tools/vm/rtl9602c.kunitconfig
+
   firmware-build:
     name: Build Firmware (On Demand / Release)
     if: github.event.inputs.build_full_image == 'true' || startsWith(github.ref, 'refs/tags/v')

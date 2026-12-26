@@ -408,6 +408,11 @@ $(OBJ)/kernel-sw/hw_kernel.o: target/hw_kernel.c
 $(KERNEL_TEST): $(OBJ)/tests/kernel/test_hw_kernel.o $(OBJ)/kernel-sw/hw_kernel.o $(BOARD_LIB)
 	$(call say,LD,$@)
 	$(Q)$(CC) $(LDFLAGS) -o $@ $(filter %.o,$^) $(BOARD_LIB) $(LDLIBS)
+
+# The same backend, set up for tests/kernel/two-ports.sh.
+$(BUILD)/two_ports: $(OBJ)/tests/kernel/two_ports.o $(OBJ)/kernel-sw/hw_kernel.o $(BOARD_LIB)
+	$(call say,LD,$@)
+	$(Q)$(CC) $(LDFLAGS) -o $@ $(filter %.o,$^) $(BOARD_LIB) $(LDLIBS)
 else
 check-kernel:
 	$(Q)$(MAKE) --no-print-directory BOARD=1 BUILD=build-kernel check-kernel

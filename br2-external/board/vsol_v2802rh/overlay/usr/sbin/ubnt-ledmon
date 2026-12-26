@@ -3,7 +3,8 @@
 # SPDX-FileCopyrightText: 2026 misal1337
 #
 # VSOL V2802RH: the PON light is on in operation and blinks while the OLT has
-# not let the ONU in; the LOS light is on without light from the fibre. The
+# not let the ONU in; the LOS light is on without light from the fibre; the
+# light of LAN1 is on with a link there, LAN2's being its PHY's own. The
 # name is the one the boot script starts on every board.
 
 LEDS=/sys/class/leds
@@ -14,6 +15,9 @@ led() {
 }
 
 while :; do
+	link=0
+	read -r link 2>/dev/null </sys/class/net/eth1/carrier || link=0
+	led lan1:green "$link"
 	rx=
 	for p in /sys/class/hwmon/hwmon*/power2_input; do
 		[ ! -r "$p" ] || read -r rx 2>/dev/null <"$p"

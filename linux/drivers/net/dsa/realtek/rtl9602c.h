@@ -21,12 +21,14 @@
 #include <linux/platform_data/rtl9602c-pon.h>
 
 /*
- * Ports: 0 is the SerDes lane to the host, 1 is not wired on this board, 2 is
+ * Ports: 0 is the SerDes lane to the host, 1 is on the switch's own copper
+ * PHY, on boards that wire it (rtl9602c-gphy.c), 2 is
  * the PON port, behind which the GPON MAC sits (RTL9602C_PORT_PON, in the
  * header the tagger and the conduit share), and 3 the CPU port, whose conduit
  * is the CPU port's DMA engine.
  */
 #define RTL9602C_PORT_SFP		0
+#define RTL9602C_PORT_GPHY		1
 #define RTL9602C_NUM_PORTS		4
 
 /*
@@ -37,6 +39,8 @@
 #define RTL9602C_PORT_FORCE_VAL(p)		(0x000180 + 4 * (p))
 #define RTL9602C_PORT_FORCE_EN(p)		(0x0001b4 + 4 * (p))
 #define RTL9602C_PORT_FORCE_SPEED		GENMASK(1, 0)
+#define RTL9602C_PORT_FORCE_SPEED_10		0
+#define RTL9602C_PORT_FORCE_SPEED_100		1
 #define RTL9602C_PORT_FORCE_SPEED_1000		2
 #define RTL9602C_PORT_FORCE_DUPLEX		BIT(2)	/* full duplex */
 
@@ -2223,6 +2227,8 @@ struct rtl9602c_priv {
 	bool sds_an;
 	/** @sds_found: the lane's receiver has synchronised with the host */
 	bool sds_found;
+	/** @gphy_page: the page of port 1's PHY chosen last (rtl9602c-gphy.c) */
+	u32 gphy_page;
 	/** @sfp_pause_off: disable 802.3x PAUSE frames on the host SFP/LAN port */
 	bool sfp_pause_off;
 	/** @sds_try: the entry of the lane settings in force */
@@ -2841,6 +2847,9 @@ int rtl9602c_table_read(struct rtl9602c_priv *p, unsigned int type, unsigned int
 int rtl9602c_table_write(struct rtl9602c_priv *p, unsigned int type, unsigned int addr, u32 *data,
 			 unsigned int words);
 void rtl9602c_w(struct rtl9602c_priv *p, u32 off, u32 val);
+
+/* rtl9602c-gphy.c */
+int rtl9602c_gphy_setup(struct rtl9602c_priv *p);
 
 /* The GPON MAC's driver: rtl9602c-pon-host.c and the driver's own files. */
 int rtl9602c_pon_attach(struct rtl9602c_priv *p);

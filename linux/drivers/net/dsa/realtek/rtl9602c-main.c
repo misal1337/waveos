@@ -9,7 +9,7 @@
  *
  * This file probes the switch and registers it with DSA; brings up the
  * SerDes lane and reports its link to phylink; forces each MAC's link, speed
- * and duplex, which no port learns from a partner, since none has a PHY;
+ * and duplex, as phylink found them: no MAC learns them from a partner;
  * handles the switch's interrupt; reads the per-port counters; and offers
  * devlink parameters for the DoS checks, the storm-control classes tc cannot
  * describe, loop detection, the frame capture and the ONU's serial number,
@@ -1935,6 +1935,11 @@ static int rtl9602c_setup(struct dsa_switch *ds)
 	rtl9602c_rmw(p, RTL9602C_CPUTAG_CTRL, 0,
 		     RTL9602C_CPUTAG_CTRL_PARSE | RTL9602C_CPUTAG_CTRL_INSERT);
 
+	/* Without its PHY port 1 stays down, and the others work. */
+	err = rtl9602c_gphy_setup(p);
+	if (err)
+		pr_err("port 1: no PHY: %pe\n", ERR_PTR(err));
+
 	/* The address and NAT tables survive a warm restart: empty them. */
 	rtl9602c_l2_clear(p);
 	rtl9602c_nat_clear(p);
@@ -2255,9 +2260,9 @@ static void rtl9602c_teardown(struct dsa_switch *ds)
 }
 
 /*
- * Symmetric pause is offered. Every port is a fixed link, so phylink resolves
- * pause from the fixed-link node of the device tree ("pause"), not from
- * ethtool.
+ * Symmetric pause is offered. Every port but port 1, which has a PHY, is a
+ * fixed link, so phylink resolves pause from the fixed-link node of the device
+ * tree ("pause"), not from ethtool.
  */
 static void rtl9602c_phylink_get_caps(struct dsa_switch *ds, int port,
 				      struct phylink_config *config)
@@ -2273,6 +2278,12 @@ static void rtl9602c_phylink_get_caps(struct dsa_switch *ds, int port,
 		__set_bit(PHY_INTERFACE_MODE_1000BASEX,
 			  config->supported_interfaces);
 		break;
+	case RTL9602C_PORT_GPHY:
+		/* The switch's own PHY, to 1000 Mb/s. */
+		config->mac_capabilities &= ~MAC_2500FD;
+		__set_bit(PHY_INTERFACE_MODE_INTERNAL,
+			  config->supported_interfaces);
+		break;
 	default:
 		/* The PON port and the CPU port. */
 		__set_bit(PHY_INTERFACE_MODE_INTERNAL,
@@ -2282,8 +2293,8 @@ static void rtl9602c_phylink_get_caps(struct dsa_switch *ds, int port,
 }
 
 /*
- * Every port is a fixed link, so phylink asks here for its state: once a
- * second, and at once when the interrupt reports a link change.
+ * A port with a fixed link, every one but port 1: phylink asks here for its
+ * state: once a second, and at once when the interrupt reports a link change.
  */
 static void rtl9602c_phylink_fixed_state(struct dsa_switch *ds, int port,
 					 struct phylink_link_state *state)
@@ -2317,9 +2328,10 @@ static void rtl9602c_phylink_fixed_state(struct dsa_switch *ds, int port,
 }
 
 /*
- * Force the port up with the duplex and the pause phylink resolved, always at
- * 1000 Mb/s: at 2500BaseX, port 0 runs as a 1000 Mb/s port with the 2.5G
- * override (rtl9602c_serdes_init()).
+ * Force the port up with the duplex and the pause phylink resolved, at
+ * 1000 Mb/s but for port 1, whose PHY may have agreed on less: at 2500BaseX,
+ * port 0 runs as a 1000 Mb/s port with the 2.5G override
+ * (rtl9602c_serdes_init()).
  */
 static void rtl9602c_mac_link_up(struct phylink_config *config,
 				 struct phy_device *phy, unsigned int mode,
@@ -2328,12 +2340,17 @@ static void rtl9602c_mac_link_up(struct phylink_config *config,
 {
 	struct dsa_port *dp = dsa_phylink_to_port(config);
 	struct rtl9602c_priv *p = dp->ds->priv;
+	int force = RTL9602C_PORT_FORCE_SPEED_1000;
 
+	if (dp->index == RTL9602C_PORT_GPHY && speed == SPEED_100)
+		force = RTL9602C_PORT_FORCE_SPEED_100;
+	else if (dp->index == RTL9602C_PORT_GPHY && speed == SPEED_10)
+		force = RTL9602C_PORT_FORCE_SPEED_10;
 	if (dp->index == RTL9602C_PORT_SFP && READ_ONCE(p->sfp_pause_off)) {
 		tx_pause = false;
 		rx_pause = false;
 	}
-	rtl9602c_force_link(p, dp->index, true, RTL9602C_PORT_FORCE_SPEED_1000,
+	rtl9602c_force_link(p, dp->index, true, force,
 			    duplex == DUPLEX_FULL, tx_pause, rx_pause);
 }
 

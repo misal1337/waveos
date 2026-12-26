@@ -87,6 +87,7 @@
 #define UNI_PORT 0u
 #define PON_PORT 2u
 #define UNI_IFNAME "eth0"
+#define UNI2_IFNAME "eth1"
 #define PON_IFNAME "pon"
 #define MGMT_IFNAME "mgmt"
 
@@ -628,19 +629,20 @@ static void board_caps(struct omci_hw_caps *out)
 /*
  * The subscriber ports the stick tells the OLT of, as the ONT it stands in
  * for had them: "uni_ports" of the identity file, 1 to OMCI_HW_UNI_MAX
- * Ethernet UNIs of slot 1, each of them the one SFP lane, 1 when it names
- * none or another number; "uni_report", "pptp" for the Ethernet UNIs
+ * Ethernet UNIs of slot 1, each of them the whole of the subscriber's side,
+ * and as many as the board has ports when it names none or another number; "uni_report", "pptp" for the Ethernet UNIs
  * alone, "veip" for the VEIP alone, both for anything else; and
  * "pots_ports", 0 to OMCI_HW_POTS_MAX phone sockets of slot 2, after the PON
  * side, none for another number.
  */
 static void identity_ports(struct omci_hw_caps *caps)
 {
-	unsigned long n = 1, pots = 0;
+	const unsigned long own = if_nametoindex(UNI2_IFNAME) ? 2 : 1;
+	unsigned long n = own, pots = 0;
 	char report[8] = "";
 
 	if (!identity_number("uni_ports", &n) || n < 1 || n > OMCI_HW_UNI_MAX)
-		n = 1;
+		n = own;
 	if (!identity_number("pots_ports", &pots) || pots > OMCI_HW_POTS_MAX)
 		pots = 0;
 	for (unsigned long i = 0; i < n; i++)
@@ -1769,6 +1771,21 @@ static void kernel_tod_info(uint32_t superframe, uint64_t sec, uint32_t nsec)
 	}
 }
 
+/*
+ * The second port of the subscriber's side, on a board that has one, when
+ * @ifindex is the first; 0 otherwise. The two are one UNI side to the OLT's
+ * bridging: what goes for the first, its bridge, its VLANs, its filters and
+ * its rate, goes for the second, so that a router behind each has the whole
+ * service and dials a session of its own.
+ */
+static int uni_twin(int ifindex)
+{
+	const int second = (int)if_nametoindex(UNI2_IFNAME);
+
+	return second && ifindex == (int)if_nametoindex(UNI_IFNAME) ? second :
+								      0;
+}
+
 /* Whether an address is already among those read, for the same side. */
 static bool fdb_has(const struct omci_hw_fdb *out, size_t n, const uint8_t *mac,
 		    bool ani)
@@ -1792,6 +1809,7 @@ static enum omci_status kernel_fdb(struct omci_hw_fdb *out, size_t cap,
 	uint8_t req[NL_HDRLEN + NL_ALIGN(sizeof(struct ndmsg))] __aligned(4);
 	struct ndmsg ndm = { .ndm_family = AF_BRIDGE };
 	const int uni = (int)if_nametoindex(UNI_IFNAME);
+	const int uni2 = uni_twin(uni);
 	const int pon = (int)if_nametoindex(PON_IFNAME);
 	size_t got = 0;
 
@@ -1820,7 +1838,8 @@ static enum omci_status kernel_fdb(struct omci_hw_fdb *out, size_t cap,
 		if (*(const uint16_t *)(rsp + off - NL_ALIGN(mlen) + 4) !=
 			    RTM_NEWNEIGH ||
 		    !(m->ndm_flags & NTF_SELF) ||
-		    (m->ndm_ifindex != uni && m->ndm_ifindex != pon))
+		    (m->ndm_ifindex != uni && m->ndm_ifindex != pon &&
+		     (!uni2 || m->ndm_ifindex != uni2)))
 			continue;
 		while (a + NLA_HDRLEN_ <= end) {
 			const uint16_t alen = *(const uint16_t *)a;
@@ -1875,8 +1894,35 @@ static bool router_skips(const char *what)
 	return false;
 }
 
+/*
+ * A port of two on the subscriber's side sends nothing to the other: a router
+ * with a session on each would hear itself, and a switch behind both would
+ * close a loop.
+ */
+static int port_isolate(int ifindex)
+{
+	uint8_t req[NL_HDRLEN + sizeof(struct ifinfomsg) + 32] __aligned(4);
+	struct ifinfomsg ifi = { .ifi_family = AF_BRIDGE,
+				 .ifi_index = ifindex };
+	const uint8_t on = 1;
+	const size_t nest = NL_HDRLEN + sizeof(ifi);
+	size_t off;
+
+	memset(req, 0, sizeof(req));
+	*(uint16_t *)&req[4] = RTM_SETLINK;
+	*(uint16_t *)&req[6] = NLM_F_REQUEST | NLM_F_ACK;
+	*(uint32_t *)&req[8] = 23;
+	memcpy(req + NL_HDRLEN, &ifi, sizeof(ifi));
+	off = nla_put(req, nest + NLA_HDRLEN_, IFLA_BRPORT_ISOLATED, &on,
+		      sizeof(on));
+	*(uint16_t *)(req + nest) = (uint16_t)(off - nest);
+	*(uint16_t *)(req + nest + 2) = IFLA_PROTINFO | NLA_F_NESTED;
+	*(uint32_t *)&req[0] = (uint32_t)off;
+	return rtnl_talk(req, off, NULL, 0, NULL);
+}
+
 /* Put an interface, up, into the bridge @master. */
-static int rtnl_link_master(int ifindex, int master)
+static int rtnl_link_master_one(int ifindex, int master)
 {
 	uint8_t req[NL_HDRLEN + sizeof(struct ifinfomsg) + 32] __aligned(4);
 	struct ifinfomsg ifi = {
@@ -1897,6 +1943,20 @@ static int rtnl_link_master(int ifindex, int master)
 	*(uint32_t *)&req[0] = (uint32_t)off;
 
 	return rtnl_talk(req, off, NULL, 0, NULL);
+}
+
+static int rtnl_link_master(int ifindex, int master)
+{
+	const int second = uni_twin(ifindex);
+	int err = rtnl_link_master_one(ifindex, master);
+
+	if (!second || (err && err != -EBUSY))
+		return err;
+	err = rtnl_link_master_one(second, master);
+	if (err && err != -EBUSY)
+		return err;
+	err = port_isolate(ifindex);
+	return err ? err : port_isolate(second);
 }
 
 /* The bridge, made when it does not exist, VLAN filtering off. */
@@ -2023,7 +2083,12 @@ static int bridge_vlan_req(int ifindex, bool self, uint16_t vid, uint16_t flags,
 
 static int bridge_vlan(int ifindex, uint16_t vid, uint16_t flags, bool add)
 {
-	return bridge_vlan_req(ifindex, false, vid, flags, add);
+	const int second = uni_twin(ifindex);
+	int err = bridge_vlan_req(ifindex, false, vid, flags, add);
+
+	if (second && !err)
+		err = bridge_vlan_req(second, false, vid, flags, add);
+	return err;
 }
 
 /* The interface of a bridge port: sfp for the UNI, gemN for a GEM port. */
@@ -3237,7 +3302,7 @@ static uint32_t tc_info(unsigned int prio, uint16_t proto)
 }
 
 /* Give an interface the clsact qdisc, which filters hang from. */
-static int tc_clsact_ensure(int ifindex)
+static int tc_clsact_ensure_one(int ifindex)
 {
 	uint8_t req[NL_HDRLEN + sizeof(struct tcmsg) + 32] __aligned(4);
 	struct tcmsg tcm = {
@@ -3263,8 +3328,18 @@ static int tc_clsact_ensure(int ifindex)
 	return err == -EEXIST ? 0 : err;
 }
 
+static int tc_clsact_ensure(int ifindex)
+{
+	const int second = uni_twin(ifindex);
+	int err = tc_clsact_ensure_one(ifindex);
+
+	if (second && !err)
+		err = tc_clsact_ensure_one(second);
+	return err;
+}
+
 /* Remove the ingress filter of a priority, whatever its protocol. */
-static int tc_filter_del(int ifindex, unsigned int prio)
+static int tc_filter_del_one(int ifindex, unsigned int prio)
 {
 	uint8_t req[NL_HDRLEN + sizeof(struct tcmsg)] __aligned(4);
 	struct tcmsg tcm = {
@@ -3284,6 +3359,15 @@ static int tc_filter_del(int ifindex, unsigned int prio)
 
 	err = rtnl_talk(req, sizeof(req), NULL, 0, NULL);
 	return err == -ENOENT ? 0 : err;
+}
+
+static int tc_filter_del(int ifindex, unsigned int prio)
+{
+	const int second = uni_twin(ifindex);
+	int err = tc_filter_del_one(ifindex, prio);
+	int err2 = second ? tc_filter_del_one(second, prio) : 0;
+
+	return err ? err : err2;
 }
 
 /*
@@ -3322,7 +3406,7 @@ struct tc_vlan_filter {
 };
 
 /* Add an ingress filter, in the switch only (skip_sw). */
-static int tc_filter_add(int ifindex, unsigned int prio,
+static int tc_filter_add_one(int ifindex, unsigned int prio,
 			 const struct tc_vlan_filter *f)
 {
 	uint8_t req[1024] __aligned(4);
@@ -3427,6 +3511,17 @@ static int tc_filter_add(int ifindex, unsigned int prio,
 
 	*(uint32_t *)&req[0] = (uint32_t)off;
 	return rtnl_talk(req, off, NULL, 0, NULL);
+}
+
+static int tc_filter_add(int ifindex, unsigned int prio,
+			 const struct tc_vlan_filter *f)
+{
+	const int second = uni_twin(ifindex);
+	int err = tc_filter_add_one(ifindex, prio, f);
+
+	if (second && !err)
+		err = tc_filter_add_one(second, prio, f);
+	return err;
 }
 
 /*
@@ -4066,7 +4161,7 @@ struct tc_gact_rule {
 };
 
 /* Add a flower rule of one gact action on an ingress, in the switch only. */
-static int tc_gact_add(int ifindex, unsigned int prio,
+static int tc_gact_add_one(int ifindex, unsigned int prio,
 		       const struct tc_gact_rule *r)
 {
 	static const uint8_t all[ETH_ALEN] = { 0xff, 0xff, 0xff,
@@ -4158,6 +4253,17 @@ static int tc_gact_add(int ifindex, unsigned int prio,
 
 	*(uint32_t *)&req[0] = (uint32_t)off;
 	return rtnl_talk(req, off, NULL, 0, NULL);
+}
+
+static int tc_gact_add(int ifindex, unsigned int prio,
+		       const struct tc_gact_rule *r)
+{
+	const int second = uni_twin(ifindex);
+	int err = tc_gact_add_one(ifindex, prio, r);
+
+	if (second && !err)
+		err = tc_gact_add_one(second, prio, r);
+	return err;
 }
 
 /*
@@ -4832,7 +4938,7 @@ static int mcast_side(int ifindex)
 
 	if (!if_indextoname((unsigned int)ifindex, name))
 		return 0;
-	if (strcmp(name, UNI_IFNAME) == 0)
+	if (strcmp(name, UNI_IFNAME) == 0 || strcmp(name, UNI2_IFNAME) == 0)
 		return 1;
 	return sscanf(name, GEM_NAME_FMT "%n", &port, &n) == 1 &&
 			       name[n] == '\0' ?
@@ -5043,8 +5149,8 @@ static enum omci_status kernel_mcast_groups(struct omci_hw_mcast_group *out,
 }
 
 /* Add a static group to sfp, or remove a group, static or snooped. */
-static enum omci_status mdb_change(const struct omci_hw_mcast_group *g,
-				   bool add)
+static enum omci_status mdb_change_one(const struct omci_hw_mcast_group *g,
+				       bool add, const char *port)
 {
 	static const uint8_t none[OMCI_HW_MCAST_ADDR_LEN];
 	uint8_t req[256] __aligned(4);
@@ -5059,7 +5165,7 @@ static enum omci_status mdb_change(const struct omci_hw_mcast_group *g,
 		return OMCI_OK;
 	memset(&e, 0, sizeof(e));
 	bpm.ifindex = if_nametoindex(BRIDGE_IFNAME);
-	e.ifindex = if_nametoindex(UNI_IFNAME);
+	e.ifindex = if_nametoindex(port);
 	if (!bpm.ifindex || !e.ifindex)
 		return OMCI_ERR_HW;
 	e.state = MDB_PERMANENT;
@@ -5104,6 +5210,17 @@ static enum omci_status mdb_change(const struct omci_hw_mcast_group *g,
 		return OMCI_ERR_HW;
 	}
 	return OMCI_OK;
+}
+
+static enum omci_status mdb_change(const struct omci_hw_mcast_group *g,
+				   bool add)
+{
+	enum omci_status st = mdb_change_one(g, add, UNI_IFNAME);
+
+	/* The second port's answer matters to nobody: the first's counts. */
+	if (if_nametoindex(UNI2_IFNAME))
+		(void)mdb_change_one(g, add, UNI2_IFNAME);
+	return st;
 }
 
 static enum omci_status
@@ -5252,10 +5369,10 @@ static enum omci_status kernel_mcast_port(const struct omci_hw_mcast_port *cfg)
 #define UNI_TBF_BURST_MAX (4U << 20)
 #define UNI_TBF_LIMIT_MAX (16U << 20)
 
-static enum omci_status kernel_uni_rate(uint64_t bytes_ps)
+static enum omci_status uni_rate_one(const char *port, uint64_t bytes_ps)
 {
 	uint8_t req[NL_HDRLEN + sizeof(struct tcmsg) + 128] __aligned(4);
-	const int uni = (int)if_nametoindex(UNI_IFNAME);
+	const int uni = (int)if_nametoindex(port);
 	struct tcmsg tcm = {
 		.tcm_family = AF_UNSPEC,
 		.tcm_ifindex = uni,
@@ -5321,11 +5438,20 @@ static enum omci_status kernel_uni_rate(uint64_t bytes_ps)
 	if (err) {
 		OMCI_WARN(
 			"uni: the kernel did not set the rate of %s to %llu bytes/s: %s",
-			UNI_IFNAME, (unsigned long long)bytes_ps,
+			port, (unsigned long long)bytes_ps,
 			strerror(-err));
 		return OMCI_ERR_HW;
 	}
 	return OMCI_OK;
+}
+
+static enum omci_status kernel_uni_rate(uint64_t bytes_ps)
+{
+	enum omci_status st = uni_rate_one(UNI_IFNAME, bytes_ps);
+
+	if (st == OMCI_OK && if_nametoindex(UNI2_IFNAME))
+		st = uni_rate_one(UNI2_IFNAME, bytes_ps);
+	return st;
 }
 
 const struct omci_hw_ops omci_hw_kernel_ops = {

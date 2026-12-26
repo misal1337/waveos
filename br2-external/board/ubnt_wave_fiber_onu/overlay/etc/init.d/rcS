@@ -235,6 +235,8 @@ onu-lane apply || warn "the stored setting of the SFP lane was refused"
 onu-nl link set lo up
 onu-nl link set cpu up || warn "the switch's conduit does not come up"
 onu-nl link set eth0 up || warn "no interface eth0"
+# The second port, on a board that has one.
+[ ! -e /sys/class/net/eth1 ] || onu-nl link set eth1 up || warn "eth1 does not come up"
 
 # Lift switch CPU rx pps rate limiter to prevent web UI stalls and packet drops under load
 onu-nl param cpu_rx_pps 0 2>/dev/null || true
