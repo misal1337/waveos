@@ -54,7 +54,7 @@ function Frame({
           <h1 className="text-xl font-semibold">{title}</h1>
           <p className="mt-1 text-sm text-base-content/70">{hint}</p>
         </div>
-        <div className="rounded-box border border-base-300 bg-base-100 p-5">{children}</div>
+        <div className="sign-in rounded-box border border-base-300 bg-base-100 p-5">{children}</div>
       </main>
     </div>
   );

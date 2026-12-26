@@ -373,3 +373,24 @@ input:is(:autofill, :autofill:hover, :autofill:focus) {
 .flow-dots {
   transition: opacity 1s linear;
 }
+
+/*
+ * What the browser fills in has the browser's yellow below the field's own
+ * colour, and a border that lets it through turns olive: it ends inside it.
+ */
+input:is(:autofill, :autofill:hover, :autofill:focus) {
+  background-clip: padding-box !important;
+}
+
+/*
+ * The boxes of the sign-in page all have one border, typed in or not, filled
+ * in by the browser or not: a greyish white on dark, a dark grey on light.
+ * The caret says which one is typed in.
+ */
+.sign-in .input:not(.input-error) {
+  --input-color: light-dark(#55585e, #c4c7cb);
+}
+
+.sign-in .input:is(:focus, :focus-within) {
+  outline: none;
+}
