@@ -232,6 +232,16 @@ ssh)
 			set -- "$@" -p "$lan_ip:22"
 		done <"$RUN/onu-lan-addrs"
 	fi
+	# Telnet, on a board whose image has a server for it, on the same
+	# addresses and by the same password: none without one, nor where the
+	# owner takes keys alone. It goes on and off with ssh, whose every new
+	# start starts it again.
+	if command -v telnetd >/dev/null 2>&1; then
+		killall telnetd 2>/dev/null
+		[ -n "$nopw" ] || for a; do
+			[ "$a" = -p ] || telnetd -b "${a%:*}:23" -l /bin/login
+		done
+	fi
 	echo $$ >"$RUN/dropbear.pid"
 	exec dropbear -F $nopw -r "$KEY" -D "$RUN/dropbear" -P "$RUN/dropbear.pid" "$@"
 	;;

@@ -1,0 +1,4 @@
+# Telnet beside ssh, as the shipped firmware of the board has it (onu-run ssh).
+CONFIG_TELNETD=y
+CONFIG_FEATURE_TELNETD_STANDALONE=y
+CONFIG_FEATURE_TELNETD_PORT_DEFAULT=23

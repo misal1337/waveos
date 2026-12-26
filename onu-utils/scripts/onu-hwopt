@@ -68,6 +68,7 @@ apply_ssh() {
 	if [ "$ssh_val" = "0" ]; then
 		/usr/sbin/onu-svc stop ssh 2>/dev/null || true
 		/usr/bin/killall -9 dropbear 2>/dev/null || true
+		/usr/bin/killall telnetd 2>/dev/null || true
 		rm -f /run/dropbear.pid
 	else
 		/usr/sbin/onu-svc start ssh -- /usr/lib/onu/onu-run ssh 2>/dev/null || true

@@ -1461,6 +1461,7 @@ static void take_gif(struct batch *bt, const struct fw_guard *g, const struct fw
 		take_tcp(bt, &f->dev, 80);
 		take_tcp(bt, &f->dev, 443);
 		take_tcp(bt, &f->dev, 22);
+		take_tcp(bt, &f->dev, 23);
 	}
 	/* A local network without the stick's IPv6 has no neighbours to answer. */
 	if (f->kind != FW_G_LAN || f->dhcp6) {
