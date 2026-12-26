@@ -54,19 +54,19 @@ static const char *root = "";
 static int watchdog = -1;
 
 static const char page[] =
-	"<!doctype html><html lang=en><meta charset=utf-8>"
-	"<meta name=viewport content='width=device-width,initial-scale=1'>"
-	"<title>WaveOS installer</title><style>"
-	":root{color-scheme:light dark}"
-	"body{font:16px/1.5 system-ui,sans-serif;max-width:34rem;margin:8vh auto;padding:0 1rem}"
-	"h1{font-size:1.5rem}button,input{font:inherit}"
-	"button{padding:.5rem 1.2rem;margin-top:1rem}progress{width:100%;margin-top:1rem}"
-	"#m{margin-top:1rem;font-weight:600}</style>"
-	"<h1>WaveOS installer</h1>"
-	"<p>Step 2 of 2: choose the WaveOS file (.img). VSOL's own firmware file is taken too."
-	"<p><input type=file id=f accept='.img,.bin'><br><button id=b>Install</button>"
-	"<progress id=p max=100 value=0 hidden></progress><div id=m role=status></div>"
-	"<script>"
+	"<!doctype html><html lang=en><meta charset=utf-8>\n"
+	"<meta name=viewport content='width=device-width,initial-scale=1'>\n"
+	"<title>WaveOS installer</title><style>\n"
+	":root{color-scheme:light dark}\n"
+	"body{font:16px/1.5 system-ui,sans-serif;max-width:34rem;margin:8vh auto;padding:0 1rem}\n"
+	"h1{font-size:1.5rem}button,input{font:inherit}\n"
+	"button{padding:.5rem 1.2rem;margin-top:1rem}progress{width:100%;margin-top:1rem}\n"
+	"#m{margin-top:1rem;font-weight:600}</style>\n"
+	"<h1>WaveOS installer</h1>\n"
+	"<p>Step 2 of 2: choose the WaveOS file (.img). VSOL's own firmware file is taken too.\n"
+	"<p><input type=file id=f accept='.img,.bin'><br><button id=b>Install</button>\n"
+	"<progress id=p max=100 value=0 hidden></progress><div id=m role=status></div>\n"
+	"<script>\n"
 	"const $=i=>document.getElementById(i),say=t=>{$('m').textContent=t};"
 	"$('b').onclick=()=>{const f=$('f').files[0];if(!f)return say('Choose a file first.');"
 	"const x=new XMLHttpRequest();$('b').disabled=true;$('p').hidden=false;say('Sending the file...');"
@@ -75,9 +75,9 @@ static const char page[] =
 	"x.onerror=()=>no('The connection was lost. Load this page again before another try.');"
 	"x.onload=()=>{if(x.status!==200)return no('Nothing was written: '+x.responseText);"
 	"$('p').removeAttribute('value');"
-	"say('Installing '+x.responseText+'. Do not switch the power off. "
-	"In about 3 minutes, open https://192.168.0.1 on the blue port.')};"
-	"x.open('POST','/install');x.setRequestHeader('X-Install','1');x.send(f)}"
+	"say('Installing '+x.responseText+'. Do not switch the power off.'+\n"
+	"' In about 3 minutes, open https://192.168.0.1 on the blue port.')};"
+	"x.open('POST','/install');x.setRequestHeader('X-Install','1');x.send(f)}\n"
 	"</script></html>";
 
 static void say(const char *fmt, ...)
@@ -145,10 +145,16 @@ static void ports(void)
 
 	if (!cpu)
 		cpu = port_up("cpu", NULL);
-	if (!blue && (blue = port_up("eth0", "192.168.0.1")))
-		say("eth0 (blue port): http://192.168.0.1");
-	if (!yellow && (yellow = port_up("eth1", "192.168.1.1")))
-		say("eth1 (yellow port): http://192.168.1.1");
+	if (!blue) {
+		blue = port_up("eth0", "192.168.0.1");
+		if (blue)
+			say("eth0 (blue port): http://192.168.0.1");
+	}
+	if (!yellow) {
+		yellow = port_up("eth1", "192.168.1.1");
+		if (yellow)
+			say("eth1 (yellow port): http://192.168.1.1");
+	}
 }
 
 /* Wait up to @seconds until @fd can be read. */
@@ -370,11 +376,11 @@ int main(int argc, char **argv)
 	if (init) {
 		start_system();
 		say("WaveOS installer");
-	} else if (argc != 4 || strcmp(argv[1], "--serve")) {
+	} else if (argc == 4 && !strcmp(argv[1], "--serve")) {
+		root = argv[3];
+	} else {
 		fputs("usage: onu-installer --serve PORT ROOT\n", stderr);
 		return 2;
-	} else {
-		root = argv[3];
 	}
 	for (;;) {
 		if (init)
