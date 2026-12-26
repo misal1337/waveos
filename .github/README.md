@@ -113,4 +113,6 @@ An ONU plugged into a WAN port of a UniFi gateway gives you internet, but its pa
 4. Double-click the file. The first time, PuTTY asks whether you trust the gateway; accept it.
 5. Open `https://192.168.0.1`, or the address you gave the ONU.
 
-Each ONU needs a network of its own, and none of them may be the one your home uses. Once you enter your password, it is in the file as plain text, so don't share your edited copy.
+**The ONU and the gateway must be in different IP ranges.** If both are at `192.168.1.1`, the script can't work. Give the ONU an address in another range first, such as `192.168.0.1` or `192.168.2.1` ([how to change it in WaveOS](#the-onus-address)). Two ONUs need two different ranges as well.
+
+Once you enter your password, it is in the file as plain text, so don't share your edited copy.
