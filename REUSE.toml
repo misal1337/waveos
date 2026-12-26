@@ -74,7 +74,7 @@ SPDX-License-Identifier = "GPL-2.0-only"
 
 # The page of this fork and its Windows app.
 [[annotations]]
-path = [".github/README.md", "tools/onu-flasher/**"]
+path = [".github/README.md", "tools/enable-onus/**", "tools/onu-flasher/**"]
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 misal1337"
 SPDX-License-Identifier = "GPL-2.0-only"

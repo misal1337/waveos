@@ -13,3 +13,6 @@
 *.xz binary
 *.uImage binary
 *.squashfs binary
+
+# A Windows script people download from the web page: it keeps its CRLF.
+tools/enable-onus/Enable_ONUs.bat -text

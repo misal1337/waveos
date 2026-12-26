@@ -2,7 +2,7 @@
 
 **Open-source firmware for the Ubiquiti Wave Fiber ONU.** The ONU handles your operator's VLAN itself, so your router needs none. Or let the ONU be the router.
 
-[**Download WaveOS**](https://github.com/misal1337/waveos/releases/latest) · [Install](#install) · [If something goes wrong](#if-something-goes-wrong)
+[**Download WaveOS**](https://github.com/misal1337/waveos/releases/latest) · [Install](#install) · [If something goes wrong](#if-something-goes-wrong) · [Reach the ONU behind a UniFi gateway](#reach-the-onu-behind-a-unifi-gateway)
 
 | Dark | Light |
 | :---: | :---: |
@@ -43,7 +43,7 @@ You need a Windows 10 or 11 PC that reaches the ONU, and the zip from the [Relea
 6. **Set your password** at `https://192.168.0.1`, the default address. The browser warns about the certificate because the ONU made it itself; accept it once.
 7. **Turn the VLAN off on your router** for this connection. Auto does the rest. After a restart, the internet can take a minute or two.
 
-On the first install, your PC must be able to reach `192.168.0.1`. If the ONU sits behind a router that needs a route or script for that, run it again after every restart of the ONU, within the 5 minutes.
+On the first install, your PC must be able to reach `192.168.0.1`. If the ONU sits behind a router that needs a route or script for that ([UniFi gateways do](#reach-the-onu-behind-a-unifi-gateway)), run it again after every restart of the ONU, within the 5 minutes.
 
 **Updates** go the same way. Your settings, address, serial and password stay.
 
@@ -84,3 +84,33 @@ If your router needs a route or script to reach the ONU, change the address ther
 ONU Flasher's source is in [`tools/onu-flasher`](../tools/onu-flasher). Hardware details, the build and the full credits are in the [ReefOS README](../README.md), which WaveOS is built on. `tools/fork/update-from-upstream` merges the newest ReefOS and checks that the additions above are still there.
 
 License: GPL-2.0-only. Thanks to ReefOS and [BuchOS](https://github.com/saquili/open-dfp-34x-2c), which WaveOS stands on.
+
+## Reach the ONU behind a UniFi gateway
+
+An ONU plugged into a WAN port of a UniFi gateway gives you internet, but its page may not open, because the gateway has no address in the ONU's network. [**Enable_ONUs.bat**](../tools/enable-onus/Enable_ONUs.bat) gives it one. It is a small Windows file that you edit yourself.
+
+**When the page stops opening, run it again.** The gateway forgets these settings, while your internet keeps working. Run it:
+
+- after the gateway restarts or updates
+- after the ONU restarts, is flashed or is unplugged
+- after you change the WAN settings on the gateway
+- any other time the internet works but the ONU's page doesn't open
+
+**Set it up once**
+
+1. Open [Enable_ONUs.bat](../tools/enable-onus/Enable_ONUs.bat) and click **Download raw file**. Put it in one folder with `putty.exe` from the [PuTTY site](https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html).
+2. Turn on SSH in your UniFi console's settings and set a password there.
+3. Right-click the file, choose **Edit**, and change what differs at your place:
+
+   | In the file | Change it to |
+   |---|---|
+   | `eth0`, `eth1` | The gateway port each ONU is plugged into, in both lines of that ONU. Usually the number printed on the gateway minus one: port 1 is `eth0`, port 3 is `eth2`. |
+   | `192.168.0.2`, `192.168.0.0/24` | Only if your ONU is not at `192.168.0.1`: a free address in the ONU's network, and that network. |
+   | The two `echo` lines under **Second ONU** | Delete them if you have one ONU. |
+   | `root@192.168.1.1` | Your gateway's address, after `root@`. |
+   | `password`, after `-pw` | Your gateway's SSH password. |
+
+4. Double-click the file. The first time, PuTTY asks whether you trust the gateway; accept it.
+5. Open `https://192.168.0.1`, or the address you gave the ONU.
+
+Each ONU needs a network of its own, and none of them may be the one your home uses. Once you enter your password, it is in the file as plain text, so don't share your edited copy.
