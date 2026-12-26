@@ -332,6 +332,9 @@ int main(int argc, char **argv)
 			continue;
 
 		if (vsol) {
+			/* A new password and address, not the shipped firmware's. */
+			if (FIELDS[i].asked && FIELDS[i].shape != MAC)
+				continue;
 			have = osk_value((const char *)file, FIELDS[i].name,
 					 value, sizeof(value)) == 0;
 		} else {

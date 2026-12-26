@@ -145,10 +145,12 @@ mount_config() {
 		"$ROOT/proc/mtd" 2>/dev/null)
 	[ -n "$dev" ] || return 1
 	# A VSOL V2802RH started from memory, to try this system, writes nothing
-	# to its flash, where the shipped firmware still is.
+	# to its flash, where the shipped firmware still is: its store is in
+	# memory too, and gone with the power.
 	if grep -q '"osk"$' "$ROOT/proc/mtd" && ! grep -q ' / squashfs ' "$ROOT/proc/mounts"; then
-		log "started from memory: the flash is left alone"
-		return 1
+		log "started from memory: the settings are kept until the power goes"
+		mount -t tmpfs -o ro,nosuid,nodev,noexec,size=256k,mode=755 tmpfs "$ROOT/config"
+		return
 	fi
 	before=$RUN/onu-store.before
 	(umask 077 && onu-config slots "$ROOT/dev/$dev" >"$before")
