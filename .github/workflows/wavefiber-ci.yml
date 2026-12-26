@@ -236,3 +236,25 @@ jobs:
             build/image/images/update-signed.bin
             build/image/images/SHA256SUMS
           if-no-files-found: error
+
+  # A new image has to let its owner in: the first sign-in, on the programs of
+  # the image itself.
+  first_start:
+    name: The first sign-in
+    if: inputs.build_full_image && inputs.board == 'vsol_v2802rh'
+    needs: firmware-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: onu-utils/tests
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsol-v2802rh-firmware
+          path: images
+      - name: Sign in for the first time
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y qemu-user-static squashfs-tools >/dev/null
+          sudo onu-utils/tests/first-start-image.sh "$(find images -name r0.squashfs)"

@@ -80,6 +80,8 @@ struct act_method {
 
 extern const struct act_method act_methods[];
 extern const size_t act_method_count;
+/* The most methods onu-act has room for; act.c does not build with more. */
+#define ACT_METHODS_MAX 96
 
 /* The method named @name, or NULL. */
 const struct act_method *act_find(const char *name);

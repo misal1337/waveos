@@ -48,6 +48,8 @@
 # other bank's system can read: what was missing, the addresses that spoke to
 # the stick, the rules of the host link and the last of the system log.
 #
+# A VSOL V2802RH holds one system: no other to go back to, and no trial.
+#
 # What it found is in /run/onu-trial, one word: trial, committed or failed.
 # ONU_ROOT, when set, is put in front of /run, for the tests; TRIAL_STEP
 # (5) is the seconds between two looks.
@@ -201,6 +203,7 @@ keep_reason() {
 	return 0
 }
 
+! grep -q '"osk"$' "${ONU_ROOT:-}/proc/mtd" 2>/dev/null || exit 0
 status=$(onu-update status 2>/dev/null) || exit 0
 running=$(field RUNNING)
 committed=$(field COMMITTED)

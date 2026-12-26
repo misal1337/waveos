@@ -241,6 +241,16 @@ trial
 check '[ "$result" = failed ] && logged reboot'
 teardown
 
+echo "a board that holds one system has no trial"
+setup
+nobody
+status RUNNING=0
+mkdir -p "$ONU_ROOT/proc"
+printf 'mtd7: 00020000 00001000 "osk"\n' >"$ONU_ROOT/proc/mtd"
+trial
+check '[ ! -e "$ONU_ROOT/run/onu-trial" ] && ! logged reboot && ! logged "onu-update commit"'
+teardown
+
 echo "a restart a person asks for keeps the system that runs, on trial or not"
 setup
 export PATH="$T/bin:$PATH"

@@ -161,6 +161,8 @@ const struct act_method act_methods[] = {
 };
 
 const size_t act_method_count = ARRAY_SIZE(act_methods);
+_Static_assert(ARRAY_SIZE(act_methods) <= ACT_METHODS_MAX,
+	       "onu-act would not start with so many methods");
 
 const struct act_method *act_find(const char *name)
 {

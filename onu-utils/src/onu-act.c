@@ -61,8 +61,8 @@ static struct ubus_context *g_ctx;
 static struct blob_buf g_buf;
 
 /* Each method's policy: its values, "input" when it takes text, "password". */
-static struct blobmsg_policy g_policy[64][ACT_PARAMS_MAX + 2];
-static struct ubus_method g_methods[64];
+static struct blobmsg_policy g_policy[ACT_METHODS_MAX][ACT_PARAMS_MAX + 2];
+static struct ubus_method g_methods[ACT_METHODS_MAX];
 
 static size_t params_of(const struct act_method *m)
 {
@@ -316,8 +316,6 @@ int main(void)
 {
 	int err;
 
-	if (act_method_count > ARRAY_SIZE(g_methods))
-		return 1;
 	for (size_t i = 0; i < act_method_count; i++) {
 		const struct act_method *m = &act_methods[i];
 		size_t np = params_of(m);

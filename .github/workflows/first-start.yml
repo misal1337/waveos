@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-FileCopyrightText: 2026 misal1337
+
+# The test of the first sign-in, when it changes, on the last finished image.
+name: The first sign-in
+
+on:
+  push:
+    branches: [vsol]
+    paths: [onu-utils/tests/first-start-image.sh, .github/workflows/first-start.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  first_start:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: onu-utils/tests
+      - name: Sign in for the first time
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          run=$(gh run list -w wavefiber-ci.yml -b vsol -s success -L 1 --json databaseId -q '.[0].databaseId')
+          echo "the image of run $run"
+          gh run download "$run" -n vsol-v2802rh-firmware -D images
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y qemu-user-static squashfs-tools >/dev/null
+          sudo onu-utils/tests/first-start-image.sh "$(find images -name r0.squashfs)"
