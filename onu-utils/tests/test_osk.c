@@ -94,7 +94,7 @@ static void settings(void)
 	char v[32];
 	size_t n;
 
-	strcpy(text, "<Config_Information_File_8671>\n<V N=\"GPON_SN\" V=\"the number\"/>\n");
+	snprintf(text, sizeof(text), "%s", "<Config_Information_File_8671>\n<V N=\"GPON_SN\" V=\"the number\"/>\n");
 	for (int i = 0; i < 300; i++)
 		sprintf(text + strlen(text), "<V N=\"FILL_%d\" V=\"%d\"/>\n", i, i * 7919);
 	strcat(text, "<V N=\"ELAN_MAC_ADDR\" V=\"00005e005301\"/>\n<V N=\"EMPTY\" V=\"\"/>\n</Config_Information_File_8671>\n");
@@ -124,7 +124,7 @@ static void settings(void)
 static size_t entry(uint8_t *body, size_t at, const char *name, size_t size, int seed)
 {
 	memset(body + at, 0, 28);
-	strcpy((char *)body + at, name);
+	memcpy(body + at, name, strlen(name));
 	put32(body + at + 28, (uint32_t)size);
 	for (size_t i = 0; i < size; i++)
 		body[at + 32 + i] = (uint8_t)(seed + i * 7);

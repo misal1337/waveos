@@ -929,7 +929,7 @@ static int __gn25l95_calibrate(struct gn25l95 *gn)
 	if (bb != (cal[GN25L95_CAL_TABLE2 + 0x3b] | BIT(0))) {
 		dev_err(&gn->client->dev,
 			"the calibration did not take: BBh is %02x, not %02x\n",
-			bb, cal[GN25L95_CAL_TABLE2 + 0x3b] | BIT(0));
+			bb, cal[GN25L95_CAL_TABLE2 + 0x3b] | 1);
 		return -EIO;
 	}
 	return gn25l95_table(gn, 2) ?:

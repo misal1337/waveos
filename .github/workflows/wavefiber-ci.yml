@@ -149,6 +149,7 @@ jobs:
       - name: Build the image for a start from memory
         if: inputs.board == 'vsol_v2802rh'
         run: |
+          PATH="$PWD/build/image/host/bin:$PATH"
           make ram-image RAM_DIAG=no OPEN_DFP_34X_2C_RAM_KCONFIG="--disable RTL9602C_BOARD_DFP_34X_2C3 --enable RTL9602C_BOARD_VSOL_V2802RH --disable MIPS_CMDLINE_DTB_EXTEND --enable MIPS_CMDLINE_FROM_DTB --disable PON_RTL8290C"
           grep -E 'RTL9602C_BOARD|MIPS_CMDLINE|RTL8290C|CONFIG_INITRAMFS' build/ram/kernel/.config
           grep -E 'RTL9602C_BOARD|MIPS_CMDLINE|RTL8290C' build/image/build/linux-custom/.config

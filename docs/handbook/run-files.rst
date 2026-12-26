@@ -175,6 +175,10 @@ Shared by two components
      - ``onu-hwopt``
      - ``pond``
      - The hardware options kept in ``/config/hwopt.conf``, as JSON.
+   * - ``/run/laser.cal``
+     - ``rcS``, from ``ponid -c``, on a VSOL V2802RH
+     - ``rcS``, which gives it to the laser driver and removes it
+     - The unit's laser calibration, for a moment at boot.
    * - ``/run/pon-last-drop``
      - ``pon keep``, with a copy in ``/config``
      - ``onu-diag``, ``pond``
