@@ -107,7 +107,7 @@ const struct act_method act_methods[] = {
 	{ .name = "update_write", .program = "/usr/sbin/onu-update", .fixed = { "write", "-" },
 	  .fd_in = true, .needs_password = true, .timeout_s = 600 },
 	{ .name = "update_write_reset", .program = "/usr/sbin/onu-update",
-	  .fixed = { "write", "-", "reset" },
+	  .fixed = { "write-reset", "-" },
 	  .fd_in = true, .needs_password = true, .timeout_s = 600 },
 	{ .name = "update_read", .program = "/usr/sbin/onu-update", .fixed = { "read" },
 	  .fd_out = true, .timeout_s = 600 },

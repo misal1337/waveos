@@ -39,6 +39,7 @@
                 "update_read_1",
                 "update_try",
                 "update_return",
+                "update_write_reset",
                 "update_commit",
                 "update_copy",
                 "update_backup",

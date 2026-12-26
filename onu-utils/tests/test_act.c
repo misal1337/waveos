@@ -128,7 +128,7 @@ static void test_values_in_their_places(void)
 	CHECK(!act_find("settings_try")->background && act_find("settings_try")->timeout_s >= 60);
 	CHECK(!strcmp(run("update_write", NULL, &bad), "/usr/sbin/onu-update write -"));
 	CHECK(!strcmp(run("update_write_reset", NULL, &bad),
-		      "/usr/sbin/onu-update write - reset"));
+		      "/usr/sbin/onu-update write-reset -"));
 	CHECK(act_find("update_write")->fd_in && act_find("update_read")->fd_out);
 	/* The keys of the ssh server and of the panel. */
 	CHECK(!strcmp(run("ssh_state", NULL, &bad), "/usr/sbin/onu-config ssh show"));

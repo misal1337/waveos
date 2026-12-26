@@ -1760,10 +1760,11 @@ int main(int argc, char **argv)
 	if (!strcmp(cmd, "status") && argc == 2)
 		return cmd_status();
 	/* A board that holds one system: the new one goes over it (single.c). */
-	if ((!strcmp(cmd, "check") || !strcmp(cmd, "write")) && argc >= 3 && single_board(root)) {
+	if ((!strcmp(cmd, "check") || !strcmp(cmd, "write") || !strcmp(cmd, "write-reset")) &&
+	    argc == 3 && single_board(root)) {
 		int in = open_input(argv[2]);
 
-		return in < 0 ? 1 : single_write(root, in, argc == 4 && !strcmp(argv[3], "reset"),
+		return in < 0 ? 1 : single_write(root, in, !strcmp(cmd, "write-reset"),
 						 !strcmp(cmd, "check"));
 	}
 	if (!strcmp(cmd, "clear-config") && argc == 2 && single_board(root))
