@@ -11,9 +11,9 @@ import { banksQuery, useFirmware, useOmci } from "../api/config";
 import { useLive, useTraffic } from "../api/live";
 import { BridgePicture } from "../components/BridgePicture";
 import { HardwareCutaway } from "../components/HardwareCutaway";
-import { ArcGauge, FlashMap, OpticalRangeBar, SharedFiberBar } from "../components/OverviewGauges";
+import { FlashMap, OpticalRangeBar, SharedFiberBar } from "../components/OverviewGauges";
 import { StatusPanel } from "../components/StatusPanel";
-import { Badge, Card, Figure } from "../components/ui";
+import { Badge, Card, Figure, Stat } from "../components/ui";
 import { useI18n } from "../i18n";
 import { dbmText, decimal, duration, integer, percent } from "../lib/format";
 import { oltName } from "../lib/oltName";
@@ -159,7 +159,7 @@ export function Overview() {
         {/*
          * Scrollable multi-section overview: KPI tiles, interactive Wave Fiber
          * hardware cutaway, traffic path & GEM channels, and
-         * Under-the-Hood gauges + 16 MB SPI NOR flash map.
+         * Under-the-Hood figures + 16 MB SPI NOR flash map.
          */}
         <div className="grid gap-2 pb-6">
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
@@ -300,42 +300,28 @@ export function Overview() {
           >
             <div className="space-y-5">
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <ArcGauge
+                <Stat
                   label={t("hardware.gaugeCpu")}
-                  valueText={now?.cpuBusy != null ? decimal(now.cpuBusy * 100, 1, lang) : "–"}
-                  unit="%"
-                  sublabel="Lexra LX5281"
-                  share={now?.cpuBusy ?? null}
+                  value={now?.cpuBusy != null ? `${decimal(now.cpuBusy * 100, 1, lang)} %` : "–"}
+                  sub="Lexra LX5281"
                   tone={shareTone(now?.cpuBusy ?? null)}
-                  minLabel="0%"
-                  maxLabel="100%"
                 />
-                <ArcGauge
+                <Stat
                   label={t("hardware.gaugeSocTemp")}
-                  valueText={dieC != null ? decimal(dieC, 0, lang) : "–"}
-                  unit="°C"
-                  sublabel="RTL9601D"
-                  share={dieC != null ? Math.min(1, dieC / 110) : null}
+                  value={dieC != null ? `${decimal(dieC, 0, lang)} °C` : "–"}
+                  sub="RTL9601D"
                   tone={dieTone}
-                  minLabel="0 °C"
-                  maxLabel="110 °C"
                 />
-                <ArcGauge
+                <Stat
                   label={t("hardware.gaugeBosaTemp")}
-                  valueText={bosaC != null ? decimal(bosaC, 1, lang) : "–"}
-                  unit="°C"
-                  sublabel="RTL8290C"
-                  share={bosaC != null ? Math.min(1, bosaC / 100) : null}
+                  value={bosaC != null ? `${decimal(bosaC, 1, lang)} °C` : "–"}
+                  sub="RTL8290C"
                   tone={bosaTone}
-                  minLabel="0 °C"
-                  maxLabel="100 °C"
                 />
-                <ArcGauge
+                <Stat
                   label={t("hardware.gaugeRam")}
-                  valueText={memAvailMib != null ? decimal(memAvailMib, 1, lang) : "–"}
-                  unit="MiB"
-                  sublabel={t("hardware.available")}
-                  share={memFreeShare}
+                  value={memAvailMib != null ? `${decimal(memAvailMib, 1, lang)} MiB` : "–"}
+                  sub={t("hardware.available")}
                   tone={
                     memFreeShare == null
                       ? "neutral"
@@ -345,8 +331,6 @@ export function Overview() {
                           ? "warn"
                           : "good"
                   }
-                  minLabel="0"
-                  maxLabel={`${Math.round(memTotalMib)} MiB`}
                 />
               </div>
 

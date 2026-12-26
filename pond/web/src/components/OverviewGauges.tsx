@@ -4,7 +4,6 @@
 /*
  * Lightweight SVG visualisations for the Overview page:
  *  - OpticalRangeBar: live RX power marker on the ITU-T G.984 (-28..-8 dBm) window
- *  - ArcGauge: compact 220-degree radial gauge for CPU, SoC/BOSA temps, and RAM
  *  - FlashMap: proportional 16 MB SPI NOR MTD partition map highlighting the running bank
  */
 
@@ -82,107 +81,6 @@ export function OpticalRangeBar({
         <span>−18 dBm</span>
         <span>−8 dBm</span>
       </div>
-    </div>
-  );
-}
-
-/** Compact 220-degree SVG arc gauge with a centered tabular readout. */
-export function ArcGauge({
-  label,
-  valueText,
-  unit,
-  sublabel,
-  share,
-  tone,
-  minLabel,
-  maxLabel,
-}: {
-  label: string;
-  valueText: string;
-  unit?: string;
-  sublabel?: string;
-  share: number | null;
-  tone: Tone;
-  minLabel: string;
-  maxLabel: string;
-}) {
-  const clamped = Math.max(0, Math.min(1, share ?? 0));
-  const r = 46;
-  const cx = 64;
-  const cy = 62;
-  const startAngle = 160;
-  const sweep = 220;
-  const rad = (deg: number) => (deg * Math.PI) / 180;
-  const pt = (deg: number) => ({
-    x: cx + r * Math.cos(rad(deg)),
-    y: cy + r * Math.sin(rad(deg)),
-  });
-
-  const arcPath = (a0: number, a1: number) => {
-    const p0 = pt(a0);
-    const p1 = pt(a1);
-    const large = a1 - a0 > 180 ? 1 : 0;
-    return `M ${p0.x.toFixed(2)} ${p0.y.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`;
-  };
-
-  const trackPath = arcPath(startAngle, startAngle + sweep);
-  const fillAngle = startAngle + Math.max(2, sweep * clamped);
-  const valuePath = share != null ? arcPath(startAngle, fillAngle) : null;
-
-  return (
-    <div className="flex flex-col items-center rounded-xl border border-base-300 bg-base-200/45 px-3 py-2.5">
-      <span className="text-xs font-semibold text-base-content/85">{label}</span>
-      <svg viewBox="0 0 128 106" className="h-24 w-28 select-none" aria-hidden="true">
-        <path
-          d={trackPath}
-          fill="none"
-          stroke="var(--color-base-300)"
-          strokeWidth={8}
-          strokeLinecap="round"
-        />
-        {valuePath && (
-          <path
-            d={valuePath}
-            fill="none"
-            stroke={TONE_COLOR[tone]}
-            strokeWidth={8}
-            strokeLinecap="round"
-            className="transition-all duration-500"
-          />
-        )}
-        <text
-          x={cx}
-          y={cy + 4}
-          textAnchor="middle"
-          className="tabular fill-current text-[20px] font-bold"
-        >
-          {valueText}
-        </text>
-        {unit && (
-          <text
-            x={cx}
-            y={cy + 20}
-            textAnchor="middle"
-            className="fill-current text-[11px] font-medium opacity-80"
-          >
-            {unit}
-          </text>
-        )}
-        <text x={18} y={100} className="tabular fill-current text-[10px] font-medium opacity-75">
-          {minLabel}
-        </text>
-        <text
-          x={110}
-          y={100}
-          textAnchor="end"
-          className="tabular fill-current text-[10px] font-medium opacity-75"
-        >
-          {maxLabel}
-        </text>
-      </svg>
-      {sublabel && (
-        <span className="text-[0.7857rem] font-medium text-base-content/75">{sublabel}</span>
-      )}
     </div>
   );
 }

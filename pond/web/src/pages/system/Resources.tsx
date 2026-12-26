@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Paweł Phan <szop.hektar_1w@icloud.com>
 
 /*
- * System, Resources: the processor, the memory and the flash, as gauges, the
+ * System, Resources: the processor, the memory and the flash, as figures, the
  * last ten minutes of the first two, and a map of the flash with what each
  * partition holds. It is the one place of the flash's partitions and of how
  * full each system is.
@@ -14,7 +14,7 @@ import type { Banks, Firmware } from "../../api/types";
 import { Page } from "../../components/Page";
 import { QueryNote, QueryState } from "../../components/Read";
 import { HistoryNote, Sparkline } from "../../components/TrafficChart";
-import { Card, Gauge, Stat } from "../../components/ui";
+import { Card, Stat } from "../../components/ui";
 import { type Key, useI18n } from "../../i18n";
 import { bankLetter } from "../../lib/firmware";
 import { bytes, decimal, percent } from "../../lib/format";
@@ -152,9 +152,8 @@ export function ResourcesPage() {
       <div className="grid min-h-0 flex-1 gap-4 lg:grid-rows-[auto_minmax(0,1fr)]">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <Card title={t("system.cpu")} action={<HistoryNote />}>
-            <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4">
-              <Gauge
-                share={now?.cpuBusy ?? null}
+            <div className="grid gap-2">
+              <Stat
                 value={now?.cpuBusy != null ? percent(now.cpuBusy, lang) : "–"}
                 label={t("system.cpuBusy")}
                 tone={shareTone(now?.cpuBusy ?? null)}
@@ -183,9 +182,8 @@ export function ResourcesPage() {
             </div>
           </Card>
           <Card title={t("system.memory")} action={<HistoryNote />}>
-            <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4">
-              <Gauge
-                share={mem?.share ?? null}
+            <div className="grid gap-2">
+              <Stat
                 value={mem ? percent(mem.share, lang) : "–"}
                 label={t("system.memInUse")}
                 tone={shareTone(mem?.share ?? null)}
@@ -218,9 +216,8 @@ export function ResourcesPage() {
             </div>
           </Card>
           <Card title={t("system.temperature")} action={<HistoryNote />}>
-            <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4">
-              <Gauge
-                share={th?.share ?? null}
+            <div className="grid gap-2">
+              <Stat
                 value={th?.dieC != null ? `${decimal(th.dieC, 0, lang)} °C` : "–"}
                 label={t("system.tempChip")}
                 tone={th?.tone ?? "neutral"}
@@ -255,9 +252,8 @@ export function ResourcesPage() {
             </div>
           </Card>
           <Card title={t("system.flash")}>
-            <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4">
-              <Gauge
-                share={sysUsed != null && sysSize ? sysUsed / sysSize : null}
+            <div className="grid gap-2">
+              <Stat
                 value={sysUsed != null && sysSize ? percent(sysUsed / sysSize, lang) : "–"}
                 label={t("system.flashSystem")}
                 sub={
