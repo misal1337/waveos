@@ -1466,6 +1466,15 @@ export const en = {
       "The signature does not match the file: it was changed after it was signed. The ONU does not write it.",
     uploadHintShipped:
       "System {letter} holds the firmware the ONU shipped with: the update.bin file erases it. Keep a copy of the whole flash first if you may want it back.",
+    oneRuns: "Running version: {version}",
+    oneHint: "A new version goes over the running one. The ONU checks the whole file first. WaveOS for this ONU and the maker's own firmware both work.",
+    oneReset: "Also restore factory settings",
+    oneResetHint: "Off, all your settings stay.",
+    oneFile: "{name} ({size}) is sent to the ONU.",
+    oneKeeps: "Your settings stay as they are.",
+    oneResets: "All settings are removed. Afterwards the ONU is at 192.168.0.1, user admin, no password.",
+    onePower: "Do not unplug the ONU until it is back, in about two minutes. It cannot start if the update is cut short.",
+    oneWriting: "Version {version} was checked and is being installed. Do not unplug the ONU: it restarts by itself in about two minutes.",
     uploadHint:
       "The update.bin file goes into system {letter}, which is not running now. The running system stays untouched.",
     sending: "Sending… {percent}",

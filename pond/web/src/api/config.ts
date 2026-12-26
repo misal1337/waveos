@@ -913,10 +913,11 @@ export function uploadFirmware(
   file: Blob,
   secret: string,
   onProgress: (sent: number, total: number) => void,
+  reset = false,
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/api/firmware/upload");
+    xhr.open("POST", reset ? "/api/firmware/upload?reset=1" : "/api/firmware/upload");
     xhr.setRequestHeader("X-Pond", "1");
     for (const [k, v] of Object.entries(passwordHeader(secret))) xhr.setRequestHeader(k, v);
     xhr.setRequestHeader("Content-Type", "application/octet-stream");

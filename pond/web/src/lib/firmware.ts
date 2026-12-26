@@ -67,6 +67,11 @@ export function bankViews(f: Firmware): BankView[] {
   });
 }
 
+/** Whether the flash has room for one system only: an update goes over the running one. */
+export function singleSystem(f: Firmware): boolean {
+  return f.banks.length > 1 && !f.banks[1]?.kernel_size_b;
+}
+
 /** The bank an update goes into: the one that does not run; none after a start from memory. */
 export function updateTarget(f: Firmware): number | null {
   return f.running === 0 || f.running === 1 ? 1 - f.running : null;

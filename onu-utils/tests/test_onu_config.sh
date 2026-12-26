@@ -555,6 +555,52 @@ rc=$?
 check '[ $rc -eq 3 ] && cmp -s "$ONU_ROOT/dev/mtd4" "$T/before"'
 teardown
 
+# The V2802RH: the shipped firmware's data in the partition osk, and a flash
+# that never held this system.
+vsol_setup() {
+	boot_setup
+	echo 'mtd5: 00020000 00001000 "osk"' >>"$ONU_ROOT/proc/mtd"
+	echo '/dev/root / squashfs ro 0 0' >"$ONU_ROOT/proc/mounts"
+	echo shipped >"$ONU_ROOT/dev/mtd5"
+	cp "$T/erased" "$ONU_ROOT/dev/mtd4"
+	printf '#!/bin/sh\necho "$*" >>"%s/erase.args"\n' "$T" >"$T/bin/flash_erase"
+	chmod +x "$T/bin/flash_erase"
+}
+# As a restart leaves it: the partition is mounted anew.
+vsol_boot() {
+	rm -f "$ONU_ROOT/config/.mounted" "$ONU_ROOT/run/onu.conf"
+	boot_load
+}
+
+echo "at boot of a V2802RH: another firmware's data in the partition is erased"
+vsol_setup
+vsol_boot
+check '[ ! -e "$T/erase.args" ]'
+printf 'another firmware' | cat - "$T/erased" | head -c 65536 >"$ONU_ROOT/dev/mtd4"
+vsol_boot
+check 'grep -q -x -e "-q $ONU_ROOT/dev/mtd4 0 0" "$T/erase.args"'
+rm -f "$T/erase.args"
+printf '\031\205\040\003' | cat - "$T/erased" | head -c 65536 >"$ONU_ROOT/dev/mtd4"
+vsol_boot
+check '[ ! -e "$T/erase.args" ]'
+teardown
+
+echo "at boot of a V2802RH: the settings stay, until the shipped firmware ran"
+vsol_setup
+vsol_boot
+check '[ $rc -eq 0 ] && [ -s "$ONU_ROOT/config/onu-shipped-sum" ]'
+printf '%s\n' MODE=router >"$ONU_ROOT/run/onu.conf"
+ONU_STORE= "$STORE_SCRIPT" save 2>/dev/null
+vsol_boot
+check 'grep -q -x MODE=router "$ONU_ROOT/run/onu.conf"'
+echo "shipped, changed" >"$ONU_ROOT/dev/mtd5"
+vsol_boot
+check '[ $rc -eq 0 ] && ! grep -q MODE=router "$ONU_ROOT/run/onu.conf"'
+check '[ ! -e "$BOOT_STORE" ]'
+vsol_boot
+check '[ $rc -eq 0 ]'
+teardown
+
 echo "at boot: a partition that cannot be mounted leaves no store, and the identity"
 boot_setup
 cp "$T/erased" "$ONU_ROOT/dev/mtd4"

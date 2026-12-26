@@ -1454,6 +1454,15 @@ export const pl: Dictionary = {
     fileBad: "Podpis nie pasuje do pliku: ktoś go zmienił po podpisaniu. Wkładka go nie zapisze.",
     uploadHintShipped:
       "W systemie {letter} jest firmware, z którym wkładka przyszła: plik update.bin go skasuje. Jeśli możesz chcieć do niego wrócić, najpierw zrób kopię całego flasha.",
+    oneRuns: "Działająca wersja: {version}",
+    oneHint: "Nowa wersja zastępuje działającą. ONU najpierw sprawdza cały plik. Pasuje WaveOS dla tego ONU i oprogramowanie producenta.",
+    oneReset: "Przywróć też ustawienia fabryczne",
+    oneResetHint: "Gdy wyłączone, wszystkie ustawienia zostają.",
+    oneFile: "{name} ({size}) zostanie wysłany do ONU.",
+    oneKeeps: "Ustawienia pozostaną bez zmian.",
+    oneResets: "Wszystkie ustawienia zostaną usunięte. Potem ONU ma adres 192.168.0.1, użytkownik admin, bez hasła.",
+    onePower: "Nie odłączaj ONU, dopóki nie wróci, przez około dwie minuty. Przerwana aktualizacja uniemożliwi uruchomienie.",
+    oneWriting: "Wersja {version} została sprawdzona i jest instalowana. Nie odłączaj ONU: uruchomi się samo za około dwie minuty.",
     uploadHint:
       "Plik update.bin trafia do systemu {letter}, który teraz nie działa. Działający system zostaje nietknięty.",
     sending: "Wysyłanie… {percent}",

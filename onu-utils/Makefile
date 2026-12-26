@@ -84,7 +84,7 @@ $(BUILD)/third_party/%.o: third_party/monocypher/%.c
 $(BUILD)/src/update.o: override CPPFLAGS += -Ithird_party/monocypher
 $(BUILD)/tests/test_update.o: override CPPFLAGS += -Ithird_party/monocypher
 
-$(BUILD)/onu-update: $(BUILD)/src/onu-update.o $(BUILD)/src/bootenv.o \
+$(BUILD)/onu-update: $(BUILD)/src/onu-update.o $(BUILD)/src/bootenv.o $(BUILD)/src/single.o \
 		     $(BUILD)/src/update.o $(BUILD)/src/sha256.o $(BUILD)/src/base64.o \
 		     $(MONOCYPHER)
 	$(CC) $(LDFLAGS) -Wl,--gc-sections -o $@ $^ $(LDLIBS) -lz
@@ -178,6 +178,7 @@ check: $(BUILD)/onu-drop $(BUILD)/test_factory $(BUILD)/test_osk $(BUILD)/test_p
 	$(BUILD)/test_fwacl
 	BUILD=$(abspath $(BUILD)) sh tests/test_onu_config_settings.sh
 	BUILD=$(abspath $(BUILD)) sh tests/test_onu_update.sh
+	BUILD=$(abspath $(BUILD)) sh tests/test_single.sh
 	BUILD=$(abspath $(BUILD)) sh tests/test_onu_drop.sh
 	python3 -I tests/test_acl.py $(abspath ..)
 	sh tests/test_onu_trial.sh

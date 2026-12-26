@@ -208,6 +208,9 @@ jobs:
           name: vsol-v2802rh-firmware
           path: |
             build/image/images/flash.bin
+            build/image/images/waveos-vsol.img
+            build/image/images/k0.uImage
+            build/image/images/r0.squashfs
             build/image/images/ram.uImage
             build/image/images/SHA256SUMS
           if-no-files-found: error

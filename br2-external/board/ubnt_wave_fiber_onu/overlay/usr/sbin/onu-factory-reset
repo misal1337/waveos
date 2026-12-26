@@ -1,5 +1,6 @@
 #!/bin/sh
-# Restore factory default configuration and reboot
+# Restore factory default configuration and reboot; with "keep-running", for an
+# update that restarts the board itself, without the reboot
 echo "onu-factory-reset: Restoring factory defaults..." >/dev/console
 logger -t onu-factory-reset "Restoring factory defaults..."
 
@@ -16,5 +17,6 @@ rm -rf /config/init.d
 sync
 mount -o remount,ro /config 2>/dev/null
 
+[ "${1:-}" != keep-running ] || exit 0
 sleep 1
 reboot -f

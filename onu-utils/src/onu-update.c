@@ -96,6 +96,7 @@
 #include "base64.h"
 #include "bootenv.h"
 #include "sha256.h"
+#include "single.h"
 #include "update.h"
 
 #define CHUNK 0x10000u
@@ -1758,6 +1759,13 @@ int main(int argc, char **argv)
 		return help();
 	if (!strcmp(cmd, "status") && argc == 2)
 		return cmd_status();
+	/* A board that holds one system: the new one goes over it (single.c). */
+	if ((!strcmp(cmd, "check") || !strcmp(cmd, "write")) && argc >= 3 && single_board(root)) {
+		int in = open_input(argv[2]);
+
+		return in < 0 ? 1 : single_write(root, in, argc == 4 && !strcmp(argv[3], "reset"),
+						 !strcmp(cmd, "check"));
+	}
 	if (!strcmp(cmd, "check") && argc == 3)
 		return cmd_check(argv[2]);
 	if (!strcmp(cmd, "write") && (argc == 3 || argc == 4) &&

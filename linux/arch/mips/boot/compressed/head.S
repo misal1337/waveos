@@ -14,6 +14,9 @@
 
 #include <asm/asm.h>
 #include <asm/regdef.h>
+#ifdef CONFIG_CPU_LEXRA_CACHE
+#include <asm/lexra-cctl.h>
+#endif
 
 	LEAF(start)
 	/* Save boot rom start args */
@@ -36,6 +39,25 @@
 	jalr	t9
 
 2:
+#ifdef CONFIG_CPU_LEXRA_CACHE
+	/*
+	 * The kernel was written through the data cache: put it in memory
+	 * before the instruction cache fetches it.
+	 */
+	.set	push
+	.set	noreorder
+	li	t0, LEXRA_CCTL_DCACHE_WB_INV
+	mtc0	zero, $20
+	mtc0	t0, $20
+	nop
+	nop
+	li	t0, LEXRA_CCTL_ICACHE_INV
+	mtc0	zero, $20
+	mtc0	t0, $20
+	nop
+	nop
+	.set	pop
+#endif
 	move	a0, s0
 	move	a1, s1
 	move	a2, s2

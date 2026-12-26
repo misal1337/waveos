@@ -1485,6 +1485,15 @@ export const es: Dictionary = {
       "La firma no coincide con el archivo: fue modificado después de firmarse. La ONU no lo escribirá.",
     uploadHintShipped:
       "El sistema {letter} contiene el firmware de fábrica de la ONU: el archivo update.bin lo borrará. Guarde primero una copia completa de la flash si cree que podría querer recuperarlo.",
+    oneRuns: "Versión en ejecución: {version}",
+    oneHint: "La nueva versión sustituye a la que se ejecuta. La ONU comprueba antes todo el archivo. Sirven WaveOS para esta ONU y el firmware del fabricante.",
+    oneReset: "Restaurar también los ajustes de fábrica",
+    oneResetHint: "Si está desactivado, se conservan todos los ajustes.",
+    oneFile: "{name} ({size}) se envía a la ONU.",
+    oneKeeps: "Los ajustes se conservan.",
+    oneResets: "Se borran todos los ajustes. Después la ONU estará en 192.168.0.1, usuario admin, sin contraseña.",
+    onePower: "No desenchufe la ONU hasta que vuelva, en unos dos minutos. No podrá arrancar si la actualización se interrumpe.",
+    oneWriting: "La versión {version} se ha comprobado y se está instalando. No desenchufe la ONU: se reinicia sola en unos dos minutos.",
     uploadHint:
       "El archivo update.bin se escribirá en el sistema {letter}, que no está en ejecución ahora. El sistema activo permanece intacto.",
     sending: "Enviando… {percent}",

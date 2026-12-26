@@ -5,7 +5,9 @@
  * The HTTP routes of the updates:
  *
  *   POST /api/firmware/upload    an update file as the request's body: it
- *                                goes into the bank that does not run
+ *                                goes into the bank that does not run, or
+ *                                over the one system of a board that holds
+ *                                one, with factory settings for "?reset=1"
  *   GET  /api/firmware/download  the running bank as an update file
  *   POST /api/firmware/try       start a bank once, the one the body names
  *                                or the other, by a restart
@@ -236,7 +238,7 @@ void firmware_upload(struct mg_connection *c, struct mg_http_message *hm)
 {
 	struct mg_str *cl = mg_http_get_header(hm, "Content-Length");
 	unsigned long long len = 0;
-	char num[24], pw[AUTH_SECRET_MAX + 1];
+	char num[24], reset[4] = "", pw[AUTH_SECRET_MAX + 1];
 	int fds[2], rc;
 
 	if (up.running || down.running) {
@@ -266,7 +268,9 @@ void firmware_upload(struct mg_connection *c, struct mg_http_message *hm)
 	rc = pipe2(fds, O_CLOEXEC) ? -errno : 0;
 	if (!rc) {
 		/* The reading end goes to onu-act, whatever comes of it. */
-		rc = bus_act_start("update_write", fds[0], pw, upload_ended, NULL);
+		mg_http_get_var(&hm->query, "reset", reset, sizeof(reset));
+		rc = bus_act_start(!strcmp(reset, "1") ? "update_write_reset" : "update_write",
+				   fds[0], pw, upload_ended, NULL);
 		if (rc)
 			close(fds[1]);
 	}

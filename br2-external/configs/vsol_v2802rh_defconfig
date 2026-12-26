@@ -49,13 +49,14 @@ BR2_OPTIMIZE_S=y
 
 # The kernel is the same tree, from the same archive, built with this
 # toolchain. Its configuration is rtl9602c_defconfig, and its
-# image the one the boot loader takes: a legacy U-Boot image, LZMA-compressed.
+# image one that unpacks itself, which mkflash.py makes a U-Boot image of.
 BR2_LINUX_KERNEL=y
 BR2_LINUX_KERNEL_CUSTOM_TARBALL=y
 BR2_LINUX_KERNEL_CUSTOM_TARBALL_LOCATION="file://$(OPEN_DFP_34X_2C_KERNEL_ARCHIVE)"
 BR2_LINUX_KERNEL_DEFCONFIG="rtl9602c"
 BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES="$(BR2_EXTERNAL_OPEN_DFP_34X_2C_PATH)/board/vsol_v2802rh/linux.fragment"
-BR2_LINUX_KERNEL_UIMAGE=y
+BR2_LINUX_KERNEL_IMAGE_TARGET_CUSTOM=y
+BR2_LINUX_KERNEL_IMAGE_TARGET_NAME="vmlinuz.bin"
 BR2_LINUX_KERNEL_LZMA=y
 
 # The root filesystem: BusyBox, dropbear and the files of the overlay.

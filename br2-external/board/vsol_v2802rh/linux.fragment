@@ -7,3 +7,7 @@ CONFIG_RTL9602C_BOARD_VSOL_V2802RH=y
 CONFIG_MIPS_CMDLINE_FROM_DTB=y
 # CONFIG_MIPS_CMDLINE_DTB_EXTEND is not set
 # CONFIG_PON_RTL8290C is not set
+# The kernel unpacks itself (mkflash.py says why): from here, behind the 0x80
+# bytes that mkflash.py puts in front, to the kernel's own address.
+CONFIG_ZBOOT_LOAD_ADDRESS=0x80900080
+CONFIG_KERNEL_LZMA=y

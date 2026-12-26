@@ -152,6 +152,7 @@ mount_config() {
 		mount -t tmpfs -o ro,nosuid,nodev,noexec,size=256k,mode=755 tmpfs "$ROOT/config"
 		return
 	fi
+	clear_strange "$ROOT/dev/$dev"
 	before=$RUN/onu-store.before
 	(umask 077 && onu-config slots "$ROOT/dev/$dev" >"$before")
 	case $? in
@@ -174,6 +175,48 @@ mount_config() {
 		return 1
 		;;
 	esac
+}
+
+# On a VSOL V2802RH, whose partition "config" the shipped firmware does not
+# know: erase it when it holds something that is no JFFS2, such as what
+# another firmware left there, since JFFS2 would refuse to mount it.
+clear_strange() {
+	grep -q '"osk"$' "$ROOT/proc/mtd" || return 0
+	[ "$(tr -d '\377' <"$1" | head -c 1 | wc -c)" -gt 0 ] || return 0
+	blocks=$(($(wc -c <"$1") / 4096))
+	n=0
+	while [ $n -lt $blocks ]; do
+		[ "$(dd if="$1" bs=4096 skip=$n count=1 2>/dev/null |
+			hexdump -n 2 -e '2/1 "%02x"')" != 1985 ] || return 0
+		n=$((n + 1))
+	done
+	log "the settings' partition held another firmware's data: erased"
+	flash_erase -q "$1" 0 0
+}
+
+# On a VSOL V2802RH: the shipped firmware keeps its settings at the end of the
+# flash, which this system never writes. When they are not what they were at
+# the last start, the shipped firmware ran in between, and this start is a
+# first one: the settings of before go, but not the identity, which comes from
+# the shipped firmware. Two readings have to agree before anything goes.
+SHIPPED=/config/onu-shipped-sum
+shipped_ran() {
+	dev=$(awk '$4 == "\"osk\"" { sub(":", "", $1); print $1 }' "$ROOT/proc/mtd" 2>/dev/null)
+	[ -n "$dev" ] && grep -q ' / squashfs ' "$ROOT/proc/mounts" || return 0
+	now=$(sha256sum <"$ROOT/dev/$dev") && [ -n "$now" ] || return 0
+	was=$(cat "$ROOT$SHIPPED" 2>/dev/null)
+	[ "$now" != "$was" ] || return 0
+	[ "$(sha256sum <"$ROOT/dev/$dev")" = "$now" ] || return 0
+	mount -o remount,rw "$ROOT/config" || return 0
+	if [ -n "$was" ]; then
+		log "the shipped firmware ran since the last start: factory settings"
+		rm -f "$ROOT$STORE_FILE" "$ROOT/config/hwopt.conf" "$ROOT/config/custom.sh" \
+			"$ROOT$FRESH"
+		rm -rf "$ROOT/config/init.d"
+	fi
+	echo "$now" >"$ROOT$SHIPPED"
+	sync
+	mount -o remount,ro "$ROOT/config"
 }
 
 # The store's KEY=VALUE lines; nothing for an empty store or none.
@@ -1060,7 +1103,11 @@ monitor() {
 }
 
 if [ -z "${ONU_STORE:-}" ] && [ "${1:-}" = load ]; then
-	mount_config || log "the partition \"config\" is not mounted"
+	if mount_config; then
+		shipped_ran
+	else
+		log "the partition \"config\" is not mounted"
+	fi
 fi
 STORE=$(store) || {
 	log "/config is not mounted: no store"

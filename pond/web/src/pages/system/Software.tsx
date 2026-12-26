@@ -49,6 +49,7 @@ import {
   otherBank,
   overShipped,
   shippedBank,
+  singleSystem,
   updateTarget,
   uploading,
 } from "../../lib/firmware";
@@ -573,6 +574,98 @@ function Update() {
   );
 }
 
+/*
+ * The update of an ONU whose flash holds one system: the file goes over the
+ * running one, after the ONU has checked all of it, and the ONU restarts by
+ * itself. The settings stay, unless factory settings are asked for.
+ */
+function SingleUpdate({ version }: { version: string | null }) {
+  const { t, lang } = useI18n();
+  const input = useRef<HTMLInputElement>(null);
+  const [share, setShare] = useState<number | null>(null);
+  const [reset, setReset] = useState(false);
+  const [written, setWritten] = useState<string | null>(null);
+  const confirm = useConfirm(
+    share !== null ? (
+      <Meter share={share} label={t("system.sending", { percent: percent(share, lang) })} />
+    ) : null,
+  );
+
+  async function write(file: File, secret: string) {
+    setShare(0);
+    try {
+      const progress = (sent: number, total: number) => setShare(total ? sent / total : 0);
+      setWritten(await uploadFirmware(file, secret, progress, reset));
+    } finally {
+      setShare(null);
+    }
+  }
+
+  function chosen(file: File) {
+    confirm.open({
+      title: t("system.update"),
+      body: (
+        <>
+          <p>{t("system.oneFile", { name: file.name, size: bytes(file.size, lang) })}</p>
+          <p>{t(reset ? "system.oneResets" : "system.oneKeeps")}</p>
+          <p className="flex items-start gap-2">
+            <CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+            {t("system.onePower")}
+          </p>
+        </>
+      ),
+      action: t("system.writeAction"),
+      danger: reset,
+      run: (secret) => write(file, secret),
+    });
+  }
+
+  return (
+    <Card title={t("system.update")}>
+      <p className="text-sm">{t("system.oneRuns", { version: version ?? "\u2013" })}</p>
+      <label className="label cursor-pointer justify-start gap-3 whitespace-normal">
+        <input
+          type="checkbox"
+          className="toggle toggle-sm"
+          checked={reset}
+          disabled={written !== null}
+          onChange={(e) => setReset(e.currentTarget.checked)}
+        />
+        <span>
+          <span className="text-sm">{t("system.oneReset")}</span>
+          <span className="block text-xs text-base-content/70">{t("system.oneResetHint")}</span>
+        </span>
+      </label>
+      <input
+        ref={input}
+        type="file"
+        accept=".img,.bin"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.currentTarget.files?.[0];
+          e.currentTarget.value = "";
+          if (file) chosen(file);
+        }}
+      />
+      <div>
+        <button
+          type="button"
+          className="btn btn-sm btn-primary"
+          disabled={share !== null || written !== null}
+          onClick={() => input.current?.click()}
+        >
+          <Upload className="size-4" />
+          {t("system.upload")}
+        </button>
+      </div>
+      {written !== null && (
+        <SaveState state="ok" message={t("system.oneWriting", { version: written })} />
+      )}
+      {confirm.dialog}
+    </Card>
+  );
+}
+
 /* What leaves the stick: the running system as an update file, and the whole flash. */
 function Copies() {
   const { t } = useI18n();
@@ -633,6 +726,16 @@ function HowUpdate() {
 
 export function SoftwarePage() {
   const { t } = useI18n();
+  const f = useFirmware().data;
+  if (f && singleSystem(f)) {
+    return (
+      <Page title={t("nav.software")} hint={t("system.oneHint")}>
+        <Stack>
+          <SingleUpdate version={f.banks[0]?.version ?? null} />
+        </Stack>
+      </Page>
+    );
+  }
   return (
     <Page title={t("nav.software")} hint={t("system.softwareHint")}>
       <Stack>
