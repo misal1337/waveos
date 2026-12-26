@@ -3407,7 +3407,7 @@ struct tc_vlan_filter {
 
 /* Add an ingress filter, in the switch only (skip_sw). */
 static int tc_filter_add_one(int ifindex, unsigned int prio,
-			 const struct tc_vlan_filter *f)
+			     const struct tc_vlan_filter *f)
 {
 	uint8_t req[1024] __aligned(4);
 	const uint16_t match_proto = f->match_proto ? f->match_proto :
@@ -4162,7 +4162,7 @@ struct tc_gact_rule {
 
 /* Add a flower rule of one gact action on an ingress, in the switch only. */
 static int tc_gact_add_one(int ifindex, unsigned int prio,
-		       const struct tc_gact_rule *r)
+			   const struct tc_gact_rule *r)
 {
 	static const uint8_t all[ETH_ALEN] = { 0xff, 0xff, 0xff,
 					       0xff, 0xff, 0xff };
@@ -5438,8 +5438,7 @@ static enum omci_status uni_rate_one(const char *port, uint64_t bytes_ps)
 	if (err) {
 		OMCI_WARN(
 			"uni: the kernel did not set the rate of %s to %llu bytes/s: %s",
-			port, (unsigned long long)bytes_ps,
-			strerror(-err));
+			port, (unsigned long long)bytes_ps, strerror(-err));
 		return OMCI_ERR_HW;
 	}
 	return OMCI_OK;

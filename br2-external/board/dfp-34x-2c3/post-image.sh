@@ -113,6 +113,12 @@ version=$(sed -n 's/^VERSION_ID=//p' "$root/etc/os-release" 2>/dev/null || true)
 "$python" "$(dirname "$0")/mkupdate.py" --board "$board" --version "$version" \
 	"$images/k0.uImage" "$images/r0.squashfs" "$images/update.bin" ||
 	die "mkupdate.py failed"
+# A board that is not installed from this package's page sets SKIP_WEB_INSTALL.
+if [ -n "${SKIP_WEB_INSTALL:-}" ]; then
+	rm -f "$images/web-install.tar"
+	exit 0
+fi
+
 "$python" "$(dirname "$0")/mkweb.py" --version "$version" --time "$epoch" \
 	"$images/k0.uImage" "$images/r0.squashfs" "$images/web-install.tar" ||
 	die "mkweb.py failed"

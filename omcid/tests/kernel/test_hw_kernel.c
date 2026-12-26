@@ -156,7 +156,8 @@ static void vlan_rules(void)
 	CHECK(!at("eth0", TC_PRIO_VLAN + 1, NULL) &&
 	      !at("pon", TC_PRIO_VLAN + 1, NULL));
 	CHECK(omci_hw_kernel_ops.vlan_apply(NULL, 0, &rejected) == OMCI_OK);
-	CHECK(!at("eth0", TC_PRIO_VLAN, NULL) && !at("pon", TC_PRIO_VLAN, NULL));
+	CHECK(!at("eth0", TC_PRIO_VLAN, NULL) &&
+	      !at("pon", TC_PRIO_VLAN, NULL));
 
 	const struct omci_hw_vlan_xlate apart = {
 		.kind = OMCI_HW_VLAN_CVID_XLATE,
@@ -179,7 +180,8 @@ static void vlan_rules(void)
 	CHECK(at("pon", TC_PRIO_VLAN, "modify id 410"));
 	CHECK(!at("pon", TC_PRIO_VLAN, "vlan_prio"));
 	CHECK(omci_hw_kernel_ops.vlan_apply(NULL, 0, &rejected) == OMCI_OK);
-	CHECK(!at("eth0", TC_PRIO_VLAN, NULL) && !at("pon", TC_PRIO_VLAN, NULL));
+	CHECK(!at("eth0", TC_PRIO_VLAN, NULL) &&
+	      !at("pon", TC_PRIO_VLAN, NULL));
 
 	const struct omci_hw_vlan_xlate zero = {
 		.kind = OMCI_HW_VLAN_CVID_XLATE,
@@ -197,7 +199,8 @@ static void vlan_rules(void)
 	CHECK(!at("eth0", TC_PRIO_VLAN, "modify"));
 	CHECK(at("pon", TC_PRIO_VLAN, "modify id 410"));
 	CHECK(omci_hw_kernel_ops.vlan_apply(NULL, 0, &rejected) == OMCI_OK);
-	CHECK(!at("eth0", TC_PRIO_VLAN, NULL) && !at("pon", TC_PRIO_VLAN, NULL));
+	CHECK(!at("eth0", TC_PRIO_VLAN, NULL) &&
+	      !at("pon", TC_PRIO_VLAN, NULL));
 
 	const struct omci_hw_vlan_xlate two[] = {
 		{ .kind = OMCI_HW_VLAN_SCVID_PUSH,
@@ -240,7 +243,8 @@ static void vlan_rules(void)
 	CHECK(at("eth0", TC_PRIO_VLAN + 2, "priority 4"));
 	CHECK(at("eth0", TC_PRIO_VLAN + 2, "push id 301"));
 	CHECK(omci_hw_kernel_ops.vlan_apply(NULL, 0, &rejected) == OMCI_OK);
-	CHECK(!at("eth0", TC_PRIO_VLAN, NULL) && !at("pon", TC_PRIO_VLAN, NULL));
+	CHECK(!at("eth0", TC_PRIO_VLAN, NULL) &&
+	      !at("pon", TC_PRIO_VLAN, NULL));
 
 	const struct omci_hw_vlan_xlate etype[] = {
 		{ .kind = OMCI_HW_VLAN_CVID_PUSH,
@@ -274,7 +278,8 @@ static void vlan_rules(void)
 	CHECK(at("pon", TC_PRIO_VLAN + 2, "modify id 410"));
 	CHECK(!at("pon", TC_PRIO_VLAN + 2, "vlan_ethtype"));
 	CHECK(omci_hw_kernel_ops.vlan_apply(NULL, 0, &rejected) == OMCI_OK);
-	CHECK(!at("eth0", TC_PRIO_VLAN, NULL) && !at("pon", TC_PRIO_VLAN, NULL));
+	CHECK(!at("eth0", TC_PRIO_VLAN, NULL) &&
+	      !at("pon", TC_PRIO_VLAN, NULL));
 }
 
 /*
@@ -375,7 +380,8 @@ static void leftover_drops(void)
 		"tc filter add dev eth0 ingress pref %u protocol 802.1Q flower vlan_id 98 action drop",
 		last);
 	sh(cmd);
-	CHECK(at("eth0", first, "vlan_id 99") && at("eth0", last, "vlan_id 98"));
+	CHECK(at("eth0", first, "vlan_id 99") &&
+	      at("eth0", last, "vlan_id 98"));
 	CHECK(omci_hw_kernel_ops.vlan_apply(NULL, 0, NULL) == OMCI_OK);
 	CHECK(!at("eth0", first, NULL) && !at("eth0", last, NULL));
 }
@@ -644,7 +650,7 @@ static void settle(void)
  */
 static void multicast_frames(void)
 {
-	static const char *const links[] = { "eth0",   "sfpx",	  "gem257",
+	static const char *const links[] = { "eth0",  "sfpx",	  "gem257",
 					     "gemx",  "gem257.5", "gemv",
 					     "other", "otherx" };
 	struct omci_hw_mcast_frame f;

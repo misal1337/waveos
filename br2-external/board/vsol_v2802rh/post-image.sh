@@ -8,10 +8,7 @@
 # another from the running one, so the update files are left out.
 set -eu
 export BOARD_COMPAT="vsol,v2802rh"
-export MKWEB_KERNEL_PART=0x1b0000
-export MKWEB_ROOTFS_PART=0x1e9000
-export MKWEB_SHIPPED_KERNEL=0x1b0000
-export MKWEB_SHIPPED_ROOTFS=0x1e9000
+export SKIP_WEB_INSTALL=1
 here=$(cd "$(dirname "$0")" && pwd)
 "$here/../dfp-34x-2c3/post-image.sh" "$@"
 cd "$1"

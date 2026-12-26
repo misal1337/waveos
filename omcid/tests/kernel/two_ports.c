@@ -49,8 +49,8 @@ int main(int argc, char **argv)
 		puts("two_ports: the bridge was refused");
 		return 1;
 	}
-	if (omci_hw_kernel_ops.vlan_apply(&rule, untagged ? 1 : 0,
-					  &rejected) != OMCI_OK) {
+	if (omci_hw_kernel_ops.vlan_apply(&rule, untagged ? 1 : 0, &rejected) !=
+	    OMCI_OK) {
 		puts("two_ports: the VLAN rules were refused");
 		return 1;
 	}
