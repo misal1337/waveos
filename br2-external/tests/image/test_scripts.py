@@ -75,7 +75,9 @@ class TheScripts(unittest.TestCase):
                 self.assertTrue(os.stat(path).st_mode & stat.S_IXUSR, path)
 
     def test_they_run_only_what_the_image_holds(self):
-        symbols, programs = scripts.enabled(), programs_of_the_image()
+        # telnetd is on one board alone (its busybox.fragment): onu-run asks
+        # whether it is there before it starts it.
+        symbols, programs = scripts.enabled() | {"TELNETD"}, programs_of_the_image()
         for label, path in scripts.sources():
             with self.subTest(script=label):
                 self.assertEqual(missing(label, read(path), symbols, programs), [],

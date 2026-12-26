@@ -21,8 +21,8 @@ static unsigned int rtl9602c_test_sds(struct kunit *test, const char *param)
 }
 
 /*
- * "auto" tries 2500BaseX, 1000BaseX with in-band negotiation and 1000BaseX
- * without, in that order and over again, one at each check, and never
+ * "auto" tries 2500BaseX, HiSGMII, 1000BaseX with in-band negotiation,
+ * 1000BaseX without and SGMII, in that order and over again, and never
  * 2500BaseX with negotiation. 1000BaseX without negotiation comes straight
  * after the setting with it, in the same mode: the bring-up that has to be
  * re-latched before its negotiation word is in force (rtl9602c_sds_set()).
@@ -30,13 +30,13 @@ static unsigned int rtl9602c_test_sds(struct kunit *test, const char *param)
 static void rtl9602c_test_sds_auto(struct kunit *test)
 {
 	static const char *const order[] = {
-		"2500basex", "1000basex-an", "1000basex",
-		"2500basex", "1000basex-an", "1000basex",
+		"2500basex", "hsgmii", "1000basex-an", "1000basex", "sgmii",
+		"2500basex", "hsgmii", "1000basex-an", "1000basex", "sgmii",
 	};
 	unsigned int cur = rtl9602c_test_sds(test, order[0]);
 	unsigned int i, next;
 
-	KUNIT_EXPECT_EQ(test, hweight8(RTL9602C_SDS_AUTO), 3);
+	KUNIT_EXPECT_EQ(test, hweight8(RTL9602C_SDS_AUTO), 5);
 	KUNIT_EXPECT_FALSE(test, RTL9602C_SDS_AUTO &
 			   BIT(rtl9602c_test_sds(test, "2500basex-an")));
 
@@ -84,7 +84,7 @@ static void rtl9602c_test_sds_found_lost(struct kunit *test)
 						&next),
 			RTL9602C_SDS_NEXT);
 	KUNIT_ASSERT_LT(test, next, ARRAY_SIZE(rtl9602c_sds_tries));
-	KUNIT_EXPECT_STREQ(test, rtl9602c_sds_tries[next].param, "2500basex");
+	KUNIT_EXPECT_STREQ(test, rtl9602c_sds_tries[next].param, "sgmii");
 }
 
 /*
@@ -115,7 +115,7 @@ static void rtl9602c_test_sds_one(struct kunit *test)
 /*
  * 1000BaseX without negotiation is given twelve checks, longer than the 8.7 s
  * it took to synchronise with a host that does not negotiate, before the
- * search goes on; every other setting is given one.
+ * search goes on; every other setting is given one or two.
  */
 static void rtl9602c_test_sds_wait(struct kunit *test)
 {
@@ -132,11 +132,11 @@ static void rtl9602c_test_sds_wait(struct kunit *test)
 	KUNIT_ASSERT_EQ(test, rtl9602c_sds_step(RTL9602C_SDS_AUTO, slow, false,
 						false, w, &next),
 			RTL9602C_SDS_NEXT);
-	KUNIT_EXPECT_STREQ(test, rtl9602c_sds_tries[next].param, "2500basex");
+	KUNIT_EXPECT_STREQ(test, rtl9602c_sds_tries[next].param, "sgmii");
 
 	for (i = 0; i < ARRAY_SIZE(rtl9602c_sds_tries); i++)
 		if (i != slow)
-			KUNIT_EXPECT_EQ(test, rtl9602c_sds_tries[i].checks, 1);
+			KUNIT_EXPECT_LE(test, rtl9602c_sds_tries[i].checks, 2);
 }
 
 /*

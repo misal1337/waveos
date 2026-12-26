@@ -49,7 +49,7 @@ static void rtl9602c_test_gphy_write(struct kunit *test)
 			0x0061a400u);
 }
 
-/* Page 0xa43, register 0x1a, as Realtek's PHY driver reads the link: 0xa434. */
+/* Page 0xa43, register 0x12, as Realtek's PHY driver reads the link: 0xa434. */
 static void rtl9602c_test_gphy_page(struct kunit *test)
 {
 	struct mii_bus *bus = rtl9602c_gphy_test_bus(test, 0);
@@ -57,7 +57,7 @@ static void rtl9602c_test_gphy_page(struct kunit *test)
 	KUNIT_EXPECT_EQ(test, rtl9602c_gphy_mdio_read(bus, 1, 0x1f), 0);
 	KUNIT_EXPECT_EQ(test, rtl9602c_gphy_mdio_write(bus, 1, 0x1f, 0xa43), 0);
 	KUNIT_EXPECT_EQ(test, rtl9602c_gphy_mdio_read(bus, 1, 0x1f), 0xa43);
-	KUNIT_EXPECT_EQ(test, rtl9602c_gphy_mdio_read(bus, 1, 0x1a), 0);
+	KUNIT_EXPECT_EQ(test, rtl9602c_gphy_mdio_read(bus, 1, 0x12), 0);
 	KUNIT_EXPECT_EQ(test, rtl9602c_gphy_test_reg(bus, RTL9602C_GPHY_CMD),
 			0x0021a434u);
 	KUNIT_EXPECT_EQ(test, rtl9602c_gphy_mdio_write(bus, 1, 0x1f, 0), 0);
