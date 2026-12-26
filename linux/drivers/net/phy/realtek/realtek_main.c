@@ -1321,6 +1321,15 @@ static int rtl822xb_config_init(struct phy_device *phydev)
 			    phy_read_mmd(phydev, MDIO_MMD_VEND2, 0xd044));
 	}
 
+	if (of_machine_is_compatible("vsol,v2802rh")) {
+		/* The port's light: on with any link, blinking with traffic */
+		phy_write_mmd(phydev, MDIO_MMD_VEND2, 0xd032, 0x00a7);
+		phy_write_mmd(phydev, MDIO_MMD_VEND2, 0xd034, 0x0004);
+		phy_write_mmd(phydev, MDIO_MMD_VEND2, 0xd036, 0x0020);
+		phy_write_mmd(phydev, MDIO_MMD_VEND2, 0xd040, 0x0901);
+		phy_write_mmd(phydev, MDIO_MMD_VEND2, 0xd044, 0x00f8);
+	}
+
 	return 0;
 }
 

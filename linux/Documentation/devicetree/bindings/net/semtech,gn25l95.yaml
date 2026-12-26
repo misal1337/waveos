@@ -36,6 +36,13 @@ properties:
       emits no light.
     maxItems: 1
 
+  semtech,host-calibrated:
+    type: boolean
+    description:
+      The part has no configuration of its own on this board. The host loads
+      the unit's calibration after every power-up, and the transmitter stays
+      off until it has.
+
 required:
   - compatible
   - reg

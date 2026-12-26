@@ -40,6 +40,10 @@ BOARD_BUDGETS = {
         "k0": ("k0.uImage", 0x200000),
         "r0": ("r0.squashfs", 0x530000),
     },
+    "vsol_v2802rh": {
+        "k0": ("k0.uImage", 0x1B0000),
+        "r0": ("r0.squashfs", 0x1E9000),
+    },
 }
 
 TOP = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))

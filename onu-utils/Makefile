@@ -28,7 +28,7 @@ $(BUILD)/%.o: %.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARN) -c -o $@ $<
 
-$(BUILD)/ponid: $(BUILD)/src/ponid.o $(BUILD)/src/factory.o
+$(BUILD)/ponid: $(BUILD)/src/ponid.o $(BUILD)/src/factory.o $(BUILD)/src/osk.o
 	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS) -lz
 
 $(BUILD)/pon: $(BUILD)/src/pon.o $(BUILD)/src/pondev.o $(BUILD)/src/genl.o \
@@ -123,6 +123,9 @@ $(BUILD)/test_update: $(BUILD)/tests/test_update.o $(BUILD)/src/bootenv.o \
 		      $(BUILD)/src/update.o $(BUILD)/src/sha256.o $(MONOCYPHER)
 	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS) -lz
 
+$(BUILD)/test_osk: $(BUILD)/tests/test_osk.o $(BUILD)/src/osk.o
+	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS)
+
 $(BUILD)/test_factory: $(BUILD)/tests/test_factory.o $(BUILD)/src/factory.o
 	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS) -lz
 
@@ -150,7 +153,7 @@ $(BUILD)/test_sshkey: $(BUILD)/tests/test_sshkey.o $(BUILD)/src/sshkey.o $(BUILD
 # test_genl asks the kernel it runs on, through a generic netlink socket;
 # test_onu_nl.sh sets filters on it, and test_onu_fw.sh puts a table of
 # nf_tables in place; both skip without the right to.
-check: $(BUILD)/onu-drop $(BUILD)/test_factory $(BUILD)/test_pondev $(BUILD)/test_genl \
+check: $(BUILD)/onu-drop $(BUILD)/test_factory $(BUILD)/test_osk $(BUILD)/test_pondev $(BUILD)/test_genl \
 	$(BUILD)/test_tcrule $(BUILD)/test_linkmsg $(BUILD)/test_dlparam $(BUILD)/onu-nl \
 	$(BUILD)/test_cfgstore $(BUILD)/onu-config $(BUILD)/mkslots $(BUILD)/test_update \
 	$(BUILD)/onu-update \
@@ -158,6 +161,7 @@ check: $(BUILD)/onu-drop $(BUILD)/test_factory $(BUILD)/test_pondev $(BUILD)/tes
 	$(BUILD)/test_fwmsg $(BUILD)/test_fwacl $(BUILD)/onu-fw $(BUILD)/test_sshkey \
 	$(BUILD)/onu-apply
 	$(BUILD)/test_factory
+	$(BUILD)/test_osk
 	$(BUILD)/test_pondev
 	$(BUILD)/test_genl
 	$(BUILD)/test_tcrule

@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-FileCopyrightText: 2026 misal1337
+#
+# The VSOL V2802RH's built-in device tree. Its command line is the device
+# tree's alone: the boot loader's names the shipped firmware's root.
+CONFIG_RTL9602C_BOARD_VSOL_V2802RH=y
+CONFIG_MIPS_CMDLINE_FROM_DTB=y
+# CONFIG_MIPS_CMDLINE_DTB_EXTEND is not set
+# CONFIG_PON_RTL8290C is not set

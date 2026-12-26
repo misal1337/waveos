@@ -23,6 +23,13 @@
  * module it does not know (CONFIG_RTL9602C_OPTICS_RO), leaves the part as it
  * is, and the driver then only reads it.
  *
+ * On some boards, such as the VSOL V2802RH, the part has no configuration of
+ * its own at power-up: the board keeps the unit's calibration in its flash and
+ * the host loads it ("semtech,host-calibrated" in the node).  User space writes
+ * the unit's 1024 bytes to the "calibration" attribute at boot, and until the
+ * part has taken them the optics refuse to start, so that the transmitter is
+ * never released uncalibrated (gn25l95_calibrate()).
+ *
  * The hwmon reads, the debugfs views and the MAC's operations drive the same
  * registers, and the hwmon core and the I2C core each serialize their own
  * callers only. So every user holds the driver's lock for its whole
@@ -45,9 +52,11 @@
 #include <linux/module.h>
 #include <linux/mutex.h>
 #include <linux/pon.h>
+#include <linux/property.h>
 #include <linux/seq_file.h>
 #include <linux/string.h>
 #include <linux/swab.h>
+#include <linux/sysfs.h>
 #include <linux/uaccess.h>
 
 /*
@@ -67,6 +76,18 @@
 
 /* Transmit power level modes 0 to 2; see "Transmit power levelling" below. */
 #define GN25L95_LEVEL_MODES	3
+
+/*
+ * The calibration a host loads: eight slots of 128 bytes, which are A0h 0-255,
+ * A2h 0-127, and A2h 128-255 of the tables 1, 2, 4, 5 and 6.
+ */
+#define GN25L95_CAL_SIZE	1024
+#define GN25L95_CAL_A2		0x100
+#define GN25L95_CAL_TABLE1	0x180
+#define GN25L95_CAL_TABLE2	0x200
+#define GN25L95_CAL_TABLE4	0x280
+#define GN25L95_CAL_TABLE5	0x300
+#define GN25L95_CAL_TABLE6	0x380
 
 /**
  * enum gn25l95_ddm - the diagnostics of SFF-8472, in A2h order
@@ -125,6 +146,10 @@ enum gn25l95_limit {
  *	@t2_eectl and @t2_tabsel, EEPROM_CTRL and the page select as found
  * @t2_eectl: EEPROM_CTRL as found by t2write's "open"
  * @t2_tabsel: the page select as found by t2write's "open"
+ * @host_cal: the host loads the part's calibration
+ * @calibrated: with @host_cal, the part has taken the calibration
+ * @cal_len: how much of @cal has been written
+ * @cal: the unit's calibration as user space writes it
  *
  * Every field after @hwmon is under @lock.
  */
@@ -146,6 +171,10 @@ struct gn25l95 {
 	bool t2_open;
 	u8 t2_eectl;
 	u8 t2_tabsel;
+	bool host_cal;
+	bool calibrated;
+	size_t cal_len;
+	u8 cal[GN25L95_CAL_SIZE];
 };
 
 /*
@@ -778,6 +807,205 @@ out:
 	return err;
 }
 
+/*
+ * Set @set in the register @reg, which keeps its other bits.
+ */
+static int gn25l95_set_bits(struct gn25l95 *gn, u16 reg, u8 set)
+{
+	u8 v;
+
+	return gn25l95_read(gn, reg, &v) ?: gn25l95_write(gn, reg, v | set);
+}
+
+/* Write @len bytes of @from to the registers from @reg on. */
+static int gn25l95_write_run(struct gn25l95 *gn, u16 reg, const u8 *from,
+			     unsigned int len)
+{
+	unsigned int i;
+	int err = 0;
+
+	for (i = 0; i < len && !err; i++)
+		err = gn25l95_write(gn, reg + i, from[i]);
+	return err;
+}
+
+/* Show the table @table at A2h 128-255. */
+static int gn25l95_table(struct gn25l95 *gn, u8 table)
+{
+	return gn25l95_write(gn, GN25L95_A2 + GN25L95_A2_PAGE, table);
+}
+
+/*
+ * Tell the part from those of the GN28L9x family, which answer at the same
+ * addresses and have other registers, by the marks the latter carry in the
+ * page ffh, and by the start of table 2, which a part that has been
+ * calibrated since its power-up has from the calibration.
+ */
+static int gn25l95_is_it(struct gn25l95 *gn)
+{
+	const u16 a2 = GN25L95_A2;
+	u8 id[3], t2;
+	int err;
+
+	err = gn25l95_table(gn, 0xff) ?:
+	      gn25l95_read(gn, a2 + 0x80, &id[0]) ?:
+	      gn25l95_read(gn, a2 + 0x85, &id[1]) ?:
+	      gn25l95_read(gn, a2 + 0x86, &id[2]) ?:
+	      gn25l95_table(gn, 0x02) ?:
+	      gn25l95_read(gn, a2 + 0xd1, &t2);
+	if (err)
+		return err;
+	if ((id[0] == 0xa1 && !id[1] && !id[2]) ||
+	    (id[0] == 'G' && id[1] == '9' && id[2] >= '6' && id[2] <= '8') ||
+	    ((t2 & 0xf0) != 0xa0 && t2 != gn->cal[GN25L95_CAL_TABLE2 + 0x51])) {
+		dev_err(&gn->client->dev,
+			"not the part the calibration is for (%3ph, %02x)\n", id, t2);
+		return -ENODEV;
+	}
+	return 0;
+}
+
+/*
+ * Load the unit's calibration into the part, under the driver's lock and with
+ * TX_DISABLE asserted.  The order and the values are those with which the
+ * VSOL V2802RH was measured to reach O5, at a bias of 14.5 mA and 1.8 mW
+ * (gn25l95_cal_logic.c of the OpenWrt port of that board, GPL-2.0-only, by
+ * AliLostInTheDark and others): the tables 4, 5, 6 and 2; D2h-E7h of table 2
+ * once more, after the rest of the table; the thresholds and constants of A2h;
+ * the DACs of table 1; a pulse of the soft transmit disable; the safe start-up
+ * and the password; and last BBh and C4h of table 2, the receiver's loss of
+ * signal among them.
+ */
+static int __gn25l95_calibrate(struct gn25l95 *gn)
+{
+	static const struct {
+		u8 table;
+		u16 at;
+	} tables[] = {
+		{ 4, GN25L95_CAL_TABLE4 }, { 5, GN25L95_CAL_TABLE5 },
+		{ 6, GN25L95_CAL_TABLE6 }, { 2, GN25L95_CAL_TABLE2 },
+	};
+	static const u8 single[] = { 0x6f, 0x72, 0x78, 0x79 };
+	static const u8 password[] = { 0xff, 0xff, 0xff, 0xff };
+	const u16 a2 = GN25L95_A2;
+	const u8 *cal = gn->cal;
+	unsigned int i;
+	u8 v, bb;
+	int err;
+
+	for (i = 0; i < ARRAY_SIZE(tables); i++) {
+		err = gn25l95_table(gn, tables[i].table) ?:
+		      gn25l95_write_run(gn, a2 + 0x80, cal + tables[i].at, 0x80);
+		if (err)
+			return err;
+	}
+	/* Table 2 is shown still. */
+	err = gn25l95_write_run(gn, a2 + 0xd2, cal + GN25L95_CAL_TABLE2 + 0x52, 0x16) ?:
+	      gn25l95_write_run(gn, a2, cal + GN25L95_CAL_A2, 0x50);
+	for (i = 0; i < ARRAY_SIZE(single) && !err; i++)
+		err = gn25l95_write(gn, a2 + single[i], cal[GN25L95_CAL_A2 + single[i]]);
+	if (err)
+		return err;
+
+	err = gn25l95_table(gn, 1) ?:
+	      gn25l95_write(gn, a2 + 0xf8, cal[GN25L95_CAL_TABLE1 + 0x78]) ?:
+	      gn25l95_set_bits(gn, a2 + 0xf9, 0xc0) ?:
+	      gn25l95_write(gn, a2 + 0xfc, cal[GN25L95_CAL_TABLE1 + 0x7c]) ?:
+	      gn25l95_set_bits(gn, a2 + 0xfd, 0xc0) ?:
+	      gn25l95_read(gn, a2 + 0x6e, &v) ?:
+	      gn25l95_write(gn, a2 + 0x6e, v | BIT(6)) ?:
+	      gn25l95_write(gn, a2 + 0x6e, v & ~BIT(6));
+	if (err)
+		return err;
+
+	err = gn25l95_table(gn, 2) ?:
+	      gn25l95_write(gn, a2 + 0xa0, 0x6a) ?:
+	      gn25l95_write_run(gn, a2 + GN25L95_A2_PASSWORD, password, sizeof(password)) ?:
+	      gn25l95_table(gn, 2) ?:
+	      gn25l95_set_bits(gn, a2 + 0xbb, BIT(0)) ?:
+	      gn25l95_read(gn, a2 + 0xbb, &bb);
+	if (err)
+		return err;
+	if (bb != (cal[GN25L95_CAL_TABLE2 + 0x3b] | BIT(0))) {
+		dev_err(&gn->client->dev,
+			"the calibration did not take: BBh is %02x, not %02x\n",
+			bb, cal[GN25L95_CAL_TABLE2 + 0x3b] | BIT(0));
+		return -EIO;
+	}
+	return gn25l95_table(gn, 2) ?:
+	       gn25l95_write(gn, a2 + 0xc4, 0x7f) ?:
+	       gn25l95_write(gn, 0x7f, cal[0x7f]);
+}
+
+/*
+ * Check the unit's calibration and load it.  A part that has taken one keeps
+ * it until its power goes, and is not written again while the laser may be on.
+ */
+static int gn25l95_calibrate(struct gn25l95 *gn)
+{
+	struct device *dev = &gn->client->dev;
+	int err;
+
+	if (gn->calibrated)
+		return -EALREADY;
+	/* An erased or a zeroed table 2 is no unit's. */
+	if (!memchr_inv(gn->cal + GN25L95_CAL_TABLE2, 0xff, 0x80) ||
+	    !memchr_inv(gn->cal + GN25L95_CAL_TABLE2, 0x00, 0x80)) {
+		dev_err(dev, "the calibration is empty\n");
+		return -EINVAL;
+	}
+	/* The MAC has not started the optics yet, so the line is as at probe. */
+	gpiod_set_value_cansleep(gn->tx_disable, 1);
+	err = gn25l95_is_it(gn) ?: __gn25l95_calibrate(gn);
+	if (err) {
+		dev_err(dev, "not calibrated (%pe); the transmitter stays off\n",
+			ERR_PTR(err));
+		return err;
+	}
+	gn->calibrated = true;
+	dev_info(dev, "calibrated with this unit's own values\n");
+	return 0;
+}
+
+static ssize_t calibration_write(struct file *filp, struct kobject *kobj,
+				 const struct bin_attribute *attr, char *buf,
+				 loff_t off, size_t count)
+{
+	struct gn25l95 *gn = dev_get_drvdata(kobj_to_dev(kobj));
+	int err;
+
+	guard(gn25l95)(gn);
+	if (off == 0)
+		gn->cal_len = 0;
+	/* In order and without a gap, so that no byte is left from before. */
+	if (off != gn->cal_len || count > GN25L95_CAL_SIZE - gn->cal_len)
+		return -EINVAL;
+	memcpy(gn->cal + off, buf, count);
+	gn->cal_len += count;
+	if (gn->cal_len == GN25L95_CAL_SIZE) {
+		err = gn25l95_calibrate(gn);
+		if (err)
+			return err;
+	}
+	return count;
+}
+
+static const struct bin_attribute gn25l95_cal_attr = {
+	.attr = {
+		.name = "calibration",
+		.mode = 0200,
+	},
+	.size = GN25L95_CAL_SIZE,
+	.write = calibration_write,
+};
+
+static void gn25l95_cal_remove(void *data)
+{
+	struct device *dev = data;
+
+	sysfs_remove_bin_file(&dev->kobj, &gn25l95_cal_attr);
+}
+
 /**
  * gn25l95_start() - put the module's factory configuration back
  * @optics: &gn25l95.optics
@@ -812,7 +1040,8 @@ out:
  *
  * Context: process context.  May sleep.
  * Return: 0 when the module runs its factory configuration or the bus refuses
- * writes; -EPERM when table writes would reach the EEPROM; -EIO when the loop
+ * writes; -ENODATA on a host-calibrated part without its calibration; -EPERM
+ * when table writes would reach the EEPROM; -EIO when the loop
  * or the set point does not read back as written; otherwise the error of a
  * failed transfer.
  */
@@ -821,6 +1050,19 @@ static int gn25l95_start(struct pon_optics *optics)
 	struct gn25l95 *gn = container_of(optics, struct gn25l95, optics);
 
 	guard(gn25l95)(gn);
+	/*
+	 * The calibration that the host loaded is the whole configuration, and
+	 * nothing changes it afterwards: no transmit power level but mode 0 is
+	 * set, as @ref stays false.  Without it the transmitter must stay off.
+	 */
+	if (gn->host_cal) {
+		if (!gn->calibrated) {
+			dev_err(&gn->client->dev,
+				"no calibration of this unit: the transmitter stays off\n");
+			return -ENODATA;
+		}
+		return 0;
+	}
 	return gn25l95_refused(gn, __gn25l95_factory(gn));
 }
 
@@ -1242,6 +1484,14 @@ static int gn25l95_probe(struct i2c_client *client)
 	gn->a2 = devm_i2c_new_dummy_device(dev, client->adapter, client->addr + 1);
 	if (IS_ERR(gn->a2))
 		return dev_err_probe(dev, PTR_ERR(gn->a2), "cannot take the A2h address\n");
+
+	gn->host_cal = device_property_read_bool(dev, "semtech,host-calibrated");
+	if (gn->host_cal) {
+		err = sysfs_create_bin_file(&dev->kobj, &gn25l95_cal_attr) ?:
+		      devm_add_action_or_reset(dev, gn25l95_cal_remove, dev);
+		if (err)
+			return err;
+	}
 
 	err = gn25l95_hwmon_register(gn);
 	if (err)

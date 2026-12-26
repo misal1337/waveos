@@ -278,6 +278,15 @@ if [ -w /sys/bus/i2c/devices/0-0050/calibration ]; then
 	fi
 fi
 
+# The same on a VSOL V2802RH, which keeps the unit's calibration of its GN25L95
+# in a file of the partition "osk". The driver leaves the laser off without it.
+if grep -q '"osk"$' /proc/mtd; then
+	ponid -c >/run/laser.cal &&
+		cat /run/laser.cal >/sys/bus/i2c/devices/0-0050/calibration ||
+		warn "the laser has no calibration of this unit and stays off"
+	rm -f /run/laser.cal
+fi
+
 # The identity to the PON driver, which takes it before the PON comes up.
 onu-apply identity || warn "the PON stays down"
 
@@ -413,13 +422,14 @@ onu-update digest >/dev/null 2>&1 &
 # browser's.
 {
 	echo
-	echo "Ubiquiti Wave Fiber ONU: Linux $(uname -r) on RTL9601D + RTL8221B (2.5GbE)"
+	. /etc/os-release
+	echo "$PRETTY_NAME: Linux $(uname -r) on RTL9601D + RTL8221B (2.5GbE)"
 	untagged=
 	[ "$PVID" = "$MGMT_VLAN" ] && untagged=", and untagged"
 	echo "open-dfp-34x-2c: ssh on $MGMT_ADDRESS (VLAN $MGMT_VLAN$untagged)${data:+ and $DATA_ADDRESS (sfp)}"
 	[ -r /run/pond/tls.key ] && pond -k /run/pond/tls.key -c /run/pond/tls.own -F "$mgmt" |
 		sed 's/^\([^ ]*\) SHA-256 \([^ ]*\) until \([^T]*\).*$/open-dfp-34x-2c: the panel on https:\/\/\1\/, certificate SHA-256 \2, valid until \3/'
-	echo "Ubiquiti Wave Fiber ONU: ready"
+	echo "$PRETTY_NAME: ready"
 } >/dev/console
 
 # Start Ubiquiti Hardware Monitors (LEDs & Reset Button)

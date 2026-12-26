@@ -1603,6 +1603,13 @@ enum rtl9602c_ptp_tc {
 #define RTL9602C_PADMUX_GPIO_EN_TX_DISABLE		13
 #define RTL9602C_PADMUX_GPIO_EN		0x48
 
+/*
+ * The pad function enables, which the I2C master's driver sets a bit of too.
+ * The optics bit routes the pads of the optics' front end; not verified.
+ */
+#define RTL9602C_PADMUX_FUNC_EN		0x023018
+#define RTL9602C_PADMUX_FUNC_EN_OPTICS	BIT(19)
+
 #include <linux/i2c.h>
 #include <linux/platform_data/i2c-rtl9602c.h>
 #include <linux/ptp_clock_kernel.h>

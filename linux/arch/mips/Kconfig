@@ -1098,6 +1098,14 @@ config RTL9602C_BOARD_UBNT_WAVE_FIBER
 	  flash, RTL8221B 2.5GbE PHY, and RTL8290C BOSA. Selects the
 	  ubnt-wave-fiber-onu built-in device tree and board GPIO padmux.
 
+config RTL9602C_BOARD_VSOL_V2802RH
+	bool "VSOL V2802RH"
+	help
+	  Build for the VSOL V2802RH GPON ONU based on the Realtek RTL9601D
+	  SoC with 32 MiB DRAM, 4 MiB SPI NOR flash, RTL8221B 2.5GbE PHY and
+	  a GN25L95 laser driver that the host calibrates. Selects the
+	  vsol-v2802rh built-in device tree and board GPIO padmux.
+
 endchoice
 
 config FIT_IMAGE_FDT_EPM5

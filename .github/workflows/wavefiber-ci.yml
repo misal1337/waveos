@@ -23,6 +23,13 @@ on:
         type: string
         default: ''
 
+      board:
+        description: 'The board to build for'
+        required: false
+        type: choice
+        options: [ubnt_wave_fiber_onu, vsol_v2802rh]
+        default: ubnt_wave_fiber_onu
+
 permissions:
   contents: read
 
@@ -117,9 +124,9 @@ jobs:
             !build/dl
           # The kernel is last in the key: a tree is saved for each, so that the
           # kernel is built once, and a new one starts from the last tree.
-          key: tree-${{ steps.tree.outputs.overlay }}-${{ hashFiles('Makefile', 'buildroot/**', 'br2-external/package/**', 'br2-external/configs/**', 'br2-external/toolchain/**', 'br2-external/board/**', '!br2-external/board/*/overlay/**', '!br2-external/tests/**') }}-${{ steps.tree.outputs.linux }}
+          key: tree-${{ inputs.board == 'vsol_v2802rh' && 'vsol-' || '' }}${{ steps.tree.outputs.overlay }}-${{ hashFiles('Makefile', 'buildroot/**', 'br2-external/package/**', 'br2-external/configs/**', 'br2-external/toolchain/**', 'br2-external/board/**', '!br2-external/board/*/overlay/**', '!br2-external/tests/**') }}-${{ steps.tree.outputs.linux }}
           restore-keys: |
-            tree-${{ steps.tree.outputs.overlay }}-${{ hashFiles('Makefile', 'buildroot/**', 'br2-external/package/**', 'br2-external/configs/**', 'br2-external/toolchain/**', 'br2-external/board/**', '!br2-external/board/*/overlay/**', '!br2-external/tests/**') }}
+            tree-${{ inputs.board == 'vsol_v2802rh' && 'vsol-' || '' }}${{ steps.tree.outputs.overlay }}-${{ hashFiles('Makefile', 'buildroot/**', 'br2-external/package/**', 'br2-external/configs/**', 'br2-external/toolchain/**', 'br2-external/board/**', '!br2-external/board/*/overlay/**', '!br2-external/tests/**') }}
 
       # The image names the tag of its commit as its version (post-build.sh). A
       # commit is tagged once its image and its checks are good, so the tag is
@@ -134,10 +141,32 @@ jobs:
       - name: Build Wave Fiber ONU Firmware
         env:
           TOOLCHAIN_REPOSITORY: saquili/open-dfp-34x-2c
+          BOARD: ${{ inputs.board || 'ubnt_wave_fiber_onu' }}
         run: |
-          make BOARD=ubnt_wave_fiber_onu
+          make BOARD="${BOARD}"
+
+      # The same system to try from memory, which writes nothing to the flash.
+      - name: Build the image for a start from memory
+        if: inputs.board == 'vsol_v2802rh'
+        run: |
+          make ram-image RAM_DIAG=no OPEN_DFP_34X_2C_RAM_KCONFIG="--disable RTL9602C_BOARD_DFP_34X_2C3 --enable RTL9602C_BOARD_VSOL_V2802RH --disable MIPS_CMDLINE_DTB_EXTEND --enable MIPS_CMDLINE_FROM_DTB --disable PON_RTL8290C"
+          grep -E 'RTL9602C_BOARD|MIPS_CMDLINE|RTL8290C|CONFIG_INITRAMFS' build/ram/kernel/.config
+          grep -E 'RTL9602C_BOARD|MIPS_CMDLINE|RTL8290C' build/image/build/linux-custom/.config
+          ls -l build/ram/kernel/vmlinux build/ram/kernel/arch/mips/boot/
+
+      - name: Upload the VSOL V2802RH's images
+        if: inputs.board == 'vsol_v2802rh'
+        uses: actions/upload-artifact@v4
+        with:
+          name: vsol-v2802rh-firmware
+          path: |
+            build/image/images/flash.bin
+            build/image/images/ram.uImage
+            build/image/images/SHA256SUMS
+          if-no-files-found: error
 
       - name: Upload Firmware Artifacts
+        if: inputs.board != 'vsol_v2802rh'
         uses: actions/upload-artifact@v4
         with:
           name: wave-fiber-onu-firmware

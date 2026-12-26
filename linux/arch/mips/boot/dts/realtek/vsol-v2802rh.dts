@@ -1,0 +1,192 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * VSOL V2802RH: a GPON ONU built on the Realtek RTL9601D with 32 MiB of DRAM
+ * and 4 MiB of SPI NOR flash, a 2.5 Gigabit port on an RTL8221B and a Gigabit
+ * port on the SoC's own PHY, which this tree leaves out.
+ *
+ * The lines and the flash map are those the OpenWrt ports of the board found
+ * on it (rtl9601d_v2802rh.dts, AliLostInTheDark/openwrt-rtkpon); nothing here
+ * has been measured by this project.
+ */
+
+/dts-v1/;
+
+#include <dt-bindings/input/linux-event-codes.h>
+#include "rtl9602c.dtsi"
+
+/ {
+	model = "VSOL V2802RH";
+	compatible = "vsol,v2802rh", "realtek,rtl9602c";
+
+	memory@0 {
+		device_type = "memory";
+		reg = <0x00000000 0x02000000>;
+	};
+
+	/* As on the ODI DFP-34X-2C3, which has as much memory. */
+	reserved-memory {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+
+		ramoops@16ef000 {
+			compatible = "ramoops";
+			reg = <0x016ef000 0x10000>;
+			console-size = <0x8000>;
+			record-size = <0x4000>;
+			ecc-size = <16>;
+			no-map;
+		};
+
+		pbo_ds: pbo@16ff000 {
+			reg = <0x016ff000 0x101000>;
+			no-map;
+		};
+
+		pbo_us: pbo@1eff000 {
+			reg = <0x01eff000 0x101000>;
+			no-map;
+		};
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		led-power {
+			label = "power:green";
+			gpios = <&gpio1 9 GPIO_ACTIVE_LOW>;
+			default-state = "on";
+		};
+
+		led-pon {
+			label = "pon:green";
+			gpios = <&gpio1 3 GPIO_ACTIVE_LOW>;
+			default-state = "off";
+		};
+
+		led-los {
+			label = "los:red";
+			gpios = <&gpio0 26 GPIO_ACTIVE_LOW>;
+			default-state = "off";
+		};
+	};
+
+	chosen {
+		stdout-path = &uart0;
+		/*
+		 * The whole command line: the kernel of this board leaves the
+		 * boot loader's out, which is written for the shipped firmware.
+		 * 31:5 is the partition r0, the sixth below.
+		 */
+		bootargs = "panic=10 console=ttyS0,115200 root=31:5 rootfstype=squashfs";
+	};
+
+	mdio {
+		compatible = "virtual,mdio-gpio";
+		#address-cells = <1>;
+		#size-cells = <0>;
+		gpios = <&gpio0 5 GPIO_ACTIVE_HIGH>, /* MDC */
+			<&gpio0 10 GPIO_ACTIVE_HIGH>; /* MDIO */
+
+		phy7: ethernet-phy@7 {
+			reg = <7>;
+			reset-gpios = <&gpio0 27 GPIO_ACTIVE_LOW>;
+			reset-assert-us = <30000>;
+			reset-deassert-us = <100000>;
+		};
+	};
+};
+
+&spi {
+	status = "okay";
+
+	flash@0 {
+		compatible = "jedec,spi-nor";
+		reg = <0>;
+
+		/*
+		 * One system, which the boot loader starts at 0x27000. What
+		 * the shipped firmware keeps of the unit, "mib" and "osk", and
+		 * the boot loader are never written. The boot loader's
+		 * environment has a name of its own here, so that no program
+		 * takes it for one that switches banks.
+		 */
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			partition@0 {
+				label = "boot";
+				reg = <0x000000 0x021000>;
+				read-only;
+			};
+
+			partition@21000 {
+				label = "uenv";
+				reg = <0x021000 0x002000>;
+				read-only;
+			};
+
+			partition@23000 {
+				label = "uenv2";
+				reg = <0x023000 0x002000>;
+				read-only;
+			};
+
+			/* The shipped firmware's settings: serial number, MAC */
+			partition@25000 {
+				label = "mib";
+				reg = <0x025000 0x002000>;
+				read-only;
+			};
+
+			partition@27000 {
+				label = "k0";
+				reg = <0x027000 0x1b0000>;
+			};
+
+			partition@1d7000 {
+				label = "r0";
+				reg = <0x1d7000 0x1e9000>;
+			};
+
+			/* This system's settings */
+			partition@3c0000 {
+				label = "config";
+				reg = <0x3c0000 0x020000>;
+			};
+
+			/* The unit's laser calibration */
+			partition@3e0000 {
+				label = "osk";
+				reg = <0x3e0000 0x020000>;
+				read-only;
+			};
+		};
+	};
+};
+
+&switch {
+	memory-region = <&pbo_us>, <&pbo_ds>;
+	memory-region-names = "pbo-us", "pbo-ds";
+	realtek,pon-optics = <&laser>;
+
+	ports {
+		port@0 {
+			label = "eth0";
+			phy-handle = <&phy7>;
+			phy-mode = "2500base-x";
+			/delete-node/ fixed-link;
+		};
+	};
+};
+
+&switch_i2c {
+	laser: laser-driver@50 {
+		compatible = "semtech,gn25l95";
+		reg = <0x50>;
+		semtech,host-calibrated;
+		tx-disable-gpios = <&gpio0 13 GPIO_ACTIVE_HIGH>;
+	};
+};

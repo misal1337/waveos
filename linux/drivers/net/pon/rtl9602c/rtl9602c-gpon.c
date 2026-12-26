@@ -154,10 +154,13 @@ static void rtl9602c_pon_analog_init(struct rtl9602c_pon *p)
 	 * Enable the analog front end of the clock recovery (not verified), and
 	 * set SD_POR: with the optics' loss-of-signal output as the module's
 	 * maker configures it, the receiver detects the signal only with SD_POR
-	 * set (measured).
+	 * set (measured). On a VSOL V2802RH it is clear, as in the OpenWrt port
+	 * that reached O5 on that board.
 	 */
 	{
-		u32 sd_por = of_machine_is_compatible("ubnt,wave-fiber-onu") ? 0 : RTL9602C_SERDES_ANA_RX_CFG_SD_POR;
+		u32 sd_por = of_machine_is_compatible("ubnt,wave-fiber-onu") ||
+			     of_machine_is_compatible("vsol,v2802rh") ?
+			     0 : RTL9602C_SERDES_ANA_RX_CFG_SD_POR;
 		rtl9602c_pon_rmw(p, RTL9602C_SERDES_ANA_RX_CFG,
 				 RTL9602C_SERDES_ANA_RX_CFG_CDR_AFE | RTL9602C_SERDES_ANA_RX_CFG_SD_POR,
 			     RTL9602C_SERDES_ANA_RX_CFG_CDR_AFE | sd_por);

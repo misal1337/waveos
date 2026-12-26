@@ -155,6 +155,12 @@ static bool rtl9602c_optics_identify(struct rtl9602c_priv *p)
 	unsigned int i;
 	int err;
 
+	/* Its optics, on the board, have no header until they are calibrated. */
+	if (of_machine_is_compatible("vsol,v2802rh")) {
+		WRITE_ONCE(p->optics_known, true);
+		return true;
+	}
+
 	rtl9602c_i2c_lock(p);
 	err = rtl9602c_optics_field(p, 20, name, 16) ?:
 	      rtl9602c_optics_field(p, 40, part, 16);
@@ -244,8 +250,13 @@ int rtl9602c_optics_i2c_add(struct rtl9602c_priv *p)
 	struct device_node *np;
 
 	INIT_DELAYED_WORK(&p->optics_id_work, rtl9602c_optics_id_work);
-	if (of_machine_is_compatible("ubnt,wave-fiber-onu"))
+	if (of_machine_is_compatible("ubnt,wave-fiber-onu") ||
+	    of_machine_is_compatible("vsol,v2802rh"))
 		WRITE_ONCE(p->optics_known, true);
+	/* Its boot loader is not known to do this; before the master's driver. */
+	if (of_machine_is_compatible("vsol,v2802rh"))
+		rtl9602c_rmw(p, RTL9602C_PADMUX_FUNC_EN, 0,
+			     RTL9602C_PADMUX_FUNC_EN_OPTICS);
 	p->i2c.reg = p->reg;
 	p->i2c.priv = p;
 	p->i2c.writable = rtl9602c_optics_writable;

@@ -1,0 +1,43 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-FileCopyrightText: 2026 misal1337
+#
+# VSOL V2802RH: the PON light is on in operation and blinks while the OLT has
+# not let the ONU in; the LOS light is on without light from the fibre. The
+# name is the one the boot script starts on every board.
+
+LEDS=/sys/class/leds
+on=0
+
+led() {
+	echo "$2" >"$LEDS/$1/brightness" 2>/dev/null
+}
+
+while :; do
+	rx=
+	for p in /sys/class/hwmon/hwmon*/power2_input; do
+		[ ! -r "$p" ] || read -r rx 2>/dev/null <"$p"
+	done
+	case $rx in
+	"" | *[!0-9]*) rx=0 ;;
+	esac
+	case $(pon -s 2>/dev/null) in
+	*"O5 operation"*)
+		led pon:green 1
+		led los:red 0
+		sleep 5
+		;;
+	*)
+		if [ "$rx" -le 1 ]; then
+			led pon:green 0
+			led los:red 1
+			sleep 2
+		else
+			on=$((1 - on))
+			led pon:green "$on"
+			led los:red 0
+			sleep 1
+		fi
+		;;
+	esac
+done

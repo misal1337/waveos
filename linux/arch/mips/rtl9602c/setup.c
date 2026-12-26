@@ -197,6 +197,21 @@ void __init plat_mem_setup(void)
 	}
 
 	/*
+	 * The VSOL V2802RH: GPIOs 5 and 10, the MDIO bus of the RTL8221B, 13,
+	 * TX_DISABLE, 26, the LOS light, and 27, the PHY's reset, to their
+	 * pads, and 35 and 41, the PON and the power light, by the register
+	 * after it. The PHY's reset is the PHY driver's, by the device tree.
+	 */
+	if (IS_ENABLED(CONFIG_RTL9602C_BOARD_VSOL_V2802RH)) {
+		__raw_writel(__raw_readl((void __iomem *)KSEG1ADDR(0x1b00004c)) |
+			     BIT(3) | BIT(9),
+			     (void __iomem *)KSEG1ADDR(0x1b00004c));
+		__raw_writel(__raw_readl((void __iomem *)KSEG1ADDR(0x1b000048)) |
+			     BIT(5) | BIT(10) | BIT(13) | BIT(26) | BIT(27),
+			     (void __iomem *)KSEG1ADDR(0x1b000048));
+	}
+
+	/*
 	 * The boot loader passes no device tree. The kernel links in this
 	 * board's, the only blob it carries.
 	 */

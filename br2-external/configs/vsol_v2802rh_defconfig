@@ -1,0 +1,91 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-FileCopyrightText: 2026 Allan & Contributors
+# SPDX-FileCopyrightText: 2026 Paweł Phan <szop.hektar_1w@icloud.com>
+#
+# The Ubiquiti Wave Fiber ONU: the kernel and the root filesystem, built with the
+# toolchain this file describes, as the two flash images k0.uImage and
+# r0.squashfs. Running make in the top directory of the repository configures
+# and builds it.
+#
+# The programs of the image share one C library, cut to what they use: the
+# post-build script runs tools/lib-trim, which links the C library again with
+# only the functions the programs import and removes the libraries nothing
+# loads (libgcc_s), and the instruction-set gate passes the whole target tree.
+
+# MIPS I, big endian, soft-float: the Lexra core of the RTL9601D/RTL9602C, which also
+# runs ll, sc and sync, so atomic operations are ll/sc sequences.
+BR2_mips=y
+BR2_mips_1=y
+
+# The toolchain: the same as configs/toolchain_defconfig, but with shared
+# libraries only. gcc 14 and binutils 2.44, and uClibc-ng with the C library
+# configuration of this product. No threads: the core has no thread pointer for
+# thread-local storage. Wide characters, because the build system offers
+# nftables only with them.
+BR2_SHARED_LIBS=y
+# BR2_PIC_PIE is not set
+BR2_RELRO_PARTIAL=y
+BR2_BINUTILS_VERSION_2_44_X=y
+BR2_GCC_VERSION_14_X=y
+BR2_TOOLCHAIN_BUILDROOT_UCLIBC=y
+BR2_TOOLCHAIN_BUILDROOT_WCHAR=y
+BR2_PTHREADS_NONE=y
+BR2_TOOLCHAIN_BUILDROOT_USE_SSP=y
+BR2_UCLIBC_CONFIG_FRAGMENT_FILES="$(BR2_EXTERNAL_OPEN_DFP_34X_2C_PATH)/board/dfp-34x-2c3/uclibc.fragment"
+# BR2_UCLIBC_INSTALL_UTILS is not set
+
+# The kernel headers of the C library are those of this repository's kernel,
+# from the archive that tools/kernel-archive makes of the committed linux/ tree.
+BR2_KERNEL_HEADERS_CUSTOM_TARBALL=y
+BR2_KERNEL_HEADERS_CUSTOM_TARBALL_LOCATION="file://$(OPEN_DFP_34X_2C_KERNEL_ARCHIVE)"
+BR2_PACKAGE_HOST_LINUX_HEADERS_CUSTOM_6_12=y
+
+# The same output for the same inputs.
+BR2_REPRODUCIBLE=y
+BR2_BINUTILS_EXTRA_CONFIG_OPTIONS="--enable-deterministic-archives"
+
+# Programs are optimised for size, as the kernel is.
+BR2_OPTIMIZE_S=y
+
+# The kernel is the same tree, from the same archive, built with this
+# toolchain. Its configuration is rtl9602c_defconfig, and its
+# image the one the boot loader takes: a legacy U-Boot image, LZMA-compressed.
+BR2_LINUX_KERNEL=y
+BR2_LINUX_KERNEL_CUSTOM_TARBALL=y
+BR2_LINUX_KERNEL_CUSTOM_TARBALL_LOCATION="file://$(OPEN_DFP_34X_2C_KERNEL_ARCHIVE)"
+BR2_LINUX_KERNEL_DEFCONFIG="rtl9602c"
+BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES="$(BR2_EXTERNAL_OPEN_DFP_34X_2C_PATH)/board/vsol_v2802rh/linux.fragment"
+BR2_LINUX_KERNEL_UIMAGE=y
+BR2_LINUX_KERNEL_LZMA=y
+
+# The root filesystem: BusyBox, dropbear and the files of the overlay.
+BR2_INIT_NONE=y
+# BR2_TARGET_GENERIC_GETTY is not set
+# BR2_PACKAGE_IFUPDOWN_SCRIPTS is not set
+BR2_TARGET_GENERIC_HOSTNAME="vsol-v2802rh"
+BR2_TARGET_GENERIC_ISSUE="WaveOS on the VSOL V2802RH"
+BR2_ROOTFS_OVERLAY="$(BR2_EXTERNAL_OPEN_DFP_34X_2C_PATH)/board/ubnt_wave_fiber_onu/overlay $(BR2_EXTERNAL_OPEN_DFP_34X_2C_PATH)/board/vsol_v2802rh/overlay"
+BR2_ROOTFS_POST_BUILD_SCRIPT="$(BR2_EXTERNAL_OPEN_DFP_34X_2C_PATH)/board/dfp-34x-2c3/post-build.sh"
+BR2_PACKAGE_BUSYBOX_CONFIG="$(BR2_EXTERNAL_OPEN_DFP_34X_2C_PATH)/board/dfp-34x-2c3/busybox.config"
+BR2_PACKAGE_DROPBEAR=y
+# BR2_PACKAGE_DROPBEAR_CLIENT is not set
+BR2_PACKAGE_DROPBEAR_DISABLE_REVERSEDNS=y
+
+# The images.
+BR2_PACKAGE_HOST_SQUASHFS=y
+BR2_ROOTFS_POST_IMAGE_SCRIPT="$(BR2_EXTERNAL_OPEN_DFP_34X_2C_PATH)/board/vsol_v2802rh/post-image.sh"
+
+# The programs of the ONU: OMCI daemon, onu-utils, pppoed, dhcp6d, timed, pond, netifd.
+BR2_PACKAGE_OMCID=y
+BR2_PACKAGE_ONU_UTILS=y
+BR2_PACKAGE_PPPOED=y
+BR2_PACKAGE_DHCP6D=y
+BR2_PACKAGE_TIMED=y
+BR2_PACKAGE_POND=y
+BR2_PACKAGE_NETIFD=y
+BR2_PACKAGE_PROCD=y
+BR2_PACKAGE_IPROUTE2=y
+BR2_PACKAGE_LIBMNL=y
+
+BR2_PACKAGE_ETHTOOL=y
+BR2_PACKAGE_MTD=y
