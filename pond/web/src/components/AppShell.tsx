@@ -46,6 +46,7 @@ import { INTERNET_PAGES, useInternetCounts } from "../pages/Internet";
 import { conns } from "../pages/internet/conns";
 import { type Ask, Confirm } from "./Confirm";
 import { FibreIcon } from "./FibreIcon";
+import { Menu } from "./Menu";
 import { Busy, Reading, Retry, useKept } from "./Read";
 import { WaveLogo } from "./WaveLogo";
 
@@ -195,49 +196,27 @@ const THEME_ICON: Record<Theme, ReactNode> = {
 /*
  * The panel's theme: the system's, light or dark, in a menu beside the
  * language's, since both are settings of this browser and not of the stick.
- * The menu opens as its button takes the focus and shuts as a choice, or
- * Escape, takes it away.
  */
 function ThemeMenu() {
   const { t } = useI18n();
   const [theme, setTheme] = useTheme();
   const label = t("theme.label", { name: t(`theme.${theme}`) });
-  const shut = () => (document.activeElement as HTMLElement | null)?.blur();
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: Escape from within the menu's buttons
-    <div
-      className="dropdown dropdown-end"
-      onKeyDown={(e) => {
-        if (e.key === "Escape") shut();
-      }}
-    >
-      <button
-        type="button"
-        className="btn btn-ghost btn-sm btn-square"
-        aria-label={label}
-        title={label}
-      >
-        {THEME_ICON[theme]}
-      </button>
-      <ul className="menu dropdown-content z-30 mt-2 w-44 rounded-box border border-base-300 bg-base-100 p-1">
-        {THEMES.map((x) => (
-          <li key={x}>
-            <button
-              type="button"
-              aria-pressed={x === theme}
-              className={x === theme ? "menu-active" : ""}
-              onClick={() => {
-                setTheme(x);
-                shut();
-              }}
-            >
-              {THEME_ICON[x]}
-              {t(`theme.${x}`)}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <Menu label={label} title={label} face={THEME_ICON[theme]} square width="w-44">
+      {THEMES.map((x) => (
+        <li key={x}>
+          <button
+            type="button"
+            aria-pressed={x === theme}
+            className={x === theme ? "menu-active" : ""}
+            onClick={() => setTheme(x)}
+          >
+            {THEME_ICON[x]}
+            {t(`theme.${x}`)}
+          </button>
+        </li>
+      ))}
+    </Menu>
   );
 }
 
@@ -453,77 +432,70 @@ export function AppShell({ children }: { children?: ReactNode }) {
         <Busy />
         <LastAnswer now={now} />
         <ThemeMenu />
-        <div className="dropdown dropdown-end">
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm gap-1"
-            aria-label={t("nav.language")}
-          >
-            <Globe className="size-4" />
-            <span className="uppercase">{lang}</span>
-          </button>
-          <ul className="menu dropdown-content z-30 mt-2 w-36 rounded-box border border-base-300 bg-base-100 p-1">
-            <li>
-              <button type="button" onClick={() => setLang("en")}>
-                English
-              </button>
-            </li>
-            <li>
-              <button type="button" onClick={() => setLang("es")}>
-                Español
-              </button>
-            </li>
-            <li>
-              <button type="button" onClick={() => setLang("pl")}>
-                Polski
-              </button>
-            </li>
-          </ul>
-        </div>
-        <div className="dropdown dropdown-end">
-          <button type="button" className="btn btn-ghost btn-sm btn-square" aria-label="user">
-            <KeyRound className="size-4" />
-          </button>
-          <ul className="menu dropdown-content z-30 mt-2 w-52 rounded-box border border-base-300 bg-base-100 p-1">
-            <li>
-              <button
-                type="button"
-                disabled={restart.isPending || restart.isSuccess}
-                onClick={() => {
-                  (document.activeElement as HTMLElement | null)?.blur();
-                  setAsk({
-                    title: t("nav.reboot"),
-                    body: t("system.restartConfirm"),
-                    action: t("nav.reboot"),
-                    rootPassword: false,
-                    run: () => restart.mutateAsync(),
-                  });
-                }}
-              >
-                <RotateCw className="size-4" />
-                {t("nav.reboot")}
-              </button>
-            </li>
-            <li>
-              <Link to="/system/panel">
-                <KeyRound className="size-4" />
-                {t("nav.changePassword")}
-              </Link>
-            </li>
-            <li>
-              <button
-                type="button"
-                disabled={signOut.isPending}
-                onClick={() =>
-                  signOut.mutate(undefined, { onSettled: () => navigate({ to: "/login" }) })
-                }
-              >
-                <LogOut className="size-4" />
-                {t("nav.signOut")}
-              </button>
-            </li>
-          </ul>
-        </div>
+        <Menu
+          label={t("nav.language")}
+          face={
+            <>
+              <Globe className="size-4" />
+              <span className="uppercase">{lang}</span>
+            </>
+          }
+          width="w-36"
+        >
+          <li>
+            <button type="button" onClick={() => setLang("en")}>
+              English
+            </button>
+          </li>
+          <li>
+            <button type="button" onClick={() => setLang("es")}>
+              Español
+            </button>
+          </li>
+          <li>
+            <button type="button" onClick={() => setLang("pl")}>
+              Polski
+            </button>
+          </li>
+        </Menu>
+        <Menu label="user" face={<KeyRound className="size-4" />} square width="w-52">
+          <li>
+            <button
+              type="button"
+              disabled={restart.isPending || restart.isSuccess}
+              onClick={() => {
+                setAsk({
+                  title: t("nav.reboot"),
+                  body: t("system.restartConfirm"),
+                  action: t("nav.reboot"),
+                  rootPassword: false,
+                  run: () => restart.mutateAsync(),
+                });
+              }}
+            >
+              <RotateCw className="size-4" />
+              {t("nav.reboot")}
+            </button>
+          </li>
+          <li>
+            <Link to="/system/panel">
+              <KeyRound className="size-4" />
+              {t("nav.changePassword")}
+            </Link>
+          </li>
+          <li>
+            <button
+              type="button"
+              disabled={signOut.isPending}
+              onClick={() =>
+                signOut.mutate(undefined, { onSettled: () => navigate({ to: "/login" }) })
+              }
+            >
+              <LogOut className="size-4" />
+              {t("nav.signOut")}
+            </button>
+          </li>
+        </Menu>
       </header>
       <div className="flex min-h-0 flex-1">
         <Rail here={here} />
