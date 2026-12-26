@@ -109,12 +109,12 @@ export function StatusPanel() {
             </p>
           </div>
         </div>
-        <div className="flex justify-around gap-2 rounded-lg bg-base-200 px-3 py-2">
-          <span className="flex items-center gap-1.5">
+        <div className="grid grid-cols-2 divide-x divide-base-content/20 rounded-lg border border-base-content/15 bg-base-content/8 py-2">
+          <span className="flex min-w-0 items-center justify-center gap-1.5 px-2">
             <Dot tone={f.tone} />
             {t("nav.fibre")}
           </span>
-          <span className="flex items-center gap-1.5">
+          <span className="flex min-w-0 items-center justify-center gap-1.5 px-2">
             <Dot tone={s.configured ? (s.up ? "good" : "bad") : link.up ? "info" : "bad"} />
             {s.configured ? kinds.join(", ") : t("overview.bridge")}
           </span>

@@ -245,8 +245,8 @@ body {
   opacity: 0;
   transform: translateX(-0.3rem);
   transition:
-    opacity 140ms ease-out,
-    transform 140ms ease-out;
+    opacity 250ms ease-out,
+    transform 250ms ease-out;
 }
 
 .rail-item:is(:hover, :focus-visible) .rail-name {
@@ -289,7 +289,8 @@ body {
     animation: none;
   }
   .rail-name {
-    transition: none;
+    transition: opacity 250ms ease-out;
+    transform: none;
   }
 }
 

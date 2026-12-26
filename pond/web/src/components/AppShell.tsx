@@ -234,14 +234,14 @@ function Rail({ here }: { here: Section | undefined }) {
             to={x.pages[0]?.to ?? "/"}
             aria-label={t(x.key)}
             aria-current={on ? "page" : undefined}
-            className={`rail-item group relative grid size-9 place-items-center rounded-lg transition-colors ${
+            className={`rail-item group relative grid size-9 place-items-center rounded-lg ${
               x.foot ? "md:mt-auto" : ""
-            } ${on ? "text-primary" : "text-base-content/90 hover:bg-base-200 hover:text-base-content"}`}
+            } ${on ? "text-primary" : "text-base-content/90"}`}
           >
-            {/* As thin as UniFi's: a line of 1 px at 16 px a rem. */}
+            {/* As UniFi's: lines of 1 px at 16 px a rem, dimmed softly under the pointer. */}
             <Icon
               strokeWidth={1}
-              className="size-6 transition-transform duration-200 group-hover:scale-110"
+              className="size-6 transition-opacity duration-300 ease-out group-hover:opacity-45"
             />
             <span className="rail-name">{t(x.key)}</span>
           </Link>
